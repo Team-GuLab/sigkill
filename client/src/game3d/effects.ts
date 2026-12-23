@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BoxGeometry,
   type BufferGeometry,
   Color,
@@ -17,7 +16,7 @@ import {
   Vector3,
 } from "three";
 import type { Point } from "./layout";
-import { SLIMES } from "./palette";
+import { GOLD, SLIMES } from "./palette";
 import { addMesh, createCanvasTexture } from "./shapes";
 
 interface Particle {
@@ -55,7 +54,7 @@ class ParticlePool {
     this.mesh = new InstancedMesh(
       geometry,
       new MeshStandardMaterial({
-        roughness: style.isPuff ? 1 : 0.3,
+        roughness: 1,
         transparent: style.isPuff,
         opacity: style.isPuff ? 0.7 : 1,
       }),
@@ -125,9 +124,7 @@ const createRingTexture = () =>
 const createStarTexture = () =>
   createCanvasTexture(128, 128, context => {
     context.translate(64, 64);
-    context.fillStyle = "#fff6c8";
-    context.shadowColor = "#ffd84a";
-    context.shadowBlur = 16;
+    context.fillStyle = GOLD;
     context.beginPath();
     for (let i = 0; i < 8; i++) {
       const angle = (i * Math.PI) / 4;
@@ -239,7 +236,7 @@ export class Effects {
       mesh.position.set(x, 0.1, z);
       mesh.rotation.x = -Math.PI / 2;
       mesh.scale.setScalar(size * (0.4 + 0.6 * (1 - (1 - progress) ** 3)));
-      (mesh.material as MeshBasicMaterial).opacity = (1 - progress) * 0.6;
+      (mesh.material as MeshBasicMaterial).opacity = (1 - progress) * 0.3;
     });
   }
 
@@ -249,7 +246,7 @@ export class Effects {
       mesh.position.copy(position);
       mesh.quaternion.copy(facing);
       mesh.rotateZ(progress * 1.6);
-      mesh.scale.setScalar(Math.sin(progress * Math.PI) * 2.6 + 0.001);
+      mesh.scale.setScalar(Math.sin(progress * Math.PI) * 1.6 + 0.001);
     });
   }
 
@@ -277,8 +274,6 @@ export class Effects {
       map,
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
-      toneMapped: false,
     });
     const mesh = addMesh(this.group, PLANE, material);
     animate(mesh, 0);

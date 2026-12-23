@@ -12,7 +12,7 @@ import {
 import { CASE_DEPTH, DESK_Y } from "../board";
 import type { Character, Death } from "../character";
 import type { Point } from "../layout";
-import { GLOSSY, METAL } from "../materials";
+import { SATIN, METAL } from "../materials";
 import { INK } from "../palette";
 import { addMesh, addPart, mergeParts } from "../shapes";
 import {
@@ -132,7 +132,7 @@ export const createCursor: TrapFactory = (
   }
 
   const createPointer = (victim: Character, index: number) => {
-    const mesh = addMesh(group, CURSOR_GEOMETRY, GLOSSY);
+    const mesh = addMesh(group, CURSOR_GEOMETRY, SATIN);
     const start = new Vector3(index % 2 ? 0.9 : -0.9, -1.2, 0.5)
       .unproject(camera)
       .sub(camera.position)

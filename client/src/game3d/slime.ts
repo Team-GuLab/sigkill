@@ -6,7 +6,7 @@ import {
   CylinderGeometry,
   Group,
   MathUtils,
-  MeshPhysicalMaterial,
+  MeshStandardMaterial,
   type Object3D,
   Quaternion,
   RingGeometry,
@@ -16,7 +16,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { FLAT, GLOSSY, METAL } from "./materials";
+import { FLAT, SATIN, METAL } from "./materials";
 import { GOLD, INK, LEAF, MINE, NAVY, PINK, RED, SLIMES } from "./palette";
 import { addMesh, addPart, createLathe, mergeParts } from "./shapes";
 
@@ -228,11 +228,9 @@ const CROWN = createCrown();
 
 /** 가장자리와 아래쪽으로 빛이 새어 나오는 젤리 재질 */
 const createJellyMaterial = (color: string) => {
-  const material = new MeshPhysicalMaterial({
+  const material = new MeshStandardMaterial({
     color,
-    roughness: 0.2,
-    clearcoat: 0.7,
-    clearcoatRoughness: 0.12,
+    roughness: 0.65,
   });
   material.onBeforeCompile = shader => {
     shader.vertexShader = `varying float vHeight;\n${shader.vertexShader.replace(
@@ -243,7 +241,7 @@ const createJellyMaterial = (color: string) => {
       "#include <emissivemap_fragment>",
       `float rim = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.2);
       float base = 1.0 - smoothstep(0.0, 0.55, vHeight);
-      totalEmissiveRadiance += diffuseColor.rgb * (rim * 0.45 + base * 0.25);`,
+      totalEmissiveRadiance += diffuseColor.rgb * (rim * 0.25 + base * 0.25);`,
     )}`;
   };
   return material;
@@ -286,9 +284,9 @@ export class Slime {
     };
     this.setFace("open");
 
-    addMesh(this.accessory, ACCESSORIES[look], GLOSSY).castShadow = true;
+    addMesh(this.accessory, ACCESSORIES[look], SATIN).castShadow = true;
     if (look === PROPELLER_INDEX) {
-      this.propeller = addMesh(this.accessory, PROPELLER, GLOSSY, 0, 1.01, 0);
+      this.propeller = addMesh(this.accessory, PROPELLER, SATIN, 0, 1.01, 0);
     }
     this.crown = addMesh(this.group, CROWN, METAL, 0, 0.8, 0.06);
     this.crown.rotation.x = 0.3;

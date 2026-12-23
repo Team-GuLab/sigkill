@@ -86,9 +86,9 @@ const GHOST_GEOMETRY = createGhostGeometry();
 const GHOST_DETAILS = createGhostDetails();
 const GHOST_MATERIAL = new MeshStandardMaterial({
   color: "#f5f8ff",
-  roughness: 0.35,
+  roughness: 0.8,
   emissive: "#9db8ff",
-  emissiveIntensity: 0.35,
+  emissiveIntensity: 0.25,
   transparent: true,
   opacity: 0.78,
 });

@@ -8,7 +8,7 @@ import {
 } from "three";
 import { CASE_DEPTH } from "../board";
 import type { Death } from "../character";
-import { GLOSSY, MATTE } from "../materials";
+import { SATIN, MATTE } from "../materials";
 import { INK, PINK } from "../palette";
 import { addMesh, addPart, createLathe, mergeParts } from "../shapes";
 import {
@@ -171,7 +171,7 @@ const createSweepDeath = (direction: number): Death => ({
 const createHead = () => {
   const head = new Group();
   addMesh(head, HEAD_GEOMETRY, MATTE);
-  addMesh(head, EYES_GEOMETRY, GLOSSY);
+  addMesh(head, EYES_GEOMETRY, SATIN);
   head.scale.setScalar(0.92);
 
   const update = (elapsed: number) => {

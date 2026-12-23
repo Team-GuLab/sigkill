@@ -553,7 +553,7 @@ export class GameScene {
     for (const [zone, keycap] of this.keycaps) {
       if (zone === this.pressedZone) keycap.press = PRESS_DEPTH;
       else keycap.press = zone === this.selectedZone ? SELECTED_DEPTH : 0;
-      keycap.update(delta, this.time);
+      keycap.update(delta);
     }
     for (const { character } of this.players.values()) {
       character.update(delta, this.time, this.tilt);
@@ -585,7 +585,7 @@ export class GameScene {
       0,
       this.quizStartedAt + quizDuration - Date.now(),
     );
-    this.board.update(this.time, this.tension);
+    this.board.update(this.tension);
 
     const secondsLeft = Math.ceil(remaining / 1000);
     if (secondsLeft === this.secondsLeft) return;

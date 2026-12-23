@@ -68,8 +68,7 @@ export class Board {
 
     const caseMaterial = new MeshStandardMaterial({
       color: CASE,
-      metalness: 0.3,
-      roughness: 0.45,
+      roughness: 0.8,
     });
     const body = addMesh(this.group, createCaseGeometry(), caseMaterial);
     body.castShadow = true;
@@ -111,11 +110,9 @@ export class Board {
   }
 
   /** @param tension - 함정이 떨어지기 직전의 긴장감(0~1). 주변이 어두워지고 불빛이 강해진다 */
-  update(time: number, tension: number) {
+  update(tension: number) {
     this.sun.intensity = MathUtils.lerp(2.6, 1.6, tension);
     this.sky.intensity = MathUtils.lerp(0.55, 0.34, tension);
-    this.glowMaterial.color.setScalar(
-      0.9 + tension * 0.25 + Math.sin(time * 2) * 0.03,
-    );
+    this.glowMaterial.color.setScalar(0.9 + tension * 0.25);
   }
 }
