@@ -2,11 +2,10 @@
 export const KEY_WIDTH = 4.4;
 export const KEY_DEPTH = 3.6;
 export const KEY_HEIGHT = 0.6;
-export const START_DEPTH = 1.5;
 const GAP = 0.3;
 
 export const ARENA_WIDTH = KEY_WIDTH * 2 + GAP;
-export const ARENA_DEPTH = KEY_DEPTH * 2 + START_DEPTH + GAP * 2;
+export const ARENA_DEPTH = KEY_DEPTH * 2 + GAP;
 
 export interface Point {
   x: number;
@@ -16,7 +15,7 @@ export interface Point {
 /** 구역 중심. 2x2 배치 (1 2 / 3 4) */
 export const getZoneCenter = (zone: number): Point => ({
   x: ((KEY_WIDTH + GAP) / 2) * (zone % 2 === 1 ? -1 : 1),
-  z: ((START_DEPTH + KEY_DEPTH) / 2 + GAP) * (zone <= 2 ? -1 : 1),
+  z: ((KEY_DEPTH + GAP) / 2) * (zone <= 2 ? -1 : 1),
 });
 
 /** 구역 안에서 서는 자리. 앞쪽은 선지 텍스트가 보이도록 비워둔다 */
@@ -42,27 +41,15 @@ export const isCrowded = (point: Point, others: Point[], gap: number) =>
 export const getRandomSpot = (others: Point[]): Point => {
   let spot: Point = { x: 0, z: 0 };
   for (let attempt = 0; attempt < 30; attempt++) {
-    const zone = Math.floor(Math.random() * 5);
-    const offset = Math.random() * 2 - 1;
-    if (zone === 0) {
-      spot = { x: offset * (ARENA_WIDTH / 2 - 0.7), z: 0 };
-    } else {
-      const center = getZoneCenter(zone);
-      spot = {
-        x: center.x + offset * (KEY_WIDTH / 2 - 0.7),
-        z: center.z - 0.25 - Math.random() * 0.9,
-      };
-    }
+    const center = getZoneCenter(1 + Math.floor(Math.random() * 4));
+    spot = {
+      x: center.x + (Math.random() * 2 - 1) * (KEY_WIDTH / 2 - 0.7),
+      z: center.z - 0.25 - Math.random() * 1.05,
+    };
     if (!isCrowded(spot, others, 1.3)) break;
   }
   return spot;
 };
-
-/** 우승자가 모이는 자리 (가운데 스페이스바) */
-export const getCenterSlot = (index: number, count: number): Point => ({
-  x: spread(index, count),
-  z: 0,
-});
 
 /** 탈락한 유령이 관전하는 자리 (경기장 뒤편) */
 export const getGhostSlot = (index: number, count: number): Point => ({

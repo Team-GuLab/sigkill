@@ -19,14 +19,12 @@ import {
   ARENA_DEPTH,
   ARENA_WIDTH,
   findZoneAt,
-  getCenterSlot,
   getGhostSlot,
   getRandomSpot,
   getZoneCenter,
   getZoneSlot,
   isCrowded,
   KEY_HEIGHT,
-  START_DEPTH,
 } from "./layout";
 import { createHammer, createSpikes, STRIKE_DELAY, type Trap } from "./traps";
 import type { ArenaActor, ArenaState } from "./types";
@@ -137,7 +135,7 @@ export class GameScene {
 
     if (state.stage === previous?.stage) return;
     if (state.stage === "RESULT") this.playResult(state);
-    if (state.stage === "FINISHED") this.playFinish(state);
+    if (state.stage === "FINISHED") this.playFinish();
   }
 
   dispose() {
@@ -176,19 +174,9 @@ export class GameScene {
     );
     base.position.y = -KEY_HEIGHT + 0.2;
 
-    const startLine = new Mesh(
-      createBlockGeometry(ARENA_WIDTH, START_DEPTH, KEY_HEIGHT),
-      new MeshLambertMaterial({ color: "#f8fafc" }),
-    );
     base.receiveShadow = true;
-    startLine.receiveShadow = true;
 
-    this.scene.add(
-      new HemisphereLight("#ffffff", "#93c5fd", 1.9),
-      sun,
-      base,
-      startLine,
-    );
+    this.scene.add(new HemisphereLight("#ffffff", "#93c5fd", 1.9), sun, base);
 
     for (const zone of [1, 2, 3, 4]) {
       const keycap = new Keycap(zone);
@@ -329,17 +317,10 @@ export class GameScene {
     });
   }
 
-  private playFinish({ actors }: ArenaState) {
-    const survivors = actors
-      .map(actor => this.players.get(actor.userId)?.character)
-      .filter(character => character?.isAlive);
-
-    survivors.forEach((character, index) => {
-      if (!character) return;
-      character.zone = null;
-      character.moveTo(getCenterSlot(index, survivors.length));
-      character.cheerUntil = Infinity;
-    });
+  private playFinish() {
+    for (const { character } of this.players.values()) {
+      if (character.isAlive) character.cheerUntil = Infinity;
+    }
   }
 
   private addTrap(trap: Trap) {
