@@ -39,7 +39,7 @@ import {
   type TrapStage,
   type TrapTarget,
 } from "./traps/trap";
-import type { ArenaActor, ArenaState, TrapType } from "./types";
+import type { ArenaActor, ArenaState, SceneSound, TrapType } from "./types";
 
 /** 정답 공개 후 함정이 등장하기까지의 시간(초). 이동 중인 캐릭터가 도착할 여유 */
 const TRAP_DELAY = 0.45;
@@ -49,6 +49,8 @@ const TRAP_STAGGER = 0.12;
 const HIT_STOP = 0.05;
 /** 치켜든 망치가 잘리지 않도록 캔버스를 위쪽 UI 뒤까지 넓히는 높이(px) */
 const TOP_BLEED = 140;
+/** 남은 시간을 초마다 소리로 알리기 시작하는 시점(초) */
+const TICK_FROM = 3;
 const PRESS_DEPTH = 0.22;
 const SELECTED_DEPTH = 0.1;
 const FRAME_INTERVAL = 1000 / 60;
@@ -77,7 +79,14 @@ interface Player {
   labelSize: { width: number; height: number };
 }
 
+interface GameSceneOptions {
+  onZoneClick: (zone: number) => void;
+  /** @param volume - 0~1. 기본값 1 */
+  onSound: (sound: SceneSound, volume?: number) => void;
+}
+
 interface ActiveTrap extends Trap {
+  volume: number;
   elapsed: number;
   hasStruck: boolean;
 }
@@ -89,6 +98,7 @@ interface ActiveTrap extends Trap {
  */
 export class GameScene {
   private readonly container: HTMLElement;
+  private readonly onSound: GameSceneOptions["onSound"];
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(30, 1, 1, 100);
@@ -110,6 +120,7 @@ export class GameScene {
   private pressedZone: number | undefined;
   private selectedZone: number | null = null;
   private quizStartedAt = 0;
+  private secondsLeft = 0;
   private time = 0;
   private lastFrameAt = 0;
   private shake = 0;
@@ -119,8 +130,12 @@ export class GameScene {
   private fpsWindow = { startedAt: 0, frames: 0 };
 
   /** @throws WebGL을 사용할 수 없는 환경이면 예외가 발생한다 */
-  constructor(container: HTMLElement, onZoneClick: (zone: number) => void) {
+  constructor(
+    container: HTMLElement,
+    { onZoneClick, onSound }: GameSceneOptions,
+  ) {
     this.container = container;
+    this.onSound = onSound;
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
     this.renderer.shadowMap.enabled = true;
@@ -341,6 +356,7 @@ export class GameScene {
       character.moveTo(getRandomSpot(others));
       return;
     }
+    this.onSound("MOVE", character.isMe ? 1 : 0.35);
     let slot = 0;
     while (slot < 5 && isCrowded(getZoneSlot(zone, slot), others, 0.9)) slot++;
     character.moveTo(getZoneSlot(zone, slot));
@@ -384,6 +400,7 @@ export class GameScene {
           TRAP_FACTORIES[trap]({ ...target, isFirst: index === 0 }, stage),
           // 한 명만 노리는 함정은 마지막 구역과 함께 떨어진다
           Math.min(index, wrongZones.length - 1) * TRAP_STAGGER,
+          target.victims.length > 0 ? 1 : 0.3,
         );
       });
       victims.forEach(victim => {
@@ -399,11 +416,14 @@ export class GameScene {
       if (survivors.length > 0 && correctChoiceNumber !== null) {
         this.effects.confetti(getZoneCenter(correctChoiceNumber), 50);
       }
+      if (survivors.some(({ isMe }) => isMe)) this.onSound("CORRECT");
+      else if (victims.some(({ isMe }) => isMe)) this.onSound("WRONG");
     });
   }
 
   private playFinish() {
     const survivors = this.getSurvivors();
+    if (survivors.length > 0) this.onSound("WIN");
     survivors.forEach(survivor => {
       survivor.cheerUntil = Infinity;
       survivor.wearCrown();
@@ -420,9 +440,9 @@ export class GameScene {
       .filter(({ isAlive }) => isAlive);
   }
 
-  private addTrap(trap: Trap, delay: number) {
+  private addTrap(trap: Trap, delay: number, volume: number) {
     trap.update(0);
-    this.traps.push({ ...trap, elapsed: -delay, hasStruck: false });
+    this.traps.push({ ...trap, volume, elapsed: -delay, hasStruck: false });
     this.scene.add(trap.group);
   }
 
@@ -433,6 +453,7 @@ export class GameScene {
       if (!trap.hasStruck && trap.elapsed >= STRIKE_DELAY) {
         trap.hasStruck = true;
         trap.strike();
+        if (this.state) this.onSound(this.state.trap, trap.volume);
         this.shake = Math.max(this.shake, trap.shake);
         if (!this.shouldReduceMotion) this.hitStop = HIT_STOP;
       }
@@ -559,15 +580,21 @@ export class GameScene {
     this.renderer.domElement.style.background = `linear-gradient(transparent, ${shade} ${TOP_BLEED}px, ${shade} 85%, transparent)`;
 
     const { state } = this;
-    const remaining =
-      state?.stage === "ANSWERING" && state.quizDuration > 0
-        ? 1 - (Date.now() - this.quizStartedAt) / state.quizDuration
-        : 0;
+    const quizDuration = state?.stage === "ANSWERING" ? state.quizDuration : 0;
+    const remaining = Math.max(
+      0,
+      this.quizStartedAt + quizDuration - Date.now(),
+    );
     this.board.update(
       this.time,
       this.tension,
-      MathUtils.clamp(remaining, 0, 1),
+      quizDuration > 0 ? Math.min(1, remaining / quizDuration) : 0,
     );
+
+    const secondsLeft = Math.ceil(remaining / 1000);
+    if (secondsLeft === this.secondsLeft) return;
+    this.secondsLeft = secondsLeft;
+    if (secondsLeft > 0 && secondsLeft <= TICK_FROM) this.onSound("TICK");
   }
 
   private updateCamera(delta: number) {

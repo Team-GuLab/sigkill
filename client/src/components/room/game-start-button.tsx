@@ -1,4 +1,5 @@
 import { publishMessage } from "@/app/config/web-socket-client";
+import { enableSound } from "@/lib/sound";
 import { Button } from "@/ui/button";
 import { Play } from "lucide-react";
 import { toast } from "sonner";
@@ -31,6 +32,7 @@ export default function GameStartButton({
       return;
     }
 
+    enableSound();
     publishMessage("/app/room/start", { roomId });
   };
 
