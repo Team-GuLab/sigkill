@@ -12,16 +12,12 @@ import { getClient, publishMessage } from "@/app/config/web-socket-client";
 
 interface UseSubscribeRoomProps {
   roomId: string | undefined;
-  myUserId: number;
 }
 
 /**
  * 대기방 구독 관리
  */
-export const useSubscribeRoom = ({
-  roomId,
-  myUserId,
-}: UseSubscribeRoomProps) => {
+export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
   const navigate = useNavigate();
   const transition = useGameTransition();
   const { connectSession, disconnectSession } = useWebSocketSession();
@@ -75,7 +71,7 @@ export const useSubscribeRoom = ({
             });
             return;
           }
-          handleRoomMessage(message, myUserId);
+          handleRoomMessage(message);
         });
 
         errorUnsubscribe.current = subscribeError(error => {
@@ -104,14 +100,7 @@ export const useSubscribeRoom = ({
       errorUnsubscribe.current?.();
       disconnectSession();
     };
-  }, [
-    roomId,
-    myUserId,
-    navigate,
-    connectSession,
-    disconnectSession,
-    transition,
-  ]);
+  }, [roomId, navigate, connectSession, disconnectSession, transition]);
 
   return { isPending, isGameStarting };
 };

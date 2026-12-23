@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 interface EmptyDataProps {
   icon?: ReactNode;
   title: string;
-  description: string;
+  description?: string;
   buttonText?: string;
   buttonIcon?: ReactNode;
   onButtonClick?: () => void;
@@ -31,9 +31,11 @@ export function EmptyData({
       <EmptyHeader>
         {icon && <EmptyMedia variant="icon">{icon}</EmptyMedia>}
         <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription className="max-w-xs text-pretty">
-          {description}
-        </EmptyDescription>
+        {description && (
+          <EmptyDescription className="max-w-xs text-pretty">
+            {description}
+          </EmptyDescription>
+        )}
       </EmptyHeader>
       {buttonText && onButtonClick && (
         <EmptyContent>

@@ -151,11 +151,6 @@ export const useGameQuizRecords = () =>
 export const useIsInGame = () =>
   useGameStore(state => state.phase.status !== "IDLE");
 
-export const useGameAllLoaded = () =>
-  useGameStore(
-    state => state.phase.status !== "IDLE" && state.phase.status !== "LOADING",
-  );
-
 export const useGameQuiz = () =>
   useGameStore(state => {
     const { phase } = state;

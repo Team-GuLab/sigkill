@@ -31,11 +31,7 @@ function QuizReviewItem({ record, myUserId }: QuizReviewItemProps) {
     quiz.choices.find(({ number }) => number === choiceNumber)?.text;
 
   return (
-    <details
-      // 맞힌 문제는 접어두고 다시 볼 문제만 펼친다
-      open={result === "WRONG" || result === "NO_SUBMISSION"}
-      className="group rounded-md bg-white/5 px-3 py-2.5 text-sm text-white/80"
-    >
+    <details className="group rounded-md bg-white/5 px-3 py-2.5 text-sm text-white/80">
       <summary className="flex cursor-pointer list-none items-start gap-2 text-white [&::-webkit-details-marker]:hidden">
         <span
           className={cn(

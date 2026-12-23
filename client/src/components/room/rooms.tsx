@@ -47,7 +47,6 @@ export default function Rooms() {
       {totalPages === 0 && rooms.length === 0 && (
         <EmptyData
           title="방이 없습니다"
-          description="현재 생성된 방이 없습니다. 새로운 방을 만들어보세요."
           buttonText="새로고침"
           buttonIcon={
             <span
@@ -61,7 +60,7 @@ export default function Rooms() {
         />
       )}
 
-      {totalPages > 0 && (
+      {totalPages > 1 && (
         <div className="mt-8">
           <RoomListPagination
             totalPages={totalPages}

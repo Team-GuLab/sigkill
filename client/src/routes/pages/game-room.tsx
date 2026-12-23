@@ -7,7 +7,6 @@ import QuizBanner from "@/components/game/quiz-banner";
 import QuizTimer from "@/components/game/quiz-timer";
 import ArenaStage from "@/components/game/arena-stage";
 import QuizResultCard from "@/components/game/quiz-result-card";
-import GameEndAlert from "@/components/game/game-end-alert";
 import GameResultOverlay from "@/components/game/game-result-overlay";
 import { useEffect } from "react";
 
@@ -28,9 +27,7 @@ export default function GameRoom() {
   }, [resetGame, resetRoom]);
 
   if (!gameId) {
-    throw new AppError(
-      "진행 중인 게임을 찾을 수 없습니다. 새로고침하면 게임을 이어서 할 수 없습니다.",
-    );
+    throw new AppError("진행 중인 게임이 없습니다.");
   }
 
   return (
@@ -52,7 +49,6 @@ export default function GameRoom() {
           onSelect={submitChoice}
         />
         <div className="wide:right-auto wide:mx-0 wide:w-[min(20rem,calc(50vw-48vh))] pointer-events-none absolute inset-x-4 top-2 mx-auto max-w-sm">
-          <GameEndAlert />
           <QuizResultCard />
         </div>
       </section>

@@ -88,7 +88,8 @@ The server refuses to remove a player from a room while its game is running, eve
 
 The game screen renders players in a Three.js scene (`src/game3d/`). `ArenaStage` (`components/game/arena-stage.tsx`) lazy-loads it, converts game-store state into `ArenaState`, and passes it to `GameScene.sync()`; the scene animates the difference. Keep server message types out of `game3d/`. Players answer by pressing the 3D keycaps; the `Choices` buttons are screen-reader/keyboard only, and become visible with the 2D `PlayerField` until the scene is ready or when WebGL is unavailable.
 
-- `board.ts` (case, lights, LED timer), `keycap.ts`, `slime.ts` (body, faces, accessories), `effects.ts` (particles) are models only; `character.ts` owns movement and state; `game-scene.ts` owns the flow and camera.
+- `palette.ts` holds the scene colors; keep the board muted so that characters stand out, and change tones there only.
+- `board.ts` (case, lights), `keycap.ts`, `slime.ts` (body, faces, accessories), `effects.ts` (particles) are models only; `character.ts` owns movement and state; `game-scene.ts` owns the flow and camera.
 - **Traps:** one file per trap in `game3d/traps/`. A `TrapFactory` animates its prop and passes each victim a `Death` pose, so `character.ts` needs no per-trap branch. To add one: add the name to `TRAP_TYPES` (`types.ts`) and register the factory in `traps/index.ts`. Each game uses a single trap, chosen by `gameId`.
 - All models are code-built geometry (no model files). Merge same-material parts with `mergeParts()` (`shapes.ts`) to save draw calls.
 
