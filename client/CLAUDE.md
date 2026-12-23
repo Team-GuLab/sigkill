@@ -24,6 +24,10 @@ Run a single Vitest test file:
 npx vitest run src/api/room/test/subscribe-room.test.ts
 ```
 
+Vitest runs only `*.test.ts(x)`; `*.spec.ts` belongs to Playwright. PRs that touch `client/` run lint, Vitest and build in `.github/workflows/check-sigkill-client.yml`, so keep `npm run lint` at zero errors.
+
+`nginx/static-files.conf` holds the gzip/cache settings for the web server. Deploys do not apply it; someone with server access must.
+
 ## Architecture
 
 ### Tech Stack
