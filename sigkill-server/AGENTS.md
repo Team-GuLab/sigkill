@@ -24,6 +24,7 @@
 ## Build, Test, and Development Commands
 
 - `./gradlew bootRun`: 로컬 서버 실행
+- `./gradlew bootTestRun`: Redis 없이 로컬 서버 실행
 - `./gradlew test`: 전체 테스트 실행
 - `./gradlew test --tests "com.gulab.sigkillserver.domain.room.service.RoomServiceTest"`: 단일 테스트 클래스 실행
 - `./gradlew clean build`: 클린/빌드/테스트/패키징

@@ -1,6 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { ROUTE_PATHS } from "@/routes/paths";
-import { setupRoom, expectToBeVisibleInToast, uniqueRoomTitle } from "../utils";
+import {
+  setupRoom,
+  expectToBeVisibleInToast,
+  showAllRooms,
+  uniqueRoomTitle,
+} from "../utils";
 
 test.describe("방", () => {
   test.describe("생성하기", () => {
@@ -32,6 +37,7 @@ test.describe("방", () => {
       // 사용자 B: 새 브라우저 컨텍스트로 로그인 후 방 목록 진입
       const contextB = await browser.newContext();
       const pageB = await contextB.newPage();
+      await showAllRooms(pageB);
       await pageB.goto(ROUTE_PATHS.LANDING);
       await pageB.getByRole("button", { name: "Game Start" }).click();
       await expect(pageB).toHaveURL(ROUTE_PATHS.ROOM_LIST);
@@ -64,6 +70,7 @@ test.describe("방", () => {
       // 사용자 C: 새 브라우저 컨텍스트로 방 목록 진입
       const contextC = await browser.newContext();
       const pageC = await contextC.newPage();
+      await showAllRooms(pageC);
       await pageC.goto(ROUTE_PATHS.LANDING);
       await pageC.getByRole("button", { name: "Game Start" }).click();
       await expect(pageC).toHaveURL(ROUTE_PATHS.ROOM_LIST);

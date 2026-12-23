@@ -105,7 +105,7 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
           });
           return;
         }
-        if (message.type === "ROOM_SNAPSHOT") {
+        if (message.type === "ROOM_SNAPSHOT" && retryCount > 0) {
           retryCount = 0;
           toast.dismiss(RECONNECT_TOAST_ID);
         }

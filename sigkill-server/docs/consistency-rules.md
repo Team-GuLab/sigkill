@@ -28,7 +28,7 @@
 - 같은 사용자가 같은 방에 이미 유효한 `PENDING` 예약 또는 `ACTIVE` 참여 상태라면 `reserveJoin` 재호출은 성공으로 재응답해야 한다.
 - 같은 방 `reserveJoin` 재호출은 중복 `Player`를 만들거나 기존 `PENDING` timeout을 연장하면 안 된다.
 - 같은 사용자가 다른 방에 이미 유효한 `PENDING` 예약 또는 참여 상태가 있으면 신규 `reserveJoin`은 거부되어야 한다.
-  - 예외: 다른 방의 `ACTIVE` 참여자인데 살아 있는 WebSocket 연결이 없으면, 떠난 것으로 보고 그 방에서 먼저 퇴장 처리한다(게임 중 포함).
+  - 예외: 살아 있는 WebSocket 연결이 없으면 떠난 것으로 보고, REST 방 생성/입장 요청을 처리하기 전에 이전 방에서 먼저 퇴장 처리한다(`PENDING`과 게임 중 포함).
 
 #### 방 나가기 (leaveRoom)
 

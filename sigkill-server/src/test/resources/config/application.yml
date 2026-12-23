@@ -1,0 +1,6 @@
+# 실제 application.yml 위에 덮어쓴다. 테스트는 Redis 없이 실행한다
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
