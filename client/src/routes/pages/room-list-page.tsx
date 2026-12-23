@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { RoomCreateModal } from "@/components/room/room-create-modal";
 import { createPortal } from "react-dom";
 import { Button } from "@/ui/button";
@@ -12,6 +12,11 @@ import { RoomsSkeleton } from "@/components/room/rooms-skeleton";
 export default function RoomListPage() {
   const [showModal, setShowModal] = useState(false);
   const { reset } = useQueryErrorResetBoundary();
+
+  useEffect(() => {
+    // 방에 들어가면 바로 보이도록 3D를 미리 받아둔다. 실패하면 방에서 다시 시도한다
+    import("@/game3d/game-scene").catch(() => undefined);
+  }, []);
 
   const handleButtonClick = () => {
     setShowModal(true);

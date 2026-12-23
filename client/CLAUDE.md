@@ -67,7 +67,7 @@ Routes are defined in `src/routes/index.tsx` using `createBrowserRouter`. Path c
 
 `/invite/:roomId` reuses `EnterPage`: one click logs in as a guest, joins the room and opens the waiting room. Opening a waiting-room URL without logging in redirects there.
 
-Pages: `EnterPage` (`/`) → `RoomListPage` (`/rooms`) → `WaitingRoom` (`/waiting-room/:roomId`). The latter two are wrapped in `DefaultLayout`.
+Pages: `EnterPage` (`/`) → `RoomListPage` (`/rooms`) → `WaitingRoom` (`/waiting-room/:roomId`). The waiting room and the game share `ArenaLayout`, so the 3D arena survives the move between them.
 
 ### WebSocket / STOMP Pattern
 
@@ -86,7 +86,9 @@ The server refuses to remove a player from a room while its game is running, eve
 
 ### 3D Arena
 
-The game screen renders players in a Three.js scene (`src/game3d/`). `ArenaStage` (`components/game/arena-stage.tsx`) lazy-loads it, converts game-store state into `ArenaState`, and passes it to `GameScene.sync()`; the scene animates the difference. Keep server message types out of `game3d/`. Players answer by pressing the 3D keycaps; the `Choices` buttons are screen-reader/keyboard only, and become visible with the 2D `PlayerField` until the scene is ready or when WebGL is unavailable.
+The waiting room and the game render players in one Three.js scene (`src/game3d/`). `ArenaProvider` (`app/provider/arena-provider.tsx`) lazy-loads and owns it. Each page only converts its store state into `ArenaState` and passes it to `GameScene.sync()` (`LobbyStage`, `ArenaStage`); the scene animates the difference, so characters keep their place and color when the game starts and ends. `ArenaFrame` tells the camera which part of the screen the arena should fill. Keep server message types out of `game3d/`. Players answer by pressing the 3D keycaps; the `Choices` buttons are screen-reader/keyboard only, and become visible with the 2D `PlayerField` until the scene is ready or when WebGL is unavailable (the waiting room falls back to `PlayerList`).
+
+Pages sit on top of the full-screen canvas inside `ArenaPage`, which lets clicks through. Add `pointer-events-auto` to anything clickable there.
 
 - `palette.ts` holds the scene colors; keep the board muted so that characters stand out, and change tones there only.
 - `board.ts` (case, lights), `keycap.ts`, `slime.ts` (body, faces, accessories), `effects.ts` (particles) are models only; `character.ts` owns movement and state; `game-scene.ts` owns the flow and camera.

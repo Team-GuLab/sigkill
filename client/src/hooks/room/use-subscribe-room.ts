@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { subscribeRoom } from "@/api/room/subscribe-room";
@@ -22,9 +22,6 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
   const transition = useGameTransition();
   const { connectSession, disconnectSession } = useWebSocketSession();
 
-  const [isPending, setIsPending] = useState(false);
-  const [isGameStarting, setIsGameStarting] = useState(false);
-
   const roomUnsubscribe = useRef<(() => void) | undefined>(undefined);
   const errorUnsubscribe = useRef<(() => void) | undefined>(undefined);
   // 게임방 전환 여부 추적: true이면 cleanup에서 구독 유지 + disconnect 생략
@@ -37,7 +34,6 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
 
     const setup = async () => {
       try {
-        setIsPending(true);
         await connectSession(roomId);
 
         // 비정상 종료 감지
@@ -63,7 +59,6 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
               gameId: message.gameId,
               players: message.payload.players,
             });
-            setIsGameStarting(true);
             navigate(ROUTE_GENERATORS.GAME_ROOM(message.gameId), {
               replace: true,
               // 새로고침해도 대기방으로 돌아올 수 있게 남겨둔다
@@ -83,8 +78,6 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
       } catch {
         navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
         toast.error("연결 중 오류로 인해 방 목록으로 이동합니다.");
-      } finally {
-        setIsPending(false);
       }
     };
 
@@ -101,6 +94,4 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
       disconnectSession();
     };
   }, [roomId, navigate, connectSession, disconnectSession, transition]);
-
-  return { isPending, isGameStarting };
 };

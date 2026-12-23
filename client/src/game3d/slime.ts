@@ -265,14 +265,12 @@ export class Slime {
   private readonly accessory = new Group();
   private readonly crown: Object3D;
   private readonly propeller: Object3D | null = null;
+  private readonly material: MeshStandardMaterial;
 
   constructor(index: number) {
     const look = index % SLIMES.length;
-    const body = addMesh(
-      this.group,
-      SLIME_GEOMETRY,
-      createJellyMaterial(SLIMES[look]),
-    );
+    this.material = createJellyMaterial(SLIMES[look]);
+    const body = addMesh(this.group, SLIME_GEOMETRY, this.material);
     body.castShadow = true;
 
     this.faces = {
@@ -301,9 +299,14 @@ export class Slime {
     }
   }
 
-  wearCrown() {
-    this.accessory.visible = false;
-    this.crown.visible = true;
+  wearCrown(isWorn: boolean) {
+    this.accessory.visible = !isWorn;
+    this.crown.visible = isWorn;
+  }
+
+  /** 모양은 모두가 함께 쓰므로 이 캐릭터만의 재질만 정리한다 */
+  dispose() {
+    this.material.dispose();
   }
 
   update(time: number) {
