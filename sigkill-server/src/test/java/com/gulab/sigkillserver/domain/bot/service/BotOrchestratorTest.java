@@ -207,7 +207,7 @@ class BotOrchestratorTest {
             assertThatThrownBy(() -> botOrchestrator.addBot(roomId, guest.getUserId()))
                     .isInstanceOf(CustomException.class)
                     .satisfies(throwable -> assertThat(((CustomException) throwable).getErrorCode().getCode())
-                            .isEqualTo(RoomErrorCode.ONLY_HOST_CAN_ADD_BOT.name()));
+                            .isEqualTo(RoomErrorCode.CANNOT_CREATE_BOT.name()));
 
             assertThat(userRepository.findAll()).hasSize(userCountBefore);
             assertThat(playerRepository.countByRoomId(roomId)).isEqualTo(playerCountBefore);
@@ -237,7 +237,7 @@ class BotOrchestratorTest {
         }
 
         @Test
-        void closing_상태_방에는_봇을_추가하지_않고_ROOM_CLOSING으로_실패한다() {
+        void closing_상태_방에는_봇을_추가하지_않고_CANNOT_CREATE_BOT으로_실패한다() {
             // given
             User host = createGuestUser("host-session", "호스트");
             String roomId = createActiveRoom(host);
@@ -249,7 +249,7 @@ class BotOrchestratorTest {
             assertThatThrownBy(() -> botOrchestrator.addBot(roomId, host.getUserId()))
                     .isInstanceOf(CustomException.class)
                     .satisfies(throwable -> assertThat(((CustomException) throwable).getErrorCode().getCode())
-                            .isEqualTo(RoomErrorCode.ROOM_CLOSING.name()));
+                            .isEqualTo(RoomErrorCode.CANNOT_CREATE_BOT.name()));
 
             assertThat(userRepository.findAll()).hasSize(userCountBefore);
             assertThat(playerRepository.countByRoomId(roomId)).isEqualTo(playerCountBefore);

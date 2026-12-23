@@ -29,6 +29,8 @@ public class StompConfig extends AbstractSessionWebSocketMessageBrokerConfigurer
 
     @Override
     protected void configureStompEndpoints(StompEndpointRegistry registry) {
+        // 한 사용자가 연달아 보낸 요청(구독 → 입장 → 목록 조회)을 보낸 순서대로 처리한다
+        registry.setPreserveReceiveOrder(true);
         registry.addEndpoint("/ws")
                 .setAllowedOriginPatterns(appProfileProperties.getWebSocket().getAllowedOriginPatterns().toArray(String[]::new));
     }
@@ -39,6 +41,8 @@ public class StompConfig extends AbstractSessionWebSocketMessageBrokerConfigurer
                 .setTaskScheduler(stompHeartbeatTaskScheduler())
                 .setHeartbeatValue(new long[]{HEARTBEAT_INTERVAL_MILLIS, HEARTBEAT_INTERVAL_MILLIS});
         registry.setApplicationDestinationPrefixes("/app");
+        // 이벤트가 발생한 순서대로 클라이언트에 도착하게 한다
+        registry.setPreservePublishOrder(true);
     }
 
     @Bean

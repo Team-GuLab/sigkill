@@ -221,8 +221,8 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 - 권한/조건:
     - 방장만 호출 가능
     - `WAITING` 상태 방에서만 호출 가능
-    - 정원이 가득 찬 방에서는 실패
-    - bot-only closing 상태 방에서는 `ROOM_CLOSING`으로 실패
+    - 정원이 가득 찬 방, bot-only closing 상태 방에서는 실패
+    - 조건을 어기면 모두 `CANNOT_CREATE_BOT`으로 실패
 - 서버 동작:
     - 서버는 `UserRole.BOT` 사용자를 내부 생성하고 닉네임은 항상 `[봇] ` 접두사를 사용한다
     - 서버는 기존 서비스 경로로 `joinRoom -> confirmJoin`을 호출해 `PLAYER_JOIN`을 먼저 브로드캐스트한다
@@ -252,10 +252,12 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 - 퇴장한 사용자가 방장이면 같은 채널로 `HOST_CHANGED`를 추가 전송한다.
   단, 새 방장 후보가 pending(입장 확정 전) 상태면 `HOST_CHANGED`는 즉시 전송되지 않고, 이후 `confirmJoin` 시점의 `PLAYER_JOIN`에서 `HOST` 역할로 관찰된다.
 - 마지막 1명이 퇴장하면 방이 삭제되며 `HOST_CHANGED`는 전송되지 않는다.
-- 클라이언트가 명시적으로 `leave`를 보내지 않고 연결이 끊겨도 서버는 자동 퇴장 처리 후 동일 이벤트를 브로드캐스트한다.
+- 클라이언트가 명시적으로 `leave`를 보내지 않고 연결이 끊기면 서버는 5초를 기다린다. 그 안에 다시 연결하면(새로고침, 네트워크 전환, 다른 탭) 방에 남고, 아니면 자동 퇴장 처리 후 동일 이벤트를 브로드캐스트한다.
+- 게임 중에는 `leave`가 `CANNOT_LEAVE_DURING_GAME`으로 실패하고, 연결이 끊겨도 방에 남는다. 게임이 끝날 때까지 돌아오지 않으면 자동 퇴장 처리한다.
+- 연결을 끊고 떠난 사용자가 REST로 다른 방을 만들거나 입장하면, 게임 중이라도 이전 방에서 바로 자동 퇴장 처리한다. 진행 중인 게임에서는 미제출로 탈락한다.
 - `PENDING` 플레이어는 room topic의 공개 멤버가 아니므로, 명시 퇴장/자동 퇴장/timeout 정리 어느 경우에도 `PLAYER_LEFT`나 `HOST_CHANGED`를 브로드캐스트하지 않는다.
 - 마지막 사람이 나가고 waiting room에 봇만 남으면 방은 내부적으로 closing 상태로 전환되며 새 입장은 `ROOM_CLOSING`으로 거부된다.
-- `leave` 또는 연결 종료 후 서버는 game topic으로 synthetic `GAME_LOADED`를 만들지 않는다.
+- `leave` 또는 연결 종료 자체로는 서버가 game topic에 `GAME_LOADED`를 만들지 않는다.
 
 ### 5.3 방장 변경(자동 이벤트)
 
@@ -462,6 +464,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 - `payload.allLoaded=true`는 현재 방에 남아 있는 게임 참가자 전원의 `isLoaded=true`일 때만 성립한다.
 - `allReady`(방 준비 상태)와 `allLoaded`(게임 로딩 상태)는 다른 값이다.
 - `payload.allLoaded=true`가 되는 시점에 서버는 최초 1회만 3초 뒤 첫 `QUIZ_START`를 자동 브로드캐스트한다.
+- `GAME_START` 후 10초가 지나도 로딩하지 못한 사용자가 있으면 서버가 전원 로딩 완료로 처리하고 `allLoaded=true`인 `GAME_LOADED`를 브로드캐스트한다.
 
 ### 6.3 퀴즈 시작
 
@@ -697,7 +700,7 @@ Response type: `ERROR`
 주요 코드:
 
 - 비즈니스: `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_IN_GAME`, `HOST_CANNOT_READY`, `PLAYER_NOT_IN_ANY_ROOM`,
-  `PLAYER_NOT_IN_ROOM`, `PLAYER_NOT_ACTIVE`,
+  `PLAYER_NOT_IN_ROOM`, `PLAYER_NOT_ACTIVE`, `CANNOT_CREATE_BOT`, `CANNOT_LEAVE_DURING_GAME`,
   `NOT_ENOUGH_PLAYERS_TO_START`,
   `PLAYERS_NOT_READY`,
   `USER_ALREADY_IN_ROOM`,

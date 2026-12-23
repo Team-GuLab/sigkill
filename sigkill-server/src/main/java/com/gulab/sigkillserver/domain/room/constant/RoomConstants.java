@@ -36,6 +36,11 @@ public class RoomConstants {
     public static final long PENDING_JOIN_TIMEOUT_MILLIS = 10_000L;
 
     /**
+     * 연결이 끊긴 플레이어를 방에서 내보내기 전에 기다리는 시간. 새로고침이나 네트워크 전환 뒤 돌아올 수 있게 한다
+     */
+    public static final long DISCONNECT_GRACE_MILLIS = 5_000L;
+
+    /**
      * 최소 방 번호
      */
     public static final int MIN_ROOM_NUMBER = 1000;

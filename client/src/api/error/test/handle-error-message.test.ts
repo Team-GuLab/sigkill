@@ -37,3 +37,21 @@ describe("게임 중인 방 에러", () => {
     expect(router.navigate).toHaveBeenCalledWith("/rooms", { replace: true });
   });
 });
+
+describe("방이 가득 찼을 때", () => {
+  it("봇을 더 부른 방장은 방에 남는다", () => {
+    useRoomStore
+      .getState()
+      .setPlayers([
+        { userId: 1, nickname: "나", role: "HOST", status: "NOT_READY" },
+      ]);
+
+    handleErrorMessage({
+      type: "ERROR",
+      code: "ROOM_FULL",
+      message: "방이 가득 찼습니다",
+    });
+
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+});

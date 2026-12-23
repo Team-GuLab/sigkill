@@ -42,6 +42,19 @@ test.describe("대기방 관련 웹소켓(STOMP) 이벤트 처리", () => {
     });
   });
 
+  test.describe("새로고침", () => {
+    test("사용자 B가 새로고침해도 방에 남는다", async ({ page, browser }) => {
+      ({ contextB, pageB } = await setupRoom(page, browser));
+
+      await pageB.reload();
+
+      await expect(pageB.getByText("2/6")).toBeVisible();
+      await expect(page.getByText("2/6")).toBeVisible();
+
+      await contextB.close();
+    });
+  });
+
   test.describe("방장 변경", () => {
     test("사용자 A가 나가면 사용자 B가 방장이 된다", async ({
       page,
