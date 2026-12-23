@@ -11,6 +11,8 @@ import { GameStartOverlay } from "@/components/room/game-start-overlay";
 import { useRoomInfo, usePlayers } from "@/store/room-store";
 import LeaveButton from "@/components/room/leave-button";
 import AddBotButton from "@/components/room/add-bot-button";
+import InviteButton from "@/components/room/invite-button";
+import MuteButton from "@/components/game/mute-button";
 
 export default function WaitingRoom() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -61,6 +63,8 @@ export default function WaitingRoom() {
                 {roomInfo?.roomTitle || "대기방"}
               </h1>
             </div>
+            {roomId && <InviteButton roomId={roomId} />}
+            <MuteButton className="m-0" />
           </div>
         </div>
 
