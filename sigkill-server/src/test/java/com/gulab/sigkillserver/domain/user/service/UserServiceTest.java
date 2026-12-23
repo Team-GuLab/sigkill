@@ -226,4 +226,18 @@ class UserServiceTest {
             assertThat(distinctCount).isGreaterThanOrEqualTo(2);
         }
     }
+
+    @Test
+    void 서버를_다시_켜도_예전_세션의_userId와_겹치지_않는다() throws InterruptedException {
+        // given
+        long oldUserId = createGuestUserWithSession("old-session").userId();
+        Thread.sleep(5);
+        UserRepository restarted = new UserMemoryRepository();
+
+        // when
+        User newUser = restarted.save(User.create("new-session", TEST_NICKNAME, TEST_ROLE));
+
+        // then
+        assertThat(newUser.getUserId()).isNotEqualTo(oldUserId);
+    }
 }

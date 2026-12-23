@@ -3,6 +3,7 @@ package com.gulab.sigkillserver.domain.game.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -10,6 +11,9 @@ import static org.mockito.Mockito.when;
 import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.EndQuizOrGameEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameEndEvent;
+import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameLoadEvent;
+import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameLoadPayload;
+import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.QuizEndEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.QuizStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndPayload;
@@ -52,6 +56,50 @@ class GameFlowOrchestratorTest {
     @SuppressWarnings("unchecked")
     private ScheduledFuture<Object> mockScheduledFuture() {
         return (ScheduledFuture<Object>) mock(ScheduledFuture.class);
+    }
+
+    @Nested
+    class LoadTimeoutTests {
+
+        private static final String ROOM_ID = "1001";
+        private static final Long GAME_ID = 77L;
+
+        private Runnable startGameAndCaptureTimeout() {
+            GameStartEvent event = mock(GameStartEvent.class);
+            when(event.gameId()).thenReturn(GAME_ID);
+            gameFlowOrchestrator.onGameStarted(event);
+            ArgumentCaptor<Runnable> captor = ArgumentCaptor.forClass(Runnable.class);
+            verify(gameTaskScheduler).schedule(captor.capture(), any(Instant.class));
+            return captor.getValue();
+        }
+
+        @Test
+        void 로딩이_끝나지_않은_채_시간이_지나면_남은_사람끼리_게임을_시작한다() {
+            // given
+            Runnable timeout = startGameAndCaptureTimeout();
+            GameLoadEvent gameLoadEvent = GameLoadEvent.of(ROOM_ID, GAME_ID, new GameLoadPayload(List.of(), true));
+            when(gameService.completeLoading(GAME_ID)).thenReturn(gameLoadEvent);
+
+            // when
+            timeout.run();
+
+            // then
+            verify(messagingTemplate).convertAndSend("/topic/game/" + GAME_ID, gameLoadEvent);
+            verify(gameTaskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
+        }
+
+        @Test
+        void 제때_모두_로딩했으면_시간이_지나도_아무것도_하지_않는다() {
+            // given
+            Runnable timeout = startGameAndCaptureTimeout();
+            gameFlowOrchestrator.onAllPlayersLoaded(ROOM_ID, GAME_ID);
+
+            // when
+            timeout.run();
+
+            // then
+            verify(gameService, never()).completeLoading(GAME_ID);
+        }
     }
 
     @Nested

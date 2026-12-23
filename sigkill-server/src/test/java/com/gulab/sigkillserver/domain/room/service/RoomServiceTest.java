@@ -968,6 +968,27 @@ class RoomServiceTest {
         }
 
         @Test
+        void 게임중이라도_연결을_끊고_떠난_방장은_방에서_빠지고_방장이_바뀐다() {
+            // given
+            User host = createAndSaveUser("host-session", "호스트유저");
+            User guest = createAndSaveUser("guest-session", "게스트유저");
+            Room room = Room.create(TEST_ROOM_ID, TEST_ROOM_TITLE, host.getUserId(), TEST_CAPACITY);
+            roomRepository.save(room);
+
+            playerRepository.create(activePlayer(host.getUserId(), TEST_ROOM_ID, host.getNickname()));
+            playerRepository.create(activePlayer(guest.getUserId(), TEST_ROOM_ID, guest.getNickname()));
+            room.startGame();
+
+            // when
+            roomService.abandonRoom(TEST_ROOM_ID, host.getUserId());
+
+            // then
+            assertThat(playerRepository.findById(host.getUserId())).isEmpty();
+            assertThat(room.getHostId()).isEqualTo(guest.getUserId());
+            assertThat(room.isInGame()).isTrue();
+        }
+
+        @Test
         void 플레이어_정보가_없으면_퇴장할_수_없다() {
             // given
             User host = createAndSaveUser("host-session", "호스트유저");

@@ -17,6 +17,11 @@ public class GameConstants {
     public static final String TEST_ROOM_TITLE_PREFIX = "테스트방_";
 
     /**
+     * 게임 로딩을 기다리는 최대 시간 (밀리초). 시작 순간 나간 플레이어 때문에 게임이 멈추지 않게 한다
+     */
+    public static final long LOAD_TIMEOUT_MILLIS = 10_000L;
+
+    /**
      * 게임 로딩 완료 후 첫 퀴즈 시작 대기 시간 (밀리초)
      */
     public static final long INITIAL_QUIZ_START_DELAY_MILLIS = 3_000L;

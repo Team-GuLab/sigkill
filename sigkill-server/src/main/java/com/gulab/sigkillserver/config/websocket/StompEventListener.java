@@ -60,7 +60,7 @@ public class StompEventListener {
                 return;
             }
 
-            playerRepository.findById(userId).ifPresent(roomExitCoordinator::leaveRoomByDisconnect);
+            playerRepository.findById(userId).ifPresent(roomExitCoordinator::scheduleLeaveByDisconnect);
         } finally {
             MDC.remove("channel");
         }

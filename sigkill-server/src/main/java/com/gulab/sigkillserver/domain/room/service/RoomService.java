@@ -347,6 +347,17 @@ public class RoomService {
      * 플레이어 방 퇴장
      */
     public LeaveRoomResult leaveRoom(String roomId, Long userId) {
+        return leaveRoom(roomId, userId, false);
+    }
+
+    /**
+     * 연결을 끊고 떠난 플레이어를 게임 중이라도 방에서 내보낸다. 진행 중인 게임에서는 미제출로 탈락한다
+     */
+    public LeaveRoomResult abandonRoom(String roomId, Long userId) {
+        return leaveRoom(roomId, userId, true);
+    }
+
+    private LeaveRoomResult leaveRoom(String roomId, Long userId, boolean isAllowedDuringGame) {
         validateRoomId(roomId);
         AtomicBoolean roomDeleted = new AtomicBoolean(false);
         AtomicBoolean hostChanged = new AtomicBoolean(false);
@@ -355,7 +366,7 @@ public class RoomService {
         LeaveRoomResult leaveRoomResult = roomLockManager.executeWithLock(roomId, () -> {
             Room room = getRoomOrThrow(roomId);
             Player player = getPlayerInRoomOrThrow(userId, room.getRoomId());
-            if (room.isInGame() && player.isActive()) {
+            if (!isAllowedDuringGame && room.isInGame() && player.isActive()) {
                 throw new CustomException(CANNOT_LEAVE_DURING_GAME);
             }
             nickname.set(player.getNickname());

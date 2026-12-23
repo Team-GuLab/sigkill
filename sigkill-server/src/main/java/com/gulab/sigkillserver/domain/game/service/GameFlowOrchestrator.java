@@ -3,6 +3,8 @@ package com.gulab.sigkillserver.domain.game.service;
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.EndQuizOrGameEvent;
+import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameLoadEvent;
+import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.QuizStartEvent;
 import com.gulab.sigkillserver.domain.room.model.Room;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
@@ -14,6 +16,7 @@ import java.util.concurrent.ScheduledFuture;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
@@ -43,6 +46,30 @@ public class GameFlowOrchestrator {
         this.messagingTemplate = messagingTemplate;
         this.gameTaskScheduler = gameTaskScheduler;
         this.applicationEventPublisher = applicationEventPublisher;
+    }
+
+    @EventListener
+    public void onGameStarted(GameStartEvent event) {
+        gameTaskScheduler.schedule(
+                () -> handleLoadTimeout(event.gameId()),
+                Instant.now().plusMillis(GameConstants.LOAD_TIMEOUT_MILLIS)
+        );
+    }
+
+    private void handleLoadTimeout(Long gameId) {
+        if (initialQuizStartTriggeredGames.contains(gameId)) {
+            return;
+        }
+        try {
+            GameLoadEvent gameLoadEvent = gameService.completeLoading(gameId);
+            log.info("game.flow action=load-timeout, roomId={}, gameId={}", gameLoadEvent.roomId(), gameId);
+            messagingTemplate.convertAndSend("/topic/game/" + gameId, gameLoadEvent);
+            onAllPlayersLoaded(gameLoadEvent.roomId(), gameId);
+        } catch (CustomException e) {
+            log.warn("game.flow load-timeout skipped - gameId={}, code={}", gameId, e.getErrorCode().getCode());
+        } catch (RuntimeException e) {
+            log.error("game.flow load-timeout unexpected failure - gameId={}", gameId, e);
+        }
     }
 
     public void onAllPlayersLoaded(String roomId, Long gameId) {

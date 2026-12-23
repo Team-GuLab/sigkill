@@ -154,6 +154,27 @@ public class GameService {
     }
 
     /**
+     * 아직 로딩하지 못한 플레이어를 기다리지 않고 로딩을 끝낸다. 서버에서 호출
+     */
+    public GameLoadEvent completeLoading(Long gameId) {
+        Game game = getGameOrThrow(gameId);
+        return roomLockManager.executeWithLock(game.getRoomId(), () -> {
+            // 검증
+            Game latestGame = getGameOrThrow(gameId);
+            Room room = getRoomOrThrow(latestGame.getRoomId());
+            validateGameInProgress(room, latestGame);
+
+            List<GamePlayer> gamePlayers = pruneDepartedGamePlayers(
+                    room.getRoomId(),
+                    gameId,
+                    gamePlayerRepository.getByGameId(gameId)
+            );
+            gamePlayers.forEach(GamePlayer::markAsLoaded);
+            return gameEventBuilder.toGameLoadEvent(room, latestGame, gamePlayers);
+        });
+    }
+
+    /**
      * 게임 중 다음 퀴즈 시작. 클라이언트에서 호출
      */
     public QuizStartEvent startQuiz(Long userId, String roomId, Long gameId) {

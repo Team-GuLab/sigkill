@@ -16,7 +16,8 @@ public class UserMemoryRepository implements UserRepository {
 
     private final Map<String, Long> sessionIndex = new ConcurrentHashMap<>();
 
-    private final AtomicLong idGenerator = new AtomicLong(0);
+    // 로그인 세션은 Redis에 남으므로, 서버를 다시 켜도 예전 세션의 userId와 겹치지 않게 현재 시각에서 시작한다
+    private final AtomicLong idGenerator = new AtomicLong(System.currentTimeMillis());
 
     @Override
     public User save(User user) {
@@ -65,7 +66,6 @@ public class UserMemoryRepository implements UserRepository {
         int removedCount = store.size();
         store.clear();
         sessionIndex.clear();
-        idGenerator.set(0);
         return removedCount;
     }
 }

@@ -1,6 +1,7 @@
 package com.gulab.sigkillserver.domain.room.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -11,9 +12,11 @@ import com.gulab.sigkillserver.domain.room.dto.rest.response.RoomEnvelopeRespons
 import com.gulab.sigkillserver.domain.room.dto.shared.RoomInfoResponse;
 import com.gulab.sigkillserver.domain.room.model.RoomStatus;
 import com.gulab.sigkillserver.domain.room.service.PendingRoomJoinOrchestrator;
+import com.gulab.sigkillserver.domain.room.service.RoomExitCoordinator;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 class RoomControllerTest {
 
@@ -22,13 +25,15 @@ class RoomControllerTest {
 
     private RoomService roomService;
     private PendingRoomJoinOrchestrator pendingRoomJoinOrchestrator;
+    private RoomExitCoordinator roomExitCoordinator;
     private RoomController roomController;
 
     @BeforeEach
     void setup() {
         roomService = mock(RoomService.class);
         pendingRoomJoinOrchestrator = mock(PendingRoomJoinOrchestrator.class);
-        roomController = new RoomController(roomService, pendingRoomJoinOrchestrator);
+        roomExitCoordinator = mock(RoomExitCoordinator.class);
+        roomController = new RoomController(roomService, pendingRoomJoinOrchestrator, roomExitCoordinator);
     }
 
     @Test
@@ -61,5 +66,22 @@ class RoomControllerTest {
         // then
         assertThat(response.result().room()).isEqualTo(roomInfoResponse);
         verifyNoInteractions(pendingRoomJoinOrchestrator);
+    }
+
+    @Test
+    void 방에_입장하기_전에_떠난_방을_먼저_정리한다() {
+        // given
+        RoomInfoResponse roomInfoResponse = new RoomInfoResponse(ROOM_ID, "테스트 방", USER_ID, 6, RoomStatus.WAITING);
+        when(roomService.joinRoom(ROOM_ID, USER_ID)).thenReturn(
+                RoomService.JoinRoomResult.createdPending(roomInfoResponse)
+        );
+
+        // when
+        roomController.join(USER_ID, ROOM_ID);
+
+        // then
+        InOrder inOrder = inOrder(roomExitCoordinator, roomService);
+        inOrder.verify(roomExitCoordinator).leaveAbandonedRoom(USER_ID, ROOM_ID);
+        inOrder.verify(roomService).joinRoom(ROOM_ID, USER_ID);
     }
 }
