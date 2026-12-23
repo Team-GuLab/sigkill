@@ -11,7 +11,7 @@ import {
   Object3D,
   SRGBColorSpace,
 } from "three";
-import { getZoneCenter, KEY_DEPTH, KEY_WIDTH, type Point } from "./layout";
+import type { Point } from "./layout";
 
 /** 함정이 등장한 뒤 실제로 타격하기까지 걸리는 시간(초) */
 export const STRIKE_DELAY = 0.7;
@@ -110,30 +110,35 @@ export const createHammer = (target: Point, scale = 1): Trap => {
   };
 };
 
-const SPIKE_COLUMNS = 7;
-const SPIKE_ROWS = 5;
 const SPIKE = {
   geometry: new ConeGeometry(0.2, 1, 8).translate(0, 0.5, 0),
   material: new MeshPhongMaterial({ color: "#94a3b8", shininess: 80 }),
 };
 
-/** 구역 바닥에서 솟아오르는 가시 */
-export const createSpikes = (zone: number): Trap => {
+/**
+ * 바닥에서 솟아오르는 가시
+ * @param target - 가시밭의 중심
+ * @param columns - 기본값이면 구역 전체, 작게 하면 캐릭터 한 명 크기
+ */
+export const createSpikes = (target: Point, columns = 7, rows = 5): Trap => {
   const mesh = new InstancedMesh(
     SPIKE.geometry,
     SPIKE.material,
-    SPIKE_COLUMNS * SPIKE_ROWS,
+    columns * rows,
   );
   const dummy = new Object3D();
   for (let i = 0; i < mesh.count; i++) {
-    const column = (i % SPIKE_COLUMNS) / (SPIKE_COLUMNS - 1) - 0.5;
-    const row = Math.floor(i / SPIKE_COLUMNS) / (SPIKE_ROWS - 1) - 0.5;
-    dummy.position.set(column * (KEY_WIDTH - 0.8), 0, row * (KEY_DEPTH - 0.8));
+    const column = i % columns;
+    const row = Math.floor(i / columns);
+    dummy.position.set(
+      (column - (columns - 1) / 2) * 0.6,
+      0,
+      (row - (rows - 1) / 2) * 0.7,
+    );
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
   }
-  const center = getZoneCenter(zone);
-  mesh.position.set(center.x, 0, center.z);
+  mesh.position.set(target.x, 0, target.z);
   mesh.castShadow = true;
 
   let elapsed = 0;

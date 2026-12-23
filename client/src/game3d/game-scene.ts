@@ -19,10 +19,12 @@ import {
   ARENA_DEPTH,
   ARENA_WIDTH,
   findZoneAt,
+  getCenterSlot,
   getGhostSlot,
-  getStartSlot,
+  getRandomSpot,
   getZoneCenter,
   getZoneSlot,
+  isCrowded,
   KEY_HEIGHT,
   START_DEPTH,
 } from "./layout";
@@ -225,9 +227,14 @@ export class GameScene {
     }
 
     actors.forEach((actor, index) => {
-      const { character } =
+      const { character, label } =
         this.players.get(actor.userId) ??
         this.addPlayer(actor, index, actors.length);
+
+      // 구역 위에 서 있어도 아직 고르지 않은 상태임을 알 수 있게 표시
+      const isThinking =
+        stage === "ANSWERING" && actor.isAlive && !actor.choiceNumber;
+      label.textContent = isThinking ? `${actor.nickname} 💭` : actor.nickname;
 
       if (!character.isAlive) return;
       // 결과 단계의 탈락은 playResult가 함정 연출과 함께 처리한다
@@ -245,13 +252,12 @@ export class GameScene {
     const character = new Character(
       index,
       actor.isMe,
-      getStartSlot(index, count),
+      getRandomSpot(this.getDestinations()),
       getGhostSlot(index, count),
     );
 
     const label = document.createElement("span");
     label.className = LABEL_CLASS;
-    label.textContent = actor.nickname;
     if (actor.isMe) label.classList.add("ring-2", "ring-primary", "font-bold");
     this.container.append(label);
 
@@ -261,27 +267,29 @@ export class GameScene {
     return player;
   }
 
-  /** 구역(또는 null이면 출발선)의 빈자리로 보낸다 */
+  private getDestinations(except?: Character) {
+    return [...this.players.values()]
+      .filter(({ character }) => character !== except && character.isAlive)
+      .map(({ character }) => character.destination);
+  }
+
+  /** 선택한 구역의 빈자리로 보낸다. 선택이 없으면 아무 데나 흩어진다 */
   private sendTo(character: Character, zone: number | null) {
     if (character.zone === zone) return;
     if (zone !== null && !this.keycaps.has(zone)) return;
 
     character.zone = zone;
+    const others = this.getDestinations(character);
     if (zone === null) {
-      character.moveTo(character.startSlot);
+      character.moveTo(getRandomSpot(others));
       return;
     }
-    const taken = new Set(
-      [...this.players.values()]
-        .filter(p => p.character !== character && p.character.zone === zone)
-        .map(p => p.character.slot),
-    );
-    character.slot = 0;
-    while (taken.has(character.slot)) character.slot++;
-    character.moveTo(getZoneSlot(zone, character.slot));
+    let slot = 0;
+    while (slot < 5 && isCrowded(getZoneSlot(zone, slot), others, 0.9)) slot++;
+    character.moveTo(getZoneSlot(zone, slot));
   }
 
-  private playResult({ actors, correctChoiceNumber, quizIndex }: ArenaState) {
+  private playResult({ actors, correctChoiceNumber, trap }: ArenaState) {
     const victims: Character[] = [];
     for (const actor of actors) {
       const character = this.players.get(actor.userId)?.character;
@@ -294,31 +302,27 @@ export class GameScene {
     const wrongZones = [...this.keycaps.keys()].filter(
       zone => zone !== correctChoiceNumber,
     );
-    const hasSpikes = (zone: number | null) =>
-      zone !== null &&
-      zone !== correctChoiceNumber &&
-      (zone + quizIndex) % 2 === 0;
+    const isHammer = trap === "HAMMER";
 
     this.after(TRAP_DELAY, () => {
       for (const zone of wrongZones) {
-        this.addTrap(
-          hasSpikes(zone)
-            ? createSpikes(zone)
-            : createHammer(getZoneCenter(zone)),
-        );
+        const center = getZoneCenter(zone);
+        this.addTrap(isHammer ? createHammer(center) : createSpikes(center));
       }
-      // 오답 구역 밖의 탈락자(미제출 등)는 작은 망치가 한 명씩 찾아간다
-      for (const { zone, group } of victims) {
-        if (zone !== null && zone !== correctChoiceNumber) continue;
-        this.addTrap(createHammer(group.position, 0.45));
+      // 오답 구역 밖에 서 있는 탈락자(미제출)는 한 명씩 따로 처리한다
+      for (const { destination } of victims) {
+        if (findZoneAt(destination, wrongZones) !== undefined) continue;
+        this.addTrap(
+          isHammer
+            ? createHammer(destination, 0.45)
+            : createSpikes(destination, 3, 3),
+        );
       }
     });
 
     this.after(TRAP_DELAY + STRIKE_DELAY, () => {
       this.shake = 1;
-      for (const victim of victims) {
-        victim.die(hasSpikes(victim.zone) ? "SPIKE" : "HAMMER");
-      }
+      victims.forEach(victim => victim.die(trap));
       for (const { character } of this.players.values()) {
         if (character.isAlive) character.cheerUntil = this.time + 2.5;
       }
@@ -333,7 +337,7 @@ export class GameScene {
     survivors.forEach((character, index) => {
       if (!character) return;
       character.zone = null;
-      character.moveTo(getStartSlot(index, survivors.length));
+      character.moveTo(getCenterSlot(index, survivors.length));
       character.cheerUntil = Infinity;
     });
   }
@@ -437,9 +441,10 @@ export class GameScene {
     for (const { character } of this.players.values()) {
       character.update(delta, this.time);
       // 키캡이 눌리면 위에 선 캐릭터도 함께 내려간다
-      const keycap = this.keycaps.get(character.zone ?? 0);
-      character.group.position.y =
-        character.isAlive && keycap ? keycap.group.position.y : 0;
+      const { position } = character.group;
+      const zone = findZoneAt(position, [...this.keycaps.keys()]);
+      const keycap = zone && this.keycaps.get(zone);
+      position.y = character.isAlive && keycap ? keycap.group.position.y : 0;
     }
 
     this.shake = Math.max(0, this.shake - delta * 2.5);

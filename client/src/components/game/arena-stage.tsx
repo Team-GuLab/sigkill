@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { GameScene } from "@/game3d/game-scene";
 import type { ArenaState } from "@/game3d/types";
-import { useGamePhase, useGamePlayers } from "@/store/game-store";
+import { useGameId, useGamePhase, useGamePlayers } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 import Choices from "./choices";
 import PlayerField from "./player-field";
@@ -18,6 +18,7 @@ const STAGE_BY_PHASE = {
 /** 게임 스토어 상태를 3D 경기장 상태로 변환 */
 const useArenaState = (selectedChoiceNumber: number | null): ArenaState => {
   const phase = useGamePhase();
+  const gameId = useGameId();
   const players = useGamePlayers();
   const myUserId = useUser()?.userId;
 
@@ -27,7 +28,8 @@ const useArenaState = (selectedChoiceNumber: number | null): ArenaState => {
 
     return {
       stage: STAGE_BY_PHASE[phase.status],
-      quizIndex: quiz?.currentQuizIndex ?? 0,
+      // 한 게임에서는 한 가지 함정만. 게임 ID로 정해 모두가 같은 연출을 본다
+      trap: (gameId ?? 0) % 2 === 0 ? "HAMMER" : "SPIKE",
       choices: quiz?.choices ?? [],
       correctChoiceNumber: isResult ? phase.answer.correctChoiceNumber : null,
       actors: players.map(({ userId, nickname, status }) => {
@@ -53,7 +55,7 @@ const useArenaState = (selectedChoiceNumber: number | null): ArenaState => {
         };
       }),
     };
-  }, [phase, players, myUserId, selectedChoiceNumber]);
+  }, [phase, gameId, players, myUserId, selectedChoiceNumber]);
 };
 
 interface ArenaStageProps {

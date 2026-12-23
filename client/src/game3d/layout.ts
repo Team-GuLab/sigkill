@@ -30,8 +30,36 @@ export const getZoneSlot = (zone: number, slot: number): Point => {
 const spread = (index: number, count: number) =>
   (index - (count - 1) / 2) * Math.min(1.45, (ARENA_WIDTH - 1) / count);
 
-/** 문제 시작 전 대기 자리 (가운데 스페이스바) */
-export const getStartSlot = (index: number, count: number): Point => ({
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export const isCrowded = (point: Point, others: Point[], gap: number) =>
+  others.some(other => distance(point, other) < gap);
+
+/**
+ * 문제를 풀기 전에 서 있을 임의의 자리
+ * - 선택과 무관한 시각적 배치이며, 선지 텍스트와 다른 캐릭터를 피한다
+ */
+export const getRandomSpot = (others: Point[]): Point => {
+  let spot: Point = { x: 0, z: 0 };
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const zone = Math.floor(Math.random() * 5);
+    const offset = Math.random() * 2 - 1;
+    if (zone === 0) {
+      spot = { x: offset * (ARENA_WIDTH / 2 - 0.7), z: 0 };
+    } else {
+      const center = getZoneCenter(zone);
+      spot = {
+        x: center.x + offset * (KEY_WIDTH / 2 - 0.7),
+        z: center.z - 0.25 - Math.random() * 0.9,
+      };
+    }
+    if (!isCrowded(spot, others, 1.3)) break;
+  }
+  return spot;
+};
+
+/** 우승자가 모이는 자리 (가운데 스페이스바) */
+export const getCenterSlot = (index: number, count: number): Point => ({
   x: spread(index, count),
   z: 0,
 });

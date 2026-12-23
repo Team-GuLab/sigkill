@@ -1,11 +1,13 @@
+export type TrapType = "HAMMER" | "SPIKE";
+
 /**
  * 3D 경기장이 그려야 할 상태
  * - 서버 메시지 형식을 모르도록 게임 스토어 값을 화면용으로 변환해 전달받는다
  */
 export interface ArenaState {
   stage: "WAITING" | "ANSWERING" | "RESULT" | "FINISHED";
-  /** 구역별 함정 종류를 정하는 기준 (모든 클라이언트가 같은 연출을 보도록) */
-  quizIndex: number;
+  /** 이번 게임에서 쓰는 함정 */
+  trap: TrapType;
   choices: { number: number; text: string }[];
   correctChoiceNumber: number | null;
   actors: ArenaActor[];

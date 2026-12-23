@@ -15,8 +15,7 @@ import {
   Vector2,
 } from "three";
 import type { Point } from "./layout";
-
-export type DeathCause = "HAMMER" | "SPIKE";
+import type { TrapType } from "./types";
 
 const SLIME_COLORS = [
   "#3b82f6",
@@ -106,9 +105,10 @@ const addMesh = (
 /** 슬라임(생존)과 유령(탈락)을 오가는 플레이어 캐릭터 */
 export class Character {
   readonly group = new Group();
-  /** 현재 서 있는 구역. null이면 출발선 */
+  /** 선택한 구역. null이면 아직 고르지 않은 상태 */
   zone: number | null = null;
-  slot = 0;
+  /** 서 있거나 이동 중인 목적지 */
+  destination: Point;
   isAlive = true;
   cheerUntil = 0;
 
@@ -118,7 +118,6 @@ export class Character {
   private readonly ghost = new Group();
   private readonly mine = new Group();
   private readonly phase = Math.random() * Math.PI * 2;
-  readonly startSlot: Point;
   private readonly ghostSlot: Point;
 
   private move: {
@@ -129,15 +128,15 @@ export class Character {
     hops: number;
   } | null = null;
   private jiggle = 0;
-  private death: { cause: DeathCause; elapsed: number } | null = null;
+  private death: { cause: TrapType; elapsed: number } | null = null;
 
   constructor(
     colorIndex: number,
     isMe: boolean,
-    startSlot: Point,
+    start: Point,
     ghostSlot: Point,
   ) {
-    this.startSlot = startSlot;
+    this.destination = start;
     this.ghostSlot = ghostSlot;
 
     const slime = addMesh(
@@ -202,7 +201,7 @@ export class Character {
     this.mine.visible = isMe;
 
     this.group.add(this.body, this.ghost, this.mine);
-    this.group.position.set(startSlot.x, 0, startSlot.z);
+    this.group.position.set(start.x, 0, start.z);
   }
 
   /** 닉네임을 띄울 높이 */
@@ -211,6 +210,7 @@ export class Character {
   }
 
   moveTo(to: Point) {
+    this.destination = to;
     const from = { x: this.group.position.x, z: this.group.position.z };
     const distance = Math.hypot(to.x - from.x, to.z - from.z);
     if (distance < 0.01) return;
@@ -231,7 +231,7 @@ export class Character {
     if (this.move) this.move.duration = Math.min(this.move.duration, 0.45);
   }
 
-  die(cause: DeathCause) {
+  die(cause: TrapType) {
     if (!this.isAlive) return;
     this.isAlive = false;
     this.move = null;
