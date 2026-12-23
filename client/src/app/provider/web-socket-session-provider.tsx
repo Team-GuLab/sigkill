@@ -1,4 +1,10 @@
-import { createContext, useCallback, useContext, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import {
   connectWebSocket,
   disconnectWebSocket,
@@ -26,10 +32,11 @@ export function WebSocketSessionProvider({
 
   const connectSession = useCallback(async (roomId: string) => {
     currentRoomIdRef.current = roomId;
-    const client = getClient();
-    if (!client.active) {
-      await connectWebSocket();
-    }
+    const { active, connected } = getClient();
+    if (active && connected) return;
+    // 재연결을 기다리는 중이면 기다리지 않고 바로 새로 연결한다
+    await disconnectWebSocket();
+    await connectWebSocket();
   }, []);
 
   const disconnectSession = useCallback(async () => {
@@ -37,6 +44,9 @@ export function WebSocketSessionProvider({
     await disconnectWebSocket();
     resetRoom();
   }, [resetRoom]);
+
+  // 게임 중에 다른 화면으로 나가도 뒤에서 재연결을 반복하지 않게 한다
+  useEffect(() => () => void disconnectWebSocket(), []);
 
   return (
     <WebSocketSessionContext

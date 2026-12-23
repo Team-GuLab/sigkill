@@ -1,3 +1,4 @@
+import { AppError } from "@/api/axios";
 import { useGameId, useResetGame } from "@/store/game-store";
 import { useResetRoom } from "@/store/room-store";
 import { useSubscribeGame } from "@/hooks/game/use-subscribe-game";
@@ -27,10 +28,8 @@ export default function GameRoom() {
   }, [resetGame, resetRoom]);
 
   if (!gameId) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <p className="text-gray-500">게임 데이터를 불러올 수 없습니다.</p>
-      </div>
+    throw new AppError(
+      "진행 중인 게임을 찾을 수 없습니다. 새로고침하면 게임을 이어서 할 수 없습니다.",
     );
   }
 

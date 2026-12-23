@@ -69,12 +69,14 @@ The WebSocket client is a singleton in `src/app/config/web-socket-client.ts`. Al
 
 1. `connectWebSocket()` — activates the STOMP client
 2. `subscribeManager(destination, callback)` (`stomp-subscribe-manager.ts`) — returns an unsubscribe function
-3. `publishMessage(destination, body)` — sends a message
+3. `publishMessage(destination, body)` — sends a message; returns `false` when the socket is not open
 4. `disconnectWebSocket()` — deactivates the client
 
 Domain-specific subscriptions (e.g. `subscribeRoom`, `subscribeError`) wrap `subscribeManager`. Message parsing logic lives in `handle-*-message.ts` files.
 
-The `useRoomSocket` hook manages connection lifecycle for the waiting room: it connects on mount, subscribes, sends `/app/room/join`, and disconnects + resets the room store on unmount.
+`useSubscribeRoom` connects on entering the waiting room, subscribes, and sends `/app/room/join`. The connection and room subscription stay alive through the game; `WebSocketSessionProvider` disconnects when the user leaves both pages.
+
+The server refuses to remove a player from a room while its game is running, even if the socket drops. So when the socket drops or the page is refreshed mid-game, send the user back to that waiting room (room id is in the `/game` route's `location.state`), not to the room list — otherwise they stay in the room as a ghost and cannot join another.
 
 ### 3D Arena
 

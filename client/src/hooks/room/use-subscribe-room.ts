@@ -5,7 +5,7 @@ import { subscribeRoom } from "@/api/room/subscribe-room";
 import { handleRoomMessage } from "@/api/room/handle-room-message";
 import { subscribeError } from "@/api/error/subscribe-error";
 import { handleErrorMessage } from "@/api/error/handle-error-message";
-import { ROUTE_PATHS } from "@/routes/paths";
+import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
 import { useGameTransition } from "@/store/game-store";
 import { useWebSocketSession } from "@/app/provider/web-socket-session-provider";
 import { getClient, publishMessage } from "@/app/config/web-socket-client";
@@ -47,10 +47,15 @@ export const useSubscribeRoom = ({
         // 비정상 종료 감지
         const client = getClient();
         client.onWebSocketClose = event => {
-          if (event.code !== 1000) {
-            toast.error("연결이 종료되었습니다.");
-            navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
+          if (event.code === 1000) return;
+          if (isTransitioningToGame.current) {
+            // 게임 중에 끊기면 서버는 방에서 내보내지 않으므로 대기방으로 돌아가 다시 연결한다
+            toast.error("연결이 끊겨 대기방으로 돌아왔습니다.");
+            navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId), { replace: true });
+            return;
           }
+          toast.error("연결이 종료되었습니다.");
+          navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
         };
 
         roomUnsubscribe.current = subscribeRoom(roomId, message => {
@@ -63,7 +68,11 @@ export const useSubscribeRoom = ({
               players: message.payload.players,
             });
             setIsGameStarting(true);
-            navigate(`/game/${message.gameId}`, { replace: true });
+            navigate(ROUTE_GENERATORS.GAME_ROOM(message.gameId), {
+              replace: true,
+              // 새로고침해도 대기방으로 돌아올 수 있게 남겨둔다
+              state: { roomId },
+            });
             return;
           }
           handleRoomMessage(message, myUserId);
