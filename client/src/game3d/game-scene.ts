@@ -356,8 +356,9 @@ export class GameScene {
       return;
     }
     this.onSound("MOVE", character.isMe ? 1 : 0.35);
+    // 앞뒤 줄 간격(0.9)보다 작아야 뒷줄이 비어 있을 때 찬 자리로 오해하지 않는다
     let slot = 0;
-    while (slot < 5 && isCrowded(getZoneSlot(zone, slot), others, 0.9)) slot++;
+    while (slot < 5 && isCrowded(getZoneSlot(zone, slot), others, 0.8)) slot++;
     character.moveTo(getZoneSlot(zone, slot));
   }
 
