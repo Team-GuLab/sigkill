@@ -4,6 +4,7 @@ import {
   RouterProvider,
   useLocation,
   useNavigate,
+  useParams,
 } from "react-router";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import RoomListPage from "./pages/room-list-page";
@@ -24,8 +25,10 @@ import WebSocketSessionLayout from "./layouts/web-socket-session";
 function WaitingRoomRoute() {
   const navigate = useNavigate();
   const user = useUser();
+  const { roomId = "" } = useParams();
 
-  if (!user) return <Navigate to={ROUTE_PATHS.LANDING} replace />;
+  // 주소창의 대기방 주소를 받은 사람도 초대 링크처럼 참가할 수 있게 한다
+  if (!user) return <Navigate to={ROUTE_GENERATORS.INVITE(roomId)} replace />;
 
   const renderError = ({ error }: FallbackProps) => (
     <ErrorFallback
@@ -85,6 +88,10 @@ export const router = createBrowserRouter([
     children: [
       {
         path: ROUTE_PATHS.LANDING,
+        element: <EnterPage />,
+      },
+      {
+        path: ROUTE_PATHS.INVITE,
         element: <EnterPage />,
       },
       {

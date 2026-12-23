@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { GameScene } from "@/game3d/game-scene";
 import { type ArenaState, TRAP_TYPES } from "@/game3d/types";
+import { playSound } from "@/lib/sound";
 import { useGameId, useGamePhase, useGamePlayers } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 import Choices from "./choices";
@@ -91,9 +92,10 @@ export default function ArenaStage({
     import("@/game3d/game-scene")
       .then(({ GameScene }) => {
         if (isUnmounted || !containerRef.current) return;
-        created = new GameScene(containerRef.current, zone =>
-          handleZoneClick(zone),
-        );
+        created = new GameScene(containerRef.current, {
+          onZoneClick: zone => handleZoneClick(zone),
+          onSound: playSound,
+        });
         setScene(created);
       })
       .catch(error => {

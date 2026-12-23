@@ -50,7 +50,7 @@ describe("늦게 반영되는 게임 메시지", () => {
     vi.useRealTimers();
   });
 
-  it("같은 게임이면 3초 뒤 생존 상태와 종료를 반영한다", () => {
+  it("같은 게임이면 3초 뒤 생존 상태를, 6초 뒤 종료를 반영한다", () => {
     handleGameMessage(QUIZ_END);
     handleGameMessage(GAME_END);
     expect(useGameStore.getState().players[0].status).toBe("ALIVE");
@@ -58,6 +58,10 @@ describe("늦게 반영되는 게임 메시지", () => {
     vi.advanceTimersByTime(3000);
 
     expect(useGameStore.getState().players[0].status).toBe("DEAD");
+    expect(useGameStore.getState().phase.status).toBe("LOADING");
+
+    vi.advanceTimersByTime(3000);
+
     expect(useGameStore.getState().phase.status).toBe("GAME_OVER");
   });
 
@@ -67,7 +71,7 @@ describe("늦게 반영되는 게임 메시지", () => {
     useGameStore.getState().reset();
     startGame(2);
 
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(6000);
 
     expect(useGameStore.getState().players[0].status).toBe("ALIVE");
     expect(useGameStore.getState().phase.status).toBe("LOADING");
@@ -77,7 +81,7 @@ describe("늦게 반영되는 게임 메시지", () => {
     handleGameMessage(GAME_END);
     useGameStore.getState().reset();
 
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(6000);
 
     expect(useGameStore.getState().phase.status).toBe("IDLE");
   });

@@ -91,6 +91,18 @@ describe("게임 상태 전이", () => {
     expect(play(event)).toBe(phase);
   });
 
+  it("끝난 문제를 모두 기록하고, 새 게임에서는 비운다", () => {
+    play(START, LOADED, QUIZ_1, SUBMIT, QUIZ_END, QUIZ_2, QUIZ_END, GAME_END);
+
+    expect(useGameStore.getState().quizRecords).toMatchObject([
+      { quiz: { quizId: 1 }, choiceSubmits: { 1: 1 } },
+      { quiz: { quizId: 2 }, choiceSubmits: {} },
+    ]);
+
+    play(START);
+    expect(useGameStore.getState().quizRecords).toEqual([]);
+  });
+
   it("초기화하면 처음 상태로 돌아간다", () => {
     play(START, LOADED, QUIZ_1);
     useGameStore.getState().reset();

@@ -1,22 +1,42 @@
+import { AppError } from "@/api/axios";
+import { joinRoom } from "@/api/room";
 import { guestLogin } from "@/api/user";
 import { useLogin } from "@/store/user-store";
 import { Button } from "@/ui/button";
-import { useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { ROUTE_PATHS } from "@/routes/paths";
+import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
 
 export default function EnterPage() {
   const navigate = useNavigate();
+  // 초대 링크로 들어온 경우에만 있다
+  const { roomId } = useParams();
   const login = useLogin();
 
   const handleEnter = async () => {
     try {
       const user = await guestLogin();
       login(user);
-      navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
     } catch (error) {
       console.error(error);
       toast.error("로그인에 실패했습니다. 잠시후 다시 시도해주세요.");
+      return;
+    }
+
+    if (!roomId) {
+      navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
+      return;
+    }
+    try {
+      await joinRoom(roomId);
+      navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId), { replace: true });
+    } catch (error) {
+      toast.error(
+        error instanceof AppError
+          ? error.message
+          : "방에 참가하지 못했습니다. 잠시후 다시 시도해주세요.",
+      );
+      navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
     }
   };
 
@@ -27,7 +47,9 @@ export default function EnterPage() {
           SIGKILL
         </h1>
         <p className="text-muted-foreground text-xl">
-          개발자들을 위한 실시간 퀴즈 배틀
+          {roomId
+            ? "퀴즈 배틀에 초대받았어요"
+            : "개발자들을 위한 실시간 퀴즈 배틀"}
         </p>
       </header>
 
@@ -37,7 +59,7 @@ export default function EnterPage() {
           onClick={handleEnter}
           className="mt-32 h-14 w-full min-w-fit rounded-lg px-12"
         >
-          <span className="mr-2">Game Start</span>
+          <span className="mr-2">{roomId ? "방 참가하기" : "Game Start"}</span>
           <svg
             className="h-6 w-6 transition-transform duration-300 group-hover:translate-x-1"
             fill="none"
