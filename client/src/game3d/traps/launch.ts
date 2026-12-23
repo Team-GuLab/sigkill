@@ -40,12 +40,12 @@ const SPRING_GEOMETRY = new TubeGeometry(
 const PLATE_GEOMETRY = new CylinderGeometry(1.2, 1.2, 0.12, 24);
 const SPRING_MATERIAL = new MeshStandardMaterial({
   color: "#eef3fc",
-  metalness: 0.7,
-  roughness: 0.25,
+  metalness: 0.35,
+  roughness: 0.55,
 });
 const PLATE_MATERIAL = new MeshStandardMaterial({
   color: GOLD,
-  roughness: 0.35,
+  roughness: 0.7,
 });
 
 /** 화면 좌표(-1~1)를 카메라에서 distance만큼 떨어진 실제 위치로 바꾼다 */

@@ -28,8 +28,8 @@ const SPIKE_GEOMETRY = createLathe(
 );
 const SPIKE_MATERIAL = new MeshStandardMaterial({
   color: "#eef3fc",
-  metalness: 0.65,
-  roughness: 0.24,
+  metalness: 0.35,
+  roughness: 0.55,
 });
 const HOLE_GEOMETRY = new CircleGeometry(0.27, 16).rotateX(-Math.PI / 2);
 const HOLE_MATERIAL = new MeshBasicMaterial({ color: "#3d2730" });

@@ -6,7 +6,7 @@ import {
   RepeatWrapping,
 } from "three";
 import type { Death } from "../character";
-import { GLOSSY, METAL } from "../materials";
+import { SATIN, METAL } from "../materials";
 import { GOLD, NAVY, RED, WOOD } from "../palette";
 import {
   addMesh,
@@ -30,7 +30,7 @@ const RAISED_ANGLE = 1.5;
 
 const SIDE_GEOMETRY = new CylinderGeometry(1.06, 1.06, 1.05, 40, 1, true);
 const SIDE_MATERIAL = new MeshStandardMaterial({
-  roughness: 0.22,
+  roughness: 0.6,
   map: createCanvasTexture(1024, 172, context => {
     context.fillStyle = RED;
     context.fillRect(0, 0, 1024, 172);
@@ -134,7 +134,7 @@ export const createHammer: TrapFactory = (
   for (const mesh of [
     addMesh(head, SIDE_GEOMETRY, SIDE_MATERIAL),
     addMesh(head, BANDS_GEOMETRY, METAL),
-    addMesh(head, HEAD_GEOMETRY, GLOSSY),
+    addMesh(head, HEAD_GEOMETRY, SATIN),
   ]) {
     mesh.castShadow = true;
   }

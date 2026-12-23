@@ -85,12 +85,13 @@ export class Keycap {
   readonly offset = new Vector2();
   private readonly canvas = document.createElement("canvas");
   private readonly texture = new CanvasTexture(this.canvas);
-  private readonly skirtMaterial = new MeshStandardMaterial({ roughness: 0.3 });
+  private readonly skirtMaterial = new MeshStandardMaterial({
+    roughness: 0.75,
+  });
   private readonly zone: number;
   private readonly center: Point;
   private height = 0;
   private velocity = 0;
-  private glow = 0;
   private drawnKey = "";
 
   constructor(zone: number, center: Point) {
@@ -105,7 +106,7 @@ export class Keycap {
     const top = addMesh(
       this.group,
       TOP_GEOMETRY,
-      new MeshStandardMaterial({ map: this.texture, roughness: 0.42 }),
+      new MeshStandardMaterial({ map: this.texture, roughness: 0.85 }),
     );
     skirt.castShadow = true;
     skirt.receiveShadow = true;
@@ -119,7 +120,7 @@ export class Keycap {
     this.velocity += velocity;
   }
 
-  update(delta: number, time: number) {
+  update(delta: number) {
     // 프레임이 끊겨도 용수철이 발산하지 않도록 잘게 나눈다
     const steps = Math.ceil(delta / 0.017);
     for (let i = 0; i < steps; i++) {
@@ -131,8 +132,6 @@ export class Keycap {
     this.group.position.y = this.height + this.offset.y;
     // 구멍 아래로 완전히 떨어진 키캡이 케이스 밑으로 비치지 않게
     this.group.visible = this.offset.y > -0.8;
-    this.skirtMaterial.emissiveIntensity =
-      this.glow * (0.22 + Math.sin(time * 7) * 0.06);
   }
 
   /** 내용이 바뀐 경우에만 텍스처를 다시 그린다 */
@@ -153,7 +152,7 @@ export class Keycap {
     }[tone];
     this.skirtMaterial.color.set(skirt);
     this.skirtMaterial.emissive.set(skirt);
-    this.glow = tone === "CORRECT" ? 1 : 0;
+    this.skirtMaterial.emissiveIntensity = tone === "CORRECT" ? 0.15 : 0;
 
     context.fillStyle = cap;
     context.fillRect(0, 0, width, height);
