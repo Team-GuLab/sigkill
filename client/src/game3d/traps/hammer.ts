@@ -7,6 +7,7 @@ import {
 } from "three";
 import type { Death } from "../character";
 import { GLOSSY, METAL } from "../materials";
+import { GOLD, NAVY, RED, WOOD } from "../palette";
 import {
   addMesh,
   addPart,
@@ -26,8 +27,6 @@ import {
 const ARM = 3.3;
 const SWING_TIME = 0.13;
 const RAISED_ANGLE = 1.5;
-const RED = "#e11d2e";
-const GOLD = "#ffc94d";
 
 const SIDE_GEOMETRY = new CylinderGeometry(1.06, 1.06, 1.05, 40, 1, true);
 const SIDE_MATERIAL = new MeshStandardMaterial({
@@ -94,9 +93,9 @@ const createHead = () => {
     ],
     14,
   ).rotateZ(-Math.PI / 2);
-  addPart(root, handle, "#c47a3a");
+  addPart(root, handle, WOOD);
   const grip = new CylinderGeometry(0.235, 0.225, 0.9, 14).rotateZ(Math.PI / 2);
-  addPart(root, grip, "#232b45", -ARM + 0.45, 0, 0);
+  addPart(root, grip, NAVY, -ARM + 0.45, 0, 0);
   return mergeParts(root);
 };
 

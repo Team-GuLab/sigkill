@@ -70,7 +70,7 @@ const FPS_WINDOW = 2000;
 
 const LABEL_GAP = 2;
 const LABEL_CLASS =
-  "absolute top-0 left-0 max-w-28 truncate rounded-full border-2 bg-slate-900/85 px-2 text-[10px] leading-4 font-semibold text-white sm:text-xs sm:leading-5";
+  "absolute top-0 left-0 max-w-28 truncate rounded-full border-2 px-2 text-[10px] leading-4 font-semibold sm:text-xs sm:leading-5";
 
 interface Player {
   character: Character;
@@ -327,10 +327,9 @@ export class GameScene {
     );
 
     const label = document.createElement("span");
-    label.className = LABEL_CLASS;
-    label.style.borderColor = character.color;
     // 이름표가 겹쳐도 내 이름은 가려지지 않게
-    if (actor.isMe) label.classList.add("z-10", "bg-primary");
+    label.className = `${LABEL_CLASS} ${actor.isMe ? "z-10 bg-[#3f6fc4] text-white" : "bg-white/90 text-slate-700"}`;
+    label.style.borderColor = character.color;
     this.container.append(label);
 
     const player = { character, label, labelSize: { width: 0, height: 0 } };
@@ -414,7 +413,7 @@ export class GameScene {
         survivor.cheerUntil = this.time + 2.5;
       });
       if (survivors.length > 0 && correctChoiceNumber !== null) {
-        this.effects.confetti(getZoneCenter(correctChoiceNumber), 50);
+        this.effects.confetti(getZoneCenter(correctChoiceNumber), 35);
       }
       if (survivors.some(({ isMe }) => isMe)) this.onSound("CORRECT");
       else if (victims.some(({ isMe }) => isMe)) this.onSound("WRONG");
@@ -429,7 +428,7 @@ export class GameScene {
       survivor.wearCrown();
       this.effects.confetti(
         survivor.destination,
-        Math.floor(120 / survivors.length),
+        Math.floor(85 / survivors.length),
       );
     });
   }
@@ -574,9 +573,9 @@ export class GameScene {
   private updateMood(delta: number) {
     const isTense = this.traps.some(({ hasStruck }) => !hasStruck);
     this.tension = MathUtils.damp(this.tension, isTense ? 1 : 0, 6, delta);
-    this.scene.environmentIntensity = MathUtils.lerp(0.62, 0.32, this.tension);
+    this.scene.environmentIntensity = MathUtils.lerp(0.62, 0.41, this.tension);
     // 캔버스 경계가 드러나지 않도록 위아래 끝은 투명하게 둔다
-    const shade = `rgb(30 41 110 / ${(this.tension * 0.32).toFixed(3)})`;
+    const shade = `rgb(50 60 110 / ${(this.tension * 0.22).toFixed(3)})`;
     this.renderer.domElement.style.background = `linear-gradient(transparent, ${shade} ${TOP_BLEED}px, ${shade} 85%, transparent)`;
 
     const { state } = this;
@@ -585,11 +584,7 @@ export class GameScene {
       0,
       this.quizStartedAt + quizDuration - Date.now(),
     );
-    this.board.update(
-      this.time,
-      this.tension,
-      quizDuration > 0 ? Math.min(1, remaining / quizDuration) : 0,
-    );
+    this.board.update(this.time, this.tension);
 
     const secondsLeft = Math.ceil(remaining / 1000);
     if (secondsLeft === this.secondsLeft) return;

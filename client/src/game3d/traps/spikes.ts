@@ -32,7 +32,7 @@ const SPIKE_MATERIAL = new MeshStandardMaterial({
   roughness: 0.24,
 });
 const HOLE_GEOMETRY = new CircleGeometry(0.27, 16).rotateX(-Math.PI / 2);
-const HOLE_MATERIAL = new MeshBasicMaterial({ color: "#3a0d14" });
+const HOLE_MATERIAL = new MeshBasicMaterial({ color: "#3d2730" });
 
 /** 위로 튕겨 꽂힌 채 부르르 떤다 */
 const IMPALE: Death = {

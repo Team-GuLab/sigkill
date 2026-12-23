@@ -26,7 +26,7 @@ const HOLE_MATERIAL = new MeshBasicMaterial({
     const depth = context.createRadialGradient(64, 68, 5, 64, 60, 80);
     depth.addColorStop(0, "#02030a");
     depth.addColorStop(0.6, "#0a0f24");
-    depth.addColorStop(1, "#33407a");
+    depth.addColorStop(1, "#414b74");
     context.fillStyle = depth;
     context.fillRect(0, 0, 128, 110);
   }),

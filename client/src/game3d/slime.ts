@@ -17,25 +17,12 @@ import {
   Vector3,
 } from "three";
 import { FLAT, GLOSSY, METAL } from "./materials";
+import { GOLD, INK, LEAF, MINE, NAVY, PINK, RED, SLIMES } from "./palette";
 import { addMesh, addPart, createLathe, mergeParts } from "./shapes";
-
-export const SLIME_COLORS = [
-  "#2f7bff",
-  "#ff6fb1",
-  "#22c997",
-  "#9b7bff",
-  "#ff8a3d",
-  "#ffc928",
-];
 
 export type Face = "open" | "blink" | "scared" | "happy" | "dead";
 
-const INK = "#141a2e";
 const MOUTH = "#3a1226";
-const NAVY = "#232b45";
-const GOLD = "#ffc94d";
-const RED = "#e11d2e";
-const LEAF = "#3ecf5c";
 
 /** 물방울 모양 몸의 옆선 (바닥 중심 → 꼭대기) */
 const PROFILE = new SplineCurve(
@@ -115,12 +102,7 @@ const createFace = (face: Face) => {
     stick(eye, 0.5, side * 0.42, 0.01);
 
     const blush = new CircleGeometry(0.062, 16);
-    stick(
-      addPart(root, blush, "#ff5c7a", 0, 0, 0, 0.5),
-      0.37,
-      side * 0.78,
-      0.008,
-    );
+    stick(addPart(root, blush, PINK, 0, 0, 0, 0.5), 0.37, side * 0.78, 0.008);
   }
 
   if (face === "happy") {
@@ -205,7 +187,7 @@ const createPropellerHat = (root: Group) => {
   addPart(root, new CylinderGeometry(0.015, 0.015, 0.14, 6), NAVY, 0, 0.95, 0);
 };
 
-// SLIME_COLORS와 같은 순서. 색을 구분하기 어려워도 누구인지 알 수 있다
+// SLIMES와 같은 순서. 색을 구분하기 어려워도 누구인지 알 수 있다
 const ACCESSORIES = [
   createHeadphones,
   createRibbon,
@@ -249,8 +231,8 @@ const createJellyMaterial = (color: string) => {
   const material = new MeshPhysicalMaterial({
     color,
     roughness: 0.2,
-    clearcoat: 1,
-    clearcoatRoughness: 0.06,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.12,
   });
   material.onBeforeCompile = shader => {
     shader.vertexShader = `varying float vHeight;\n${shader.vertexShader.replace(
@@ -261,7 +243,7 @@ const createJellyMaterial = (color: string) => {
       "#include <emissivemap_fragment>",
       `float rim = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.2);
       float base = 1.0 - smoothstep(0.0, 0.55, vHeight);
-      totalEmissiveRadiance += diffuseColor.rgb * (rim * 0.55 + base * 0.3);`,
+      totalEmissiveRadiance += diffuseColor.rgb * (rim * 0.45 + base * 0.25);`,
     )}`;
   };
   return material;
@@ -272,7 +254,7 @@ const createMineRing = () => {
   const flat = (inner: number, outer: number) =>
     new RingGeometry(inner, outer, 40).rotateX(-Math.PI / 2);
   addPart(root, flat(0.66, 0.84), "#ffffff");
-  addPart(root, flat(0.69, 0.81), "#2563eb", 0, 0.004, 0);
+  addPart(root, flat(0.69, 0.81), MINE, 0, 0.004, 0);
   return mergeParts(root);
 };
 /** 내 캐릭터 발밑의 표시 */
@@ -287,11 +269,11 @@ export class Slime {
   private readonly propeller: Object3D | null = null;
 
   constructor(index: number) {
-    const look = index % SLIME_COLORS.length;
+    const look = index % SLIMES.length;
     const body = addMesh(
       this.group,
       SLIME_GEOMETRY,
-      createJellyMaterial(SLIME_COLORS[look]),
+      createJellyMaterial(SLIMES[look]),
     );
     body.castShadow = true;
 

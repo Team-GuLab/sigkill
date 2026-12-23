@@ -1,15 +1,9 @@
+import type { CSSProperties } from "react";
 import { Check, X } from "lucide-react";
+import { ZONES } from "@/game3d/palette";
 import { useGameQuiz, useGameQuizEndAnswer } from "@/store/game-store";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/utils";
-
-// 3D 경기장의 구역 색상과 동일한 순서
-const ZONE_BORDER_CLASSES = [
-  "border-l-blue-500",
-  "border-l-violet-500",
-  "border-l-amber-500",
-  "border-l-pink-500",
-];
 
 interface ChoicesProps {
   selectedChoiceNumber: number | null;
@@ -29,10 +23,7 @@ export default function Choices({
     if (!quizEndAnswer) {
       return selectedChoiceNumber === number
         ? "border-primary bg-primary hover:bg-primary text-white hover:text-white"
-        : cn(
-            "border-slate-300 bg-slate-50 text-slate-700 hover:border-primary-500 hover:bg-primary-50 border-l-6",
-            ZONE_BORDER_CLASSES[(number - 1) % ZONE_BORDER_CLASSES.length],
-          );
+        : "border-slate-300 border-l-6 border-l-(--zone) bg-slate-50 text-slate-700 hover:border-primary-500 hover:bg-primary-50";
     }
 
     if (number === quizEndAnswer.correctChoiceNumber) {
@@ -54,6 +45,12 @@ export default function Choices({
             "hover:text-secondary relative h-auto min-h-12 border-2 px-3 text-sm font-medium break-keep whitespace-normal",
             getChoiceClassName(choice.number),
           )}
+          // 3D 경기장의 구역 색과 맞춘다
+          style={
+            {
+              "--zone": ZONES[(choice.number - 1) % ZONES.length].skirt,
+            } as CSSProperties
+          }
           disabled={isLocked}
           onClick={() => onSelect(choice.number)}
         >

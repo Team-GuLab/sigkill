@@ -14,7 +14,8 @@ import type { Effects } from "./effects";
 import type { Point } from "./layout";
 import { FLAT } from "./materials";
 import { addMesh, addPart, createCanvasTexture, mergeParts } from "./shapes";
-import { type Face, MINE_RING, Slime, SLIME_COLORS } from "./slime";
+import { INK, SLIMES } from "./palette";
+import { type Face, MINE_RING, Slime } from "./slime";
 
 const GHOST_HEIGHT = 0.8;
 const GHOST_RISE_TIME = 0.5;
@@ -70,7 +71,7 @@ const createGhostDetails = () => {
   const root = new Group();
   for (const side of [-1, 1]) {
     const eye = new SphereGeometry(1, 10, 8);
-    addPart(root, eye, "#141a2e", side * 0.14, 0.46, 0.38).scale.set(
+    addPart(root, eye, INK, side * 0.14, 0.46, 0.38).scale.set(
       0.05,
       0.075,
       0.03,
@@ -143,7 +144,7 @@ export class Character {
     ghostSlot: Point,
     effects: Effects,
   ) {
-    this.color = SLIME_COLORS[index % SLIME_COLORS.length];
+    this.color = SLIMES[index % SLIMES.length];
     this.isMe = isMe;
     this.destination = start;
     this.ghostSlot = ghostSlot;

@@ -11,6 +11,7 @@ import {
 import type { Character, Death } from "../character";
 import type { Effects } from "../effects";
 import type { Point } from "../layout";
+import { GOLD } from "../palette";
 import { addMesh } from "../shapes";
 import {
   LEAVE_AT,
@@ -43,7 +44,7 @@ const SPRING_MATERIAL = new MeshStandardMaterial({
   roughness: 0.25,
 });
 const PLATE_MATERIAL = new MeshStandardMaterial({
-  color: "#ffc928",
+  color: GOLD,
   roughness: 0.35,
 });
 

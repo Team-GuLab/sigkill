@@ -13,6 +13,7 @@ import { CASE_DEPTH, DESK_Y } from "../board";
 import type { Character, Death } from "../character";
 import type { Point } from "../layout";
 import { GLOSSY, METAL } from "../materials";
+import { INK } from "../palette";
 import { addMesh, addPart, mergeParts } from "../shapes";
 import {
   LEAVE_AT,
@@ -48,7 +49,7 @@ const createCursorGeometry = () => {
     });
   const root = new Group();
   addPart(root, extrude(0.1, 0.02), "#ffffff", 0, 0, 0.06);
-  addPart(root, extrude(0.08, 0.1), "#141a2e", 0, 0, -0.05);
+  addPart(root, extrude(0.08, 0.1), INK, 0, 0, -0.05);
   return mergeParts(root);
 };
 
