@@ -2,18 +2,14 @@ package com.gulab.sigkillserver.domain.room.controller;
 
 import com.gulab.sigkillserver.domain.bot.service.BotOrchestrator;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
+import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.dto.rest.response.LeaveRoomResult;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.RoomIdCommand;
-import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerJoinEvent;
-import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerReadyEvent;
-import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerUnreadyEvent;
-import com.gulab.sigkillserver.domain.room.dto.stomp.event.RoomSnapshotEvent;
 import com.gulab.sigkillserver.domain.room.service.PendingRoomJoinOrchestrator;
 import com.gulab.sigkillserver.domain.room.service.RoomExitCoordinator;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
 import jakarta.validation.Valid;
 import java.security.Principal;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,6 +24,7 @@ import org.springframework.stereotype.Controller;
 public class RoomWebSocketController {
 
     private final RoomService roomService;
+    private final RoomLockManager roomLockManager;
     private final PendingRoomJoinOrchestrator pendingRoomJoinOrchestrator;
     private final RoomExitCoordinator roomExitCoordinator;
     private final BotOrchestrator botOrchestrator;
@@ -38,9 +35,8 @@ public class RoomWebSocketController {
     public void roomSnapshot(@Valid @Payload RoomIdCommand request, Principal principal) {
         Long userId = Long.parseLong(principal.getName());
 
-        RoomSnapshotEvent roomSnapshotEvent = roomService.snapshot(request.roomId(), userId);
-
-        messagingTemplate.convertAndSend("/topic/room/" + request.roomId(), roomSnapshotEvent);
+        roomLockManager.runWithLock(request.roomId(), () ->
+                broadcast(request.roomId(), roomService.snapshot(request.roomId(), userId)));
 
         log.debug("방 스냅샷 브로드캐스트 완료 - roomId: {}, userId: {}", request.roomId(), userId);
     }
@@ -49,13 +45,12 @@ public class RoomWebSocketController {
     public void joinRoom(@Valid @Payload RoomIdCommand request, Principal principal) {
         Long userId = Long.parseLong(principal.getName());
 
-        Optional<PlayerJoinEvent> playerJoinEvent = roomService.confirmJoin(request.roomId(), userId);
+        roomLockManager.runWithLock(request.roomId(), () ->
+                roomService.confirmJoin(request.roomId(), userId)
+                        .ifPresent(event -> broadcast(request.roomId(), event)));
         pendingRoomJoinOrchestrator.cancelPendingJoinTimeout(userId);
 
-        playerJoinEvent.ifPresent(event -> messagingTemplate.convertAndSend("/topic/room/" + request.roomId(), event));
-
-        log.debug("방 참가 확정 처리 완료 - roomId: {}, userId: {}, broadcasted={}",
-                request.roomId(), userId, playerJoinEvent.isPresent());
+        log.debug("방 참가 확정 처리 완료 - roomId: {}, userId: {}", request.roomId(), userId);
     }
 
     @MessageMapping("/room/leave")
@@ -69,9 +64,8 @@ public class RoomWebSocketController {
     public void playerReady(@Valid @Payload RoomIdCommand request, Principal principal) {
         Long userId = Long.parseLong(principal.getName());
 
-        PlayerReadyEvent playerReadyEvent = roomService.readyPlayer(request.roomId(), userId);
-
-        messagingTemplate.convertAndSend("/topic/room/" + request.roomId(), playerReadyEvent);
+        roomLockManager.runWithLock(request.roomId(), () ->
+                broadcast(request.roomId(), roomService.readyPlayer(request.roomId(), userId)));
 
         log.debug("준비 상태 변경 완료 - roomId: {}, userId: {}", request.roomId(), userId);
     }
@@ -80,9 +74,8 @@ public class RoomWebSocketController {
     public void playerUnready(@Valid @Payload RoomIdCommand request, Principal principal) {
         Long userId = Long.parseLong(principal.getName());
 
-        PlayerUnreadyEvent playerUnreadyEvent = roomService.unreadyPlayer(request.roomId(), userId);
-
-        messagingTemplate.convertAndSend("/topic/room/" + request.roomId(), playerUnreadyEvent);
+        roomLockManager.runWithLock(request.roomId(), () ->
+                broadcast(request.roomId(), roomService.unreadyPlayer(request.roomId(), userId)));
 
         log.debug("준비 취소 완료 - roomId: {}, userId: {}", request.roomId(), userId);
     }
@@ -91,9 +84,11 @@ public class RoomWebSocketController {
     public void startGame(@Valid @Payload RoomIdCommand request, Principal principal) {
         Long userId = Long.parseLong(principal.getName());
 
-        GameStartEvent gameStartEvent = roomService.startGame(request.roomId(), userId);
-
-        messagingTemplate.convertAndSend("/topic/room/" + request.roomId(), gameStartEvent);
+        GameStartEvent gameStartEvent = roomLockManager.executeWithLock(request.roomId(), () -> {
+            GameStartEvent event = roomService.startGame(request.roomId(), userId);
+            broadcast(request.roomId(), event);
+            return event;
+        });
         applicationEventPublisher.publishEvent(gameStartEvent);
 
         log.debug("게임 시작 브로드캐스트 완료 - roomId: {}, userId: {}", request.roomId(), userId);
@@ -105,5 +100,9 @@ public class RoomWebSocketController {
         botOrchestrator.addBot(request.roomId(), userId);
 
         log.debug("봇 추가 처리 완료 - roomId: {}, userId: {}", request.roomId(), userId);
+    }
+
+    private void broadcast(String roomId, Object event) {
+        messagingTemplate.convertAndSend("/topic/room/" + roomId, event);
     }
 }
