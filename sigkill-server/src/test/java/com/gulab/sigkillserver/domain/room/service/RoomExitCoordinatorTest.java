@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.gulab.sigkillserver.domain.bot.service.BotUserService;
 import com.gulab.sigkillserver.domain.bot.service.WaitingBotRoomCleanupService;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameEndEvent;
+import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.dto.rest.response.LeaveRoomResult;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.HostChangedEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerLeftEvent;
@@ -38,6 +39,7 @@ class RoomExitCoordinatorTest {
     private final TaskScheduler taskScheduler = mock(TaskScheduler.class);
     private final RoomExitCoordinator roomExitCoordinator = new RoomExitCoordinator(
             roomService,
+            new RoomLockManager(),
             pendingRoomJoinOrchestrator,
             playerRepository,
             messagingTemplate,

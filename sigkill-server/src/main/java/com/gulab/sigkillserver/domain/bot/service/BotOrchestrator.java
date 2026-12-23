@@ -35,7 +35,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -76,32 +75,28 @@ public class BotOrchestrator {
 
     public void addBot(String roomId, Long requesterId) {
         validateRoomId(roomId);
-        AtomicReference<Long> botUserIdRef = new AtomicReference<>();
-        AtomicReference<PlayerJoinEvent> playerJoinEventRef = new AtomicReference<>();
 
-        roomLockManager.executeWithLock(roomId, () -> {
+        Long botUserId = roomLockManager.executeWithLock(roomId, () -> {
             Room room = getRoomOrThrow(roomId);
             Player requester = getPlayerInRoomOrThrow(requesterId, roomId);
             validateBotAddRequest(room, requester);
 
             User botUser = botUserService.createBotUser();
-            botUserIdRef.set(botUser.getUserId());
+            PlayerJoinEvent playerJoinEvent;
 
             try {
                 roomService.joinRoom(roomId, botUser.getUserId());
-                PlayerJoinEvent playerJoinEvent = roomService.confirmJoin(roomId, botUser.getUserId())
+                playerJoinEvent = roomService.confirmJoin(roomId, botUser.getUserId())
                         .orElseThrow(() -> new IllegalStateException("bot join confirmation must emit PLAYER_JOIN"));
-                playerJoinEventRef.set(playerJoinEvent);
-                return null;
             } catch (RuntimeException e) {
                 cleanupBotArtifacts(roomId, botUser.getUserId());
                 throw e;
             }
+
+            messagingTemplate.convertAndSend("/topic/room/" + roomId, playerJoinEvent);
+            return botUser.getUserId();
         });
 
-        PlayerJoinEvent playerJoinEvent = playerJoinEventRef.get();
-        Long botUserId = botUserIdRef.get();
-        messagingTemplate.convertAndSend("/topic/room/" + roomId, playerJoinEvent);
         scheduleAfterDelay(
                 () -> processBotReady(roomId, botUserId),
                 randomDelay(MIN_READY_DELAY_MILLIS, MAX_READY_DELAY_MILLIS)
@@ -177,8 +172,10 @@ public class BotOrchestrator {
 
     private void processBotReady(String roomId, Long botUserId) {
         try {
-            PlayerReadyEvent playerReadyEvent = roomService.readyPlayer(roomId, botUserId);
-            messagingTemplate.convertAndSend("/topic/room/" + roomId, playerReadyEvent);
+            roomLockManager.runWithLock(roomId, () -> {
+                PlayerReadyEvent playerReadyEvent = roomService.readyPlayer(roomId, botUserId);
+                messagingTemplate.convertAndSend("/topic/room/" + roomId, playerReadyEvent);
+            });
         } catch (RuntimeException e) {
             log.debug("bot.ready skipped - roomId={}, userId={}, message={}", roomId, botUserId, e.getMessage());
         }

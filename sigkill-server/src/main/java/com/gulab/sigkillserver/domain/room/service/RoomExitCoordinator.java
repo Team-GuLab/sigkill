@@ -6,6 +6,7 @@ import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.bot.service.BotUserService;
 import com.gulab.sigkillserver.domain.bot.service.WaitingBotRoomCleanupService;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameEndEvent;
+import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.dto.rest.response.LeaveRoomResult;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Component;
 public class RoomExitCoordinator {
 
     private final RoomService roomService;
+    private final RoomLockManager roomLockManager;
     private final PendingRoomJoinOrchestrator pendingRoomJoinOrchestrator;
     private final PlayerRepository playerRepository;
     private final SimpMessagingTemplate messagingTemplate;
@@ -36,6 +38,7 @@ public class RoomExitCoordinator {
 
     public RoomExitCoordinator(
             RoomService roomService,
+            RoomLockManager roomLockManager,
             PendingRoomJoinOrchestrator pendingRoomJoinOrchestrator,
             PlayerRepository playerRepository,
             SimpMessagingTemplate messagingTemplate,
@@ -45,6 +48,7 @@ public class RoomExitCoordinator {
             @Qualifier("gameTaskScheduler") TaskScheduler taskScheduler
     ) {
         this.roomService = roomService;
+        this.roomLockManager = roomLockManager;
         this.pendingRoomJoinOrchestrator = pendingRoomJoinOrchestrator;
         this.playerRepository = playerRepository;
         this.messagingTemplate = messagingTemplate;
@@ -55,9 +59,10 @@ public class RoomExitCoordinator {
     }
 
     public void leaveRoom(String roomId, Long userId) {
-        Player player = playerRepository.findById(userId).orElse(null);
-        LeaveRoomResult leaveRoomResult = roomService.leaveRoom(roomId, userId);
-        completeExit(roomId, userId, player, leaveRoomResult);
+        roomLockManager.runWithLock(roomId, () -> {
+            Player player = playerRepository.findById(userId).orElse(null);
+            completeExit(roomId, userId, player, roomService.leaveRoom(roomId, userId));
+        });
     }
 
     /**
@@ -118,7 +123,8 @@ public class RoomExitCoordinator {
         String roomId = player.getRoomId();
         Long userId = player.getUserId();
         try {
-            completeExit(roomId, userId, player, leave.apply(roomId, userId));
+            roomLockManager.runWithLock(roomId, () ->
+                    completeExit(roomId, userId, player, leave.apply(roomId, userId)));
         } catch (CustomException e) {
             log.warn("room.exit skipped - roomId={}, userId={}, code={}", roomId, userId, e.getErrorCode().getCode());
         } catch (RuntimeException e) {

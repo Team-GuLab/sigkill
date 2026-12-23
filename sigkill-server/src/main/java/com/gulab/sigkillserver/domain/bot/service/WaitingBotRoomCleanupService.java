@@ -69,7 +69,13 @@ public class WaitingBotRoomCleanupService {
 
     private void drainRoom(String roomId) {
         try {
-            DrainResult drainResult = roomLockManager.executeWithLock(roomId, () -> drainOneBot(roomId));
+            DrainResult drainResult = roomLockManager.executeWithLock(roomId, () -> {
+                DrainResult result = drainOneBot(roomId);
+                if (result != null) {
+                    broadcastDrainEvents(roomId, result);
+                }
+                return result;
+            });
             if (drainResult == null) {
                 completeDrain(roomId);
                 return;
@@ -78,7 +84,6 @@ public class WaitingBotRoomCleanupService {
             pendingRoomJoinOrchestrator.cancelPendingJoinTimeout(drainResult.botUserId());
             botUserService.deleteBotUser(drainResult.botUserId());
             drainFailureCounts.remove(roomId);
-            broadcastDrainEvents(roomId, drainResult);
 
             if (drainResult.shouldContinue()) {
                 scheduleDrain(roomId, randomDelay(MIN_BOT_LEAVE_DELAY_MILLIS, MAX_BOT_LEAVE_DELAY_MILLIS));
