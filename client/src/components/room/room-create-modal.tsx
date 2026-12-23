@@ -12,7 +12,7 @@ import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Field, FieldLabel } from "@/ui/field";
 import { useCreateRoom } from "@/hooks/room/use-create-room";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ROUTE_GENERATORS } from "@/routes/paths";
 import { useNavigate } from "react-router";
@@ -40,8 +40,12 @@ export function RoomCreateModal({ open, onOpenChange }: RoomCreateModalProps) {
     },
   });
 
-  const handleCreateRoomButtonClick = () => {
-    createRoom({ roomTitle: title });
+  const roomTitle = title.trim();
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!roomTitle || isCreatingRoom) return;
+    createRoom({ roomTitle });
   };
 
   return (
@@ -56,28 +60,30 @@ export function RoomCreateModal({ open, onOpenChange }: RoomCreateModalProps) {
           </DialogClose>
         </DialogHeader>
 
-        <Field>
-          <FieldLabel htmlFor="room-title" className="sr-only">
-            방 제목
-          </FieldLabel>
-          <Input
-            id="room-title"
-            placeholder="방 제목"
-            required
-            onChange={e => setTitle(e.target.value)}
-            autoComplete="off"
-          />
-        </Field>
+        <form onSubmit={handleSubmit} className="contents">
+          <Field>
+            <FieldLabel htmlFor="room-title" className="sr-only">
+              방 제목
+            </FieldLabel>
+            <Input
+              id="room-title"
+              placeholder="방 제목"
+              required
+              onChange={e => setTitle(e.target.value)}
+              autoComplete="off"
+            />
+          </Field>
 
-        <DialogFooter className="flex w-full flex-col gap-2 sm:flex-row sm:justify-stretch">
-          <Button
-            className="flex-1"
-            disabled={!title || isCreatingRoom}
-            onClick={handleCreateRoomButtonClick}
-          >
-            생성하기
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="flex w-full flex-col gap-2 sm:flex-row sm:justify-stretch">
+            <Button
+              type="submit"
+              className="flex-1"
+              disabled={!roomTitle || isCreatingRoom}
+            >
+              생성하기
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

@@ -32,6 +32,8 @@ export const connectWebSocket = async (): Promise<void> => {
 
     wsClient.onWebSocketClose = event => {
       console.log("WebSocket closed. Code:", event.code);
+      // 연결되기 전에 닫힌 경우. 이미 연결됐다면 아무 일도 일어나지 않는다
+      reject(new Error("WebSocket closed before connected"));
     };
 
     wsClient.activate();

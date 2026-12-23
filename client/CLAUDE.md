@@ -80,9 +80,9 @@ The WebSocket client is a singleton in `src/app/config/web-socket-client.ts`. Al
 
 Domain-specific subscriptions (e.g. `subscribeRoom`, `subscribeError`) wrap `subscribeManager`. Message parsing logic lives in `handle-*-message.ts` files.
 
-`useSubscribeRoom` connects on entering the waiting room, subscribes, and sends `/app/room/join`. The connection and room subscription stay alive through the game; `WebSocketSessionProvider` disconnects when the user leaves both pages.
+`useSubscribeRoom` first calls the REST join (safe to repeat, so a refresh or a pasted URL works), then connects, subscribes, and sends `/app/room/join`. If the socket drops in the waiting room it retries instead of leaving: the server keeps a disconnected player for 5 seconds. The connection and room subscription stay alive through the game; `WebSocketSessionProvider` disconnects when the user leaves both pages.
 
-The server refuses to remove a player from a room while its game is running, even if the socket drops. So when the socket drops or the page is refreshed mid-game, send the user back to that waiting room (room id is in the `/game` route's `location.state`), not to the room list — otherwise they stay in the room as a ghost and cannot join another.
+The server keeps a player in the room while its game is running, even if the socket drops, and removes them 5 seconds after the game ends if they have not come back. So when the socket drops or the page is refreshed mid-game, send the user back to that waiting room (room id is in the `/game` route's `location.state`), not to the room list. Creating or joining another room without an open socket leaves the old one, even mid-game.
 
 ### 3D Arena
 

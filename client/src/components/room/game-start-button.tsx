@@ -2,8 +2,12 @@ import { publishMessage } from "@/app/config/web-socket-client";
 import { enableSound } from "@/lib/sound";
 import { Button } from "@/ui/button";
 import { Play } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import type { Player } from "@/api/room/types";
+
+/** 시작 요청의 응답을 기다리며 버튼을 잠그는 시간(ms) */
+const START_LOCK = 2000;
 
 interface GameStartButtonProps {
   roomId: string | undefined;
@@ -16,6 +20,8 @@ export default function GameStartButton({
   players,
   canStart,
 }: GameStartButtonProps) {
+  const [isStarting, setIsStarting] = useState(false);
+
   const handleGameStart = () => {
     if (!roomId) return;
 
@@ -33,14 +39,16 @@ export default function GameStartButton({
     }
 
     enableSound();
-    publishMessage("/app/room/start", { roomId });
+    if (!publishMessage("/app/room/start", { roomId })) return;
+    setIsStarting(true);
+    setTimeout(() => setIsStarting(false), START_LOCK);
   };
 
   return (
     <Button
       className="text-md h-full flex-1"
       onClick={handleGameStart}
-      disabled={!canStart}
+      disabled={!canStart || isStarting}
     >
       <Play className="mr-2 h-4 w-4" />
       게임 시작

@@ -38,7 +38,12 @@ export default function WaitingRoom() {
                 {players.length}/{capacity}
               </span>
             )}
-            {isHost && <AddBotButton roomId={roomId} />}
+            {isHost && (
+              <AddBotButton
+                roomId={roomId}
+                isFull={players.length >= capacity}
+              />
+            )}
             {me && <InviteButton roomId={roomId} />}
             <MuteButton className={me ? undefined : "ml-auto"} />
           </div>
