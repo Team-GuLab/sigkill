@@ -17,7 +17,7 @@ export default function RoomItem({
   capacity,
   status,
 }: RoomItemProps) {
-  const disabled = status === "PLAYING";
+  const disabled = status === "INGAME";
 
   const navigate = useNavigate();
 

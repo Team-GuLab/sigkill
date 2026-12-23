@@ -16,6 +16,7 @@ import NotFound from "@/components/common/not-found";
 import ErrorFallback from "@/components/common/error-fallback";
 import { AppError } from "@/api/axios";
 import { useUser } from "@/store/user-store";
+import { Toaster } from "@/ui/sonner";
 import { ROUTE_PATHS, ROUTE_GENERATORS } from "./paths";
 import GameLayout from "./layouts/game";
 import WebSocketSessionLayout from "./layouts/web-socket-session";
@@ -133,5 +134,11 @@ export const router = createBrowserRouter([
 ]);
 
 export default function Router() {
-  return <RouterProvider router={router} />;
+  return (
+    <>
+      <RouterProvider router={router} />
+      {/* 화면을 옮기면서 띄운 알림이 사라지지 않게 레이아웃 밖에 둔다 */}
+      <Toaster position="top-center" />
+    </>
+  );
 }
