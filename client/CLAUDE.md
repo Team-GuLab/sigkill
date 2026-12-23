@@ -12,11 +12,15 @@ npm run test       # Vitest (unit/component tests)
 npm run preview    # Preview production build
 ```
 
-Playwright E2E tests are in `src/__tests__/*.spec.ts`. Run a single Playwright test:
+Playwright E2E tests are in `src/__tests__/e2e/`. The command starts the API server (`./gradlew bootTestRun`, Java 21, no Redis) and the dev server by itself, unless `VITE_API_DOMAIN` points to another server:
 
 ```bash
-npx playwright test src/__tests__/room.spec.ts
+npm run test:e2e                                    # All
+npx playwright test room-lifecycle --repeat-each=5  # One file, repeated
+VITE_APP_DOMAIN=https://dev.sigkill-quiz.kr npm run test:e2e:smoke  # Against the deployed dev site
 ```
+
+`room-lifecycle.spec.ts` covers the refresh, disconnect, and mid-game leave bugs. The server side of the same bugs is in `RoomLifecycleStompTest`. Run both when changing how players join or leave a room.
 
 Run a single Vitest test file:
 

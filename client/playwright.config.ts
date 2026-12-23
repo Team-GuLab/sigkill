@@ -13,6 +13,7 @@ const isSmoke = !!process.env.SMOKE_TEST;
 const isCI = !!process.env.CI;
 
 const LOCAL_DEV_URL = "http://localhost:5173";
+const LOCAL_SERVER_URL = "http://localhost:8080";
 const CI_PREVIEW_URL = "http://localhost:4173";
 
 const baseURL = isSmoke
@@ -43,12 +44,27 @@ export default defineConfig({
           reuseExistingServer: false,
           timeout: 120_000,
         }
-      : {
-          // 로컬: dev 서버 기동 (이미 실행 중이면 재사용)
-          command: "npm run dev",
-          url: LOCAL_DEV_URL,
-          reuseExistingServer: true,
-        },
+      : [
+          // 로컬: API 서버와 dev 서버 기동 (이미 실행 중이면 재사용)
+          // - VITE_API_DOMAIN을 정해 두었으면 그 서버를 쓰고 새로 켜지 않는다
+          ...(env.VITE_API_DOMAIN
+            ? []
+            : [
+                {
+                  command: "./gradlew bootTestRun",
+                  cwd: "../sigkill-server",
+                  url: `${LOCAL_SERVER_URL}/actuator/health`,
+                  reuseExistingServer: true,
+                  timeout: 120_000,
+                },
+              ]),
+          {
+            command: "npm run dev",
+            env: { VITE_API_DOMAIN: env.VITE_API_DOMAIN || LOCAL_SERVER_URL },
+            url: LOCAL_DEV_URL,
+            reuseExistingServer: true,
+          },
+        ],
 
   projects: [
     {

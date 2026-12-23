@@ -37,10 +37,22 @@ SPRING_DATA_REDIS_PASSWORD=
 docker compose up --build
 ```
 
+Redis 없이 켜려면 아래를 사용합니다. 로그인 세션을 메모리에 저장하며, 클라이언트 e2e 테스트도 이 서버를 씁니다.
+
+```bash
+./gradlew bootTestRun
+```
+
 ### 테스트
 
 ```bash
 ./gradlew test
+```
+
+입장, 퇴장, 연결 끊김을 바꿨다면 실제로 접속해 확인하는 테스트를 반복해서 돌려 봅니다.
+
+```bash
+./gradlew test --rerun --tests '*RoomLifecycleStompTest'
 ```
 
 ## 주요 링크

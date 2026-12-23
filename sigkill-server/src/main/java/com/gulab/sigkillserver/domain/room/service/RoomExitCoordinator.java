@@ -14,6 +14,7 @@ import java.util.function.BiFunction;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.user.SimpUser;
 import org.springframework.messaging.simp.user.SimpUserRegistry;
@@ -63,10 +64,15 @@ public class RoomExitCoordinator {
      * 연결이 끊긴 플레이어를 잠시 기다렸다가, 그때까지 돌아오지 않으면 내보낸다
      */
     public void scheduleLeaveByDisconnect(Player player) {
-        taskScheduler.schedule(
-                () -> leaveIfStillDisconnected(player),
-                Instant.now().plusMillis(DISCONNECT_GRACE_MILLIS)
-        );
+        try {
+            taskScheduler.schedule(
+                    () -> leaveIfStillDisconnected(player),
+                    Instant.now().plusMillis(DISCONNECT_GRACE_MILLIS)
+            );
+        } catch (TaskRejectedException e) {
+            // 서버가 꺼지면서 연결이 끊긴 경우. 방 정보도 함께 사라지므로 할 일이 없다
+            log.debug("room.exit not scheduled - userId={}", player.getUserId());
+        }
     }
 
     /**
@@ -76,7 +82,6 @@ public class RoomExitCoordinator {
      */
     public void leaveAbandonedRoom(Long userId, String nextRoomId) {
         playerRepository.findById(userId)
-                .filter(Player::isActive)
                 .filter(player -> !player.getRoomId().equals(nextRoomId))
                 .filter(player -> !isConnected(userId))
                 .ifPresent(player -> leaveSilently(player, roomService::abandonRoom));
