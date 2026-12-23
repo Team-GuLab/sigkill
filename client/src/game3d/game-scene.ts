@@ -58,7 +58,7 @@ const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 const FIT_POINTS = [-1, 1].flatMap(side => [
   new Vector3((side * CASE_WIDTH) / 2, DESK_Y, CASE_DEPTH / 2),
   new Vector3((side * CASE_WIDTH) / 2, 0, -CASE_DEPTH / 2),
-  new Vector3(side * 3, 2.4, -ARENA_DEPTH / 2 - 0.6),
+  new Vector3(side * 3, 3.2, -ARENA_DEPTH / 2 - 0.6),
 ]);
 
 const MAX_PIXEL_RATIO = 2;

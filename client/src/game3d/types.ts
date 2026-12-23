@@ -1,4 +1,11 @@
-export const TRAP_TYPES = ["HAMMER", "SPIKE"] as const;
+export const TRAP_TYPES = [
+  "HAMMER",
+  "SPIKE",
+  "CAT",
+  "LAUNCH",
+  "DROP",
+  "CURSOR",
+] as const;
 
 export type TrapType = (typeof TRAP_TYPES)[number];
 

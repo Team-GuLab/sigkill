@@ -55,7 +55,11 @@ class ParticlePool {
     this.particles = Array.from({ length: capacity }, () => null);
     this.mesh = new InstancedMesh(
       geometry,
-      new MeshStandardMaterial({ roughness: style.isPuff ? 1 : 0.3 }),
+      new MeshStandardMaterial({
+        roughness: style.isPuff ? 1 : 0.3,
+        transparent: style.isPuff,
+        opacity: style.isPuff ? 0.7 : 1,
+      }),
       capacity,
     );
     this.mesh.frustumCulled = false;

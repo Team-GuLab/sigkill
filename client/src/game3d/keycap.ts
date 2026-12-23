@@ -41,7 +41,7 @@ const createTopGeometry = () => {
   const steps = 6;
   const geometry = createLoft(
     Array.from({ length: steps + 1 }, (_, step) => {
-      const size = Math.max(0.003, 1 - step / steps);
+      const size = 1 - step / steps;
       return [
         TOP_WIDTH * size,
         TOP_DEPTH * size,
@@ -135,6 +135,8 @@ export class Keycap {
     }
     this.group.position.x = this.center.x + this.offset.x;
     this.group.position.y = this.height + this.offset.y;
+    // 구멍 아래로 완전히 떨어진 키캡이 케이스 밑으로 비치지 않게
+    this.group.visible = this.offset.y > -0.8;
     this.skirtMaterial.emissiveIntensity =
       this.glow * (0.5 + Math.sin(time * 7) * 0.2);
   }

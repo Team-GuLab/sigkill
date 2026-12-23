@@ -25,6 +25,8 @@ const STRETCH_DAMPING = 13;
 /** 함정이 정하는 탈락 연출. 캐릭터는 유령으로 바뀌는 과정만 맡는다 */
 export interface Death {
   face: Face;
+  /** 도중에 표정이 바뀌는 시각(초) */
+  faceAfter?: { face: Face; at: number };
   /** 유령이 나오기 시작하는 시각(초) */
   ghostAt: number;
   /** 유령이 나오는 자리. 없으면 탈락한 자리 */
@@ -171,7 +173,7 @@ export class Character {
 
   /** 닉네임을 띄울 높이. 숨겨야 하면 null */
   get labelHeight() {
-    if (this.ghost.visible) return this.ghost.position.y + 1.05;
+    if (this.ghost.visible) return this.ghost.position.y + 1.15;
     if (this.death) return this.death.isCarriedAway ? null : 0.7;
     return 1.1 + this.height * 0.9;
   }
@@ -327,8 +329,11 @@ export class Character {
 
   private updateDeath(delta: number) {
     if (!this.death) return;
-    const { ghostAt, ghostFrom, isOnKeycap, pose } = this.death;
+    const { faceAfter, ghostAt, ghostFrom, isOnKeycap, pose } = this.death;
     const elapsed = (this.death.elapsed += delta);
+    if (faceAfter && elapsed >= faceAfter.at) {
+      this.slime.setFace(faceAfter.face);
+    }
 
     // 유령이 빠져나오는 동안 몸은 사라진다
     const rise = MathUtils.clamp((elapsed - ghostAt) / GHOST_RISE_TIME, 0, 1);

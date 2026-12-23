@@ -53,5 +53,10 @@ export default function QuizResultAlert() {
   const alert =
     QUIZ_RESULT_ALERT_MAP[myResult as keyof typeof QUIZ_RESULT_ALERT_MAP];
 
-  return <GameAlert {...alert} />;
+  return (
+    // 함정이 떨어지는 장면을 가리거나 결과를 먼저 알리지 않도록 연출이 끝난 뒤 보여준다
+    <div className="animate-in fade-in fill-mode-both delay-2200 duration-300">
+      <GameAlert {...alert} />
+    </div>
+  );
 }
