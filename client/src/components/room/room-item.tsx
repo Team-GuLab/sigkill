@@ -9,7 +9,8 @@ import { ROUTE_GENERATORS } from "@/routes/paths";
 import { joinRoom } from "@/api/room";
 
 // 방 목록 내 단건 방
-interface RoomItemProps extends RoomItem {}
+type RoomItemProps = RoomItem;
+
 export default function RoomItem({
   roomId,
   roomTitle,

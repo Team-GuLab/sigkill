@@ -103,7 +103,6 @@ export const handleRoomMessage = (
     }
 
     default:
-      // @ts-ignore
       console.warn("Unknown message type:", message);
   }
 };

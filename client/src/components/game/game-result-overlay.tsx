@@ -65,10 +65,7 @@ export default function GameResultOverlay() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!gameEnd) {
-      setVisible(false);
-      return;
-    }
+    if (!gameEnd) return;
     const timer = setTimeout(() => setVisible(true), 3000);
     return () => clearTimeout(timer);
   }, [gameEnd]);

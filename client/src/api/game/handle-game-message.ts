@@ -52,7 +52,6 @@ export const handleGameMessage = (message: GameWebSocketMessage) => {
     }
 
     default:
-      // @ts-ignore
       console.warn("Unknown game message type:", message);
   }
 };
