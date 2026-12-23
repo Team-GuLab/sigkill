@@ -25,7 +25,7 @@ const getMockRooms = (): RoomItem[] => {
       roomTitle: `${topics[Math.floor(Math.random() * topics.length)]} 퀴즈 ${roomId}`,
       playerCount,
       capacity: 10,
-      status: isPlaying ? "PLAYING" : "WAITING",
+      status: isPlaying ? "INGAME" : "WAITING",
       canJoin: isPlaying ? false : true,
     });
   }
@@ -129,7 +129,7 @@ export const roomHandlers = [
       );
     }
 
-    if (selectedRoom.status === "PLAYING") {
+    if (selectedRoom.status === "INGAME") {
       return HttpResponse.json(
         {
           timeStamp: new Date().toISOString(),

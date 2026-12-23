@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useParams } from "react-router";
 import PlayerList from "@/components/room/player-list";
 import { MAX_CAPACITY } from "@/constants/room";
@@ -11,6 +11,8 @@ import { GameStartOverlay } from "@/components/room/game-start-overlay";
 import { useRoomInfo, usePlayers } from "@/store/room-store";
 import LeaveButton from "@/components/room/leave-button";
 import AddBotButton from "@/components/room/add-bot-button";
+import InviteButton from "@/components/room/invite-button";
+import MuteButton from "@/components/game/mute-button";
 
 export default function WaitingRoom() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -22,6 +24,11 @@ export default function WaitingRoom() {
     roomId,
     myUserId,
   });
+
+  useEffect(() => {
+    // 첫 문제부터 3D로 볼 수 있도록 미리 받아둔다. 실패하면 게임 화면에서 다시 시도한다
+    import("@/game3d/game-scene").catch(() => undefined);
+  }, []);
 
   const roomInfo = useRoomInfo();
   const players = usePlayers();
@@ -56,6 +63,8 @@ export default function WaitingRoom() {
                 {roomInfo?.roomTitle || "대기방"}
               </h1>
             </div>
+            {roomId && <InviteButton roomId={roomId} />}
+            <MuteButton className="m-0" />
           </div>
         </div>
 

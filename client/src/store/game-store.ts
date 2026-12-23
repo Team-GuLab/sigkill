@@ -7,6 +7,15 @@ import type {
   GameEnd,
 } from "@/api/game/types";
 
+/** 끝난 문제 하나의 기록 */
+export interface QuizRecord {
+  quiz: QuizDetail;
+  answer: QuizAnswer;
+  /** userId별로 마지막에 고른 보기 */
+  choiceSubmits: Partial<Record<number, number>>;
+  playerResults: GamePlayer[];
+}
+
 // 게임 단계
 export type GamePhase =
   | { status: "IDLE" }
@@ -50,6 +59,7 @@ function reduce(state: State, event: GameEvent): Partial<State> {
         roomId: event.roomId,
         gameId: event.gameId,
         players: event.players,
+        quizRecords: [],
         phase: { status: "LOADING" },
       };
 
@@ -81,13 +91,14 @@ function reduce(state: State, event: GameEvent): Partial<State> {
 
     case "QUIZ_END": {
       if (state.phase.status !== "QUIZ_ACTIVE") return {};
+      const { quiz, choiceSubmits } = state.phase;
+      const { answer, playerResults } = event;
       return {
-        phase: {
-          status: "QUIZ_RESULT",
-          quiz: state.phase.quiz,
-          answer: event.answer,
-          playerResults: event.playerResults,
-        },
+        quizRecords: [
+          ...state.quizRecords,
+          { quiz, answer, choiceSubmits, playerResults },
+        ],
+        phase: { status: "QUIZ_RESULT", quiz, answer, playerResults },
       };
     }
 
@@ -111,6 +122,8 @@ const initialState = {
   roomId: null as string | null,
   gameId: null as number | null,
   players: [] as GamePlayer[],
+  /** 이번 게임에서 끝난 문제들. 결과 화면에서 다시 본다 */
+  quizRecords: [] as QuizRecord[],
   phase: { status: "IDLE" } as GamePhase,
 };
 
@@ -132,6 +145,8 @@ export const useGamePhase = () => useGameStore(state => state.phase);
 export const useGameRoomId = () => useGameStore(state => state.roomId);
 export const useGameId = () => useGameStore(state => state.gameId);
 export const useGamePlayers = () => useGameStore(state => state.players);
+export const useGameQuizRecords = () =>
+  useGameStore(state => state.quizRecords);
 
 export const useIsInGame = () =>
   useGameStore(state => state.phase.status !== "IDLE");

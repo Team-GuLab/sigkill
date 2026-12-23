@@ -21,6 +21,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: "jsdom",
       setupFiles: "./src/__tests__/setup.ts",
+      // *.spec.ts는 Playwright가 실행한다
+      include: ["src/**/*.test.{ts,tsx}"],
     },
     resolve: {
       alias: {

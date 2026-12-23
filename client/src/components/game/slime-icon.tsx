@@ -1,4 +1,4 @@
-import { useId, useMemo } from "react";
+import { useId, useState } from "react";
 
 interface SlimeIconProps {
   className?: string;
@@ -54,9 +54,8 @@ export default function SlimeIcon({ className }: SlimeIconProps) {
   const gradId = `slime-grad-${uid}`;
   const filterId = `slime-drop-${uid}`;
 
-  const palette = useMemo(
+  const [palette] = useState(
     () => PASTEL_PALETTES[Math.floor(Math.random() * PASTEL_PALETTES.length)],
-    [],
   );
 
   return (

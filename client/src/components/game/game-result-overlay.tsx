@@ -5,6 +5,7 @@ import { useGameEnd, useGamePlayers, useGameRoomId } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 import { ROUTE_GENERATORS } from "@/routes/paths";
 import { Button } from "@/ui/button";
+import QuizReview from "./quiz-review";
 import { cn } from "@/lib/utils";
 
 const CONFETTI_COLORS = [
@@ -34,7 +35,7 @@ function Confetti() {
   );
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div className="pointer-events-none fixed inset-0 overflow-hidden">
       {pieces.map(p => (
         <div
           key={p.id}
@@ -65,10 +66,7 @@ export default function GameResultOverlay() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!gameEnd) {
-      setVisible(false);
-      return;
-    }
+    if (!gameEnd) return;
     const timer = setTimeout(() => setVisible(true), 3000);
     return () => clearTimeout(timer);
   }, [gameEnd]);
@@ -82,7 +80,7 @@ export default function GameResultOverlay() {
   };
 
   return (
-    <main className="absolute inset-0 z-50 flex flex-col bg-black/80 pb-6">
+    <main className="fixed inset-0 z-50 flex flex-col bg-black/90 pb-6">
       <Confetti />
 
       {/* 순위표 */}
@@ -154,6 +152,8 @@ export default function GameResultOverlay() {
             );
           })}
         </div>
+
+        <QuizReview />
       </section>
 
       {/* 확인 버튼 */}
