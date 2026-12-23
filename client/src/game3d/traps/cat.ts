@@ -9,6 +9,7 @@ import {
 import { CASE_DEPTH } from "../board";
 import type { Death } from "../character";
 import { GLOSSY, MATTE } from "../materials";
+import { INK, PINK } from "../palette";
 import { addMesh, addPart, createLathe, mergeParts } from "../shapes";
 import {
   getDirection,
@@ -18,10 +19,9 @@ import {
   type TrapFactory,
 } from "./trap";
 
-const FUR = "#f59a4a";
-const STRIPE = "#d9742a";
+const FUR = "#e8a66a";
+const STRIPE = "#ca8148";
 const WHITE = "#fffaf2";
-const PINK = "#ff8fa3";
 
 const RAISED_HEIGHT = 2.5;
 const PRESSED_HEIGHT = 0.72;
@@ -122,10 +122,10 @@ const createHeadGeometry = () => {
 const createEyesGeometry = () => {
   const root = new Group();
   for (const side of [-1, 1]) {
-    const eye = addPart(root, BALL, "#c9f25c", side * 0.66, 0.32, 1.02);
+    const eye = addPart(root, BALL, "#cde385", side * 0.66, 0.32, 1.02);
     eye.scale.set(0.36, 0.38, 0.16);
     eye.rotation.y = side * 0.4;
-    const pupil = addPart(root, BALL, "#141a2e", side * 0.67, 0.32, 1.13);
+    const pupil = addPart(root, BALL, INK, side * 0.67, 0.32, 1.13);
     pupil.scale.set(0.17, 0.29, 0.1);
     pupil.rotation.y = side * 0.4;
     addPart(

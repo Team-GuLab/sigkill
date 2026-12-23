@@ -1,23 +1,11 @@
 import { usePing } from "@/hooks/game/use-ping";
-import { cn } from "@/lib/utils";
 
-const getColorClassName = (ping: number | null) => {
-  if (ping === null || ping >= 300) return "text-red-500";
-  return ping >= 120 ? "text-amber-600" : "text-slate-500";
-};
+const SLOW_PING = 300;
 
+/** 평소에는 숨기고 연결이 느리거나 끊겼을 때만 알린다 */
 export default function Ping() {
   const ping = usePing();
-  if (ping === undefined) return null;
+  if (ping === undefined || (ping !== null && ping < SLOW_PING)) return null;
 
-  return (
-    <span
-      className={cn(
-        "text-xs font-normal tabular-nums",
-        getColorClassName(ping),
-      )}
-    >
-      {ping === null ? "연결 불안정" : `${ping}ms`}
-    </span>
-  );
+  return <span className="text-xs text-red-600">연결 불안정</span>;
 }

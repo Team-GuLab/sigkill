@@ -6,20 +6,14 @@ import {
   Vector2,
 } from "three";
 import { KEY_DEPTH, KEY_HEIGHT, KEY_WIDTH, type Point } from "./layout";
+import { CAP, CAP_TEXT, CORRECT, MINE, WRONG, ZONES } from "./palette";
 import { addMesh, createLoft } from "./shapes";
 
 export type KeyTone = "NEUTRAL" | "SELECTED" | "CORRECT" | "WRONG";
 
-export const ZONE_COLORS = ["#3b82f6", "#8b5cf6", "#f59e0b", "#ec4899"];
 const FONT = `"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
 const PIXELS_PER_UNIT = 180;
 const TEXT_AREA_HEIGHT = 190;
-const CAP_COLORS = {
-  NEUTRAL: "#fbf8f1",
-  SELECTED: "#fbf8f1",
-  CORRECT: "#e3fbe9",
-  WRONG: "#fde4e2",
-} as const;
 
 // 옆면을 비스듬히 깎은 만큼 윗면이 작다
 const TOP_WIDTH = KEY_WIDTH - 0.46;
@@ -138,7 +132,7 @@ export class Keycap {
     // 구멍 아래로 완전히 떨어진 키캡이 케이스 밑으로 비치지 않게
     this.group.visible = this.offset.y > -0.8;
     this.skirtMaterial.emissiveIntensity =
-      this.glow * (0.5 + Math.sin(time * 7) * 0.2);
+      this.glow * (0.22 + Math.sin(time * 7) * 0.06);
   }
 
   /** 내용이 바뀐 경우에만 텍스처를 다시 그린다 */
@@ -149,17 +143,19 @@ export class Keycap {
     this.drawnKey = key;
 
     const { width, height } = this.canvas;
-    const accent = {
-      NEUTRAL: ZONE_COLORS[(this.zone - 1) % ZONE_COLORS.length],
-      SELECTED: ZONE_COLORS[(this.zone - 1) % ZONE_COLORS.length],
-      CORRECT: "#22c55e",
-      WRONG: "#ef4444",
+    const zone = ZONES[(this.zone - 1) % ZONES.length];
+    const neutral = { skirt: zone.skirt, mark: zone.number, cap: CAP };
+    const { skirt, mark, cap } = {
+      NEUTRAL: neutral,
+      SELECTED: neutral,
+      CORRECT,
+      WRONG,
     }[tone];
-    this.skirtMaterial.color.set(accent);
-    this.skirtMaterial.emissive.set(accent);
+    this.skirtMaterial.color.set(skirt);
+    this.skirtMaterial.emissive.set(skirt);
     this.glow = tone === "CORRECT" ? 1 : 0;
 
-    context.fillStyle = CAP_COLORS[tone];
+    context.fillStyle = cap;
     context.fillRect(0, 0, width, height);
     const tint = context.createRadialGradient(
       width / 2,
@@ -169,12 +165,12 @@ export class Keycap {
       height / 2,
       width * 0.62,
     );
-    tint.addColorStop(0, `${accent}00`);
-    tint.addColorStop(1, `${accent}${tone === "NEUTRAL" ? "30" : "70"}`);
+    tint.addColorStop(0, `${skirt}00`);
+    tint.addColorStop(1, `${skirt}${tone === "NEUTRAL" ? "30" : "70"}`);
     context.fillStyle = tint;
     context.fillRect(0, 0, width, height);
 
-    context.strokeStyle = accent;
+    context.strokeStyle = tone === "SELECTED" ? MINE : mark;
     context.lineCap = "round";
     context.lineJoin = "round";
     if (tone === "SELECTED") {
@@ -203,7 +199,7 @@ export class Keycap {
     }
 
     // 키캡 각인처럼 왼쪽 위에 번호
-    context.fillStyle = accent;
+    context.fillStyle = mark;
     context.font = `900 104px ${FONT}`;
     context.textBaseline = "top";
     context.textAlign = "left";
@@ -218,7 +214,7 @@ export class Keycap {
       lines = wrapText(context, text, width - 90);
     } while (lines.length * fontSize > TEXT_AREA_HEIGHT && fontSize > 36);
 
-    context.fillStyle = "#1b2440";
+    context.fillStyle = CAP_TEXT;
     context.textAlign = "center";
     context.textBaseline = "middle";
     const lineHeight = fontSize * 1.15;

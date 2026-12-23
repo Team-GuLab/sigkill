@@ -22,7 +22,6 @@ export default function WaitingRoom() {
 
   const { isPending: isRoomSocketPending, isGameStarting } = useSubscribeRoom({
     roomId,
-    myUserId,
   });
 
   useEffect(() => {
@@ -72,7 +71,7 @@ export default function WaitingRoom() {
         <section className="flex-1">
           <h2 className="bg-background sticky top-0 z-10 mb-3 flex items-center py-2 text-sm font-semibold">
             <span className="flex-1">
-              참가자 ({players.length}/{roomInfo?.capacity || 0}명)
+              {players.length}/{roomInfo?.capacity || MAX_CAPACITY}
             </span>
             {isHost && <AddBotButton roomId={roomId} />}
           </h2>

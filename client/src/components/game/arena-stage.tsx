@@ -78,7 +78,6 @@ export default function ArenaStage({
 }: ArenaStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<GameScene | null>(null);
-  const [isUnsupported, setIsUnsupported] = useState(false);
   const arenaState = useArenaState(selectedChoiceNumber);
   const handleZoneClick = useEffectEvent(onSelect);
   // 3D가 문제 도중에 준비돼도 남은 시간이 맞도록 문제를 받은 시각을 기억한다
@@ -100,7 +99,6 @@ export default function ArenaStage({
       })
       .catch(error => {
         console.error("3D 경기장을 불러오지 못해 2D로 표시합니다.", error);
-        setIsUnsupported(true);
       });
 
     return () => {
@@ -139,11 +137,6 @@ export default function ArenaStage({
           </div>
           <div className="grid auto-rows-fr grid-cols-2 gap-2">{choices}</div>
         </div>
-      )}
-      {!isUnsupported && arenaState.stage === "WAITING" && (
-        <p className="pointer-events-none absolute inset-x-0 top-4 text-center text-sm font-medium text-slate-600">
-          문제가 나오면 정답 키캡을 눌러 이동하세요!
-        </p>
       )}
     </>
   );

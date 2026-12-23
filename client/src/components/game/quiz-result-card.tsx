@@ -6,7 +6,6 @@ import { useUser } from "@/store/user-store";
 
 const SPECTATOR = {
   title: "정답 공개",
-  description: "",
   Icon: Lightbulb,
   className: "text-slate-700",
 };
@@ -14,19 +13,16 @@ const SPECTATOR = {
 const RESULTS: Record<QuizResult, typeof SPECTATOR> = {
   CORRECT: {
     title: "정답!",
-    description: "잘하셨어요:)",
     Icon: CircleCheck,
     className: "text-green-600",
   },
   WRONG: {
     title: "오답",
-    description: "이제부터 관전할 수 있어요",
     Icon: CircleX,
     className: "text-red-600",
   },
   NO_SUBMISSION: {
     title: "미제출",
-    description: "이제부터 관전할 수 있어요",
     Icon: Clock,
     className: "text-amber-600",
   },
@@ -43,8 +39,7 @@ export default function QuizResultCard() {
 
   const { quiz, answer, playerResults } = phase;
   const me = playerResults.find(p => p.userId === user?.userId);
-  const { title, description, Icon, className } =
-    RESULTS[me?.quizResult ?? "NONE"];
+  const { title, Icon, className } = RESULTS[me?.quizResult ?? "NONE"];
   const correctChoice = quiz.choices.find(
     ({ number }) => number === answer.correctChoiceNumber,
   );
@@ -59,9 +54,6 @@ export default function QuizResultCard() {
       <p className={cn("flex items-center gap-1.5 font-bold", className)}>
         <Icon className="size-4 shrink-0" />
         {title}
-        <span className="text-xs font-normal text-slate-500">
-          {description}
-        </span>
       </p>
       <p className="mt-1.5 font-semibold break-keep text-slate-900">
         정답 {correctChoice?.number}. {correctChoice?.text}

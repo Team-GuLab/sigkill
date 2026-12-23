@@ -17,9 +17,8 @@ import {
   Vector3,
 } from "three";
 import type { Point } from "./layout";
+import { SLIMES } from "./palette";
 import { addMesh, createCanvasTexture } from "./shapes";
-
-const CONFETTI_COLORS = ["#ffd23f", "#ff5d8f", "#4dabff", "#5be49b", "#b58cff"];
 
 interface Particle {
   position: Vector3;
@@ -230,7 +229,7 @@ export class Effects {
           size: 0.055 + Math.random() * 0.035,
           life: 1.6 + Math.random() * 1.2,
         },
-        CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        SLIMES[i % SLIMES.length],
       );
     }
   }

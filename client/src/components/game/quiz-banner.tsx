@@ -1,17 +1,15 @@
-import { useGameAllLoaded, useGameEnd, useGameQuiz } from "@/store/game-store";
+import { useGameEnd, useGameQuiz } from "@/store/game-store";
 import MuteButton from "./mute-button";
 import Ping from "./ping";
 
 export default function QuizBanner() {
   const quiz = useGameQuiz();
-  const allLoaded = useGameAllLoaded();
   const gameEnd = useGameEnd();
 
   const getNotice = () => {
-    if (gameEnd) return "게임이 종료되었어요. 곧 게임 결과를 확인할 수 있어요.";
+    if (gameEnd) return "게임 종료";
     if (quiz) return `${quiz.currentQuizIndex}/${quiz.totalQuizCount}`;
-    if (allLoaded) return "곧 게임이 시작됩니다.";
-    return "다른 플레이어를 기다리는 중입니다.";
+    return "대기 중";
   };
 
   return (

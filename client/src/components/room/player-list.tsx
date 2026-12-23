@@ -3,7 +3,7 @@ import { MAX_CAPACITY } from "@/constants/room";
 import { useUser } from "@/store/user-store";
 import { Avatar, AvatarBadge, AvatarFallback } from "@/ui/avatar";
 import { Badge } from "@/ui/badge";
-import { Bot, Crown, User } from "lucide-react";
+import { Bot, Crown } from "lucide-react";
 import { useState } from "react";
 
 const isBot = (player: Player) => player.nickname.startsWith("[봇]");
@@ -16,15 +16,8 @@ interface PlayerSlotProps {
 function PlayerSlot({ player, isMe }: PlayerSlotProps) {
   if (!player) {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-gray-300 bg-gray-50 px-3 py-2">
-        <div className="flex items-center gap-3">
-          <Avatar>
-            <AvatarFallback className="bg-gray-200 text-gray-400">
-              <User className="h-4 w-4" />
-            </AvatarFallback>
-          </Avatar>
-          <span className="text-sm text-gray-400">빈 자리</span>
-        </div>
+      <div className="h-12.5 rounded-lg border border-dashed border-gray-300">
+        <span className="sr-only">빈 자리</span>
       </div>
     );
   }

@@ -21,7 +21,7 @@ export default function InviteButton({ roomId }: InviteButtonProps) {
   return (
     <Button variant="outline" size="sm" onClick={handleClick}>
       <Link />
-      초대 링크
+      초대
     </Button>
   );
 }

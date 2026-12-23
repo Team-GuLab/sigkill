@@ -1,0 +1,38 @@
+/**
+ * 3D 경기장의 색
+ * - 바닥은 옅게, 캐릭터는 그보다 또렷하게 둔다. 톤을 바꿀 때는 이 파일만 고친다
+ */
+
+/** 구역 1~4의 키캡 옆면, 번호, 키 사이로 새는 불빛 */
+export const ZONES = [
+  { skirt: "#9ab3da", number: "#6b84ac", glow: "#7b9cd4" },
+  { skirt: "#baa4da", number: "#8b75ac", glow: "#9b8dd4" },
+  { skirt: "#e4be7c", number: "#a5823f", glow: "#c5a776" },
+  { skirt: "#e19cb5", number: "#b26d87", glow: "#c185af" },
+];
+export const CAP = "#fbf8f1";
+export const CAP_TEXT = "#2e364d";
+export const CORRECT = { skirt: "#5ac17f", mark: "#3f9d63", cap: "#e7f7eb" };
+export const WRONG = { skirt: "#d69293", mark: "#b9666a", cap: "#f4eae9" };
+/** 내가 고른 키캡과 내 캐릭터의 표시 */
+export const MINE = "#558eec";
+
+export const CASE = "#505871";
+export const DESK_SHADOW = "#3c4a6c";
+
+export const SLIMES = [
+  "#558eec",
+  "#f189b5",
+  "#56c39e",
+  "#a58eea",
+  "#ef9a60",
+  "#ecc653",
+];
+
+export const INK = "#1d2438";
+export const NAVY = "#3a4259";
+export const RED = "#d3505c";
+export const GOLD = "#e8c26f";
+export const LEAF = "#64c378";
+export const PINK = "#f39dac";
+export const WOOD = "#bd8757";

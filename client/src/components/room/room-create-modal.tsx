@@ -31,7 +31,6 @@ export function RoomCreateModal({ open, onOpenChange }: RoomCreateModalProps) {
 
   const { mutate: createRoom, isPending: isCreatingRoom } = useCreateRoom({
     onSuccess: ({ room }) => {
-      toast.success("방이 성공적으로 생성되었습니다!");
       setRoomInfo(room);
       onOpenChange(false);
       navigate(ROUTE_GENERATORS.WAITING_ROOM(room.roomId), { replace: true });
@@ -58,10 +57,12 @@ export function RoomCreateModal({ open, onOpenChange }: RoomCreateModalProps) {
         </DialogHeader>
 
         <Field>
-          <FieldLabel htmlFor="room-title">방 제목</FieldLabel>
+          <FieldLabel htmlFor="room-title" className="sr-only">
+            방 제목
+          </FieldLabel>
           <Input
             id="room-title"
-            placeholder="방 제목을 입력하세요"
+            placeholder="방 제목"
             required
             onChange={e => setTitle(e.target.value)}
             autoComplete="off"
