@@ -1,5 +1,4 @@
 import {
-  CatmullRomCurve3,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -9,8 +8,6 @@ import {
   PlaneGeometry,
   PMREMGenerator,
   ShadowMaterial,
-  TubeGeometry,
-  Vector3,
   type WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -46,19 +43,6 @@ const createCaseGeometry = () =>
     [0.01, 0.01, 0.004, -0.6],
   ]);
 
-const createCableGeometry = () => {
-  const back = -CASE_DEPTH / 2;
-  const curve = new CatmullRomCurve3([
-    new Vector3(2.6, -0.75, back + 0.1),
-    new Vector3(2.7, -0.8, back - 0.8),
-    new Vector3(3.4, -1.1, back - 1.9),
-    new Vector3(2.6, -1.12, back - 3.4),
-    new Vector3(3.8, -1.12, back - 6),
-    new Vector3(2.4, -1.12, back - 14),
-  ]);
-  return new TubeGeometry(curve, 48, 0.11, 8);
-};
-
 /** 캐릭터가 서 있는 키보드 본체와 조명 */
 export class Board {
   readonly group = new Group();
@@ -88,19 +72,20 @@ export class Board {
       roughness: 0.45,
     });
     const body = addMesh(this.group, createCaseGeometry(), caseMaterial);
-    const cable = addMesh(this.group, createCableGeometry(), caseMaterial);
     body.castShadow = true;
     body.receiveShadow = true;
-    cable.castShadow = true;
 
     // 아주 작은 그림을 늘리면 색이 번져 키 사이로 새는 불빛처럼 보인다
-    const glow = createCanvasTexture(8, 6, context => {
+    const glowTexture = createCanvasTexture(8, 6, context => {
       ZONES.forEach(({ glow }, index) => {
         context.fillStyle = glow;
         context.fillRect((index % 2) * 4, Math.floor(index / 2) * 3, 4, 3);
       });
     });
-    this.glowMaterial = new MeshBasicMaterial({ map: glow, toneMapped: false });
+    this.glowMaterial = new MeshBasicMaterial({
+      map: glowTexture,
+      toneMapped: false,
+    });
     addMesh(
       this.group,
       new PlaneGeometry(ARENA_WIDTH + 0.44, ARENA_DEPTH + 0.44).rotateX(
