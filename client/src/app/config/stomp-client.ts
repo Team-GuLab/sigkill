@@ -1,4 +1,5 @@
 import { Client } from "@stomp/stompjs";
+import { ENTER_TIMEOUT } from "@/constants/room";
 
 let client: Client | null = null;
 
@@ -15,6 +16,8 @@ export const getClient = (): Client => {
     client = new Client({
       brokerURL: getWsUrl(),
       reconnectDelay: 5000,
+      // 응답 없이 멈춘 연결을 끝없이 기다리지 않는다
+      connectionTimeout: ENTER_TIMEOUT,
     });
   }
   return client;

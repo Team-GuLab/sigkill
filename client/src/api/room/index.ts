@@ -7,7 +7,7 @@ import type {
   WaitingRoom,
 } from "./types";
 import type { AxiosResponse } from "axios";
-import { MAX_CAPACITY } from "@/constants/room";
+import { ENTER_TIMEOUT, MAX_CAPACITY } from "@/constants/room";
 
 export interface RoomListParams {
   page?: number;
@@ -47,6 +47,8 @@ export const createRoom = async ({
 export const joinRoom = async <T = WaitingRoom>(roomId: string): Promise<T> => {
   const response = await axiosInstance.post<APIResponse<T>>(
     `/api/v1/rooms/${roomId}/join`,
+    undefined,
+    { timeout: ENTER_TIMEOUT },
   );
 
   return response.data.result;
