@@ -188,6 +188,7 @@
   --shadow-x: var(--shadow-x);
   --animate-blink: blink 0.6s step-start 4;
   --animate-confetti-fall: confettiFall 3s linear infinite;
+  --animate-quiz-gauge: quizGauge linear forwards;
   --animate-sign-pop: signPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
@@ -241,6 +242,12 @@
   100% {
     transform: translateY(100vh) rotate(540deg);
     opacity: 0.4;
+  }
+}
+
+@keyframes quizGauge {
+  to {
+    transform: translateX(-100%);
   }
 }
 
