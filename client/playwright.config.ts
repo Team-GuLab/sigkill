@@ -29,6 +29,8 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 1,
   workers: process.env.CI ? 1 : undefined,
   reporter: "html",
+  // 연결이 잠깐 멈추면 화면이 3초 뒤 다시 연결하므로 그보다 길게 기다린다
+  expect: { timeout: 10_000 },
   use: {
     baseURL,
     trace: "on-first-retry",

@@ -110,6 +110,42 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await expect(page).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
   });
 
+  test("새로고침 뒤 소켓 연결이 멈춰도 같은 방으로 돌아온다", async ({
+    page,
+  }) => {
+    await login(page);
+    const roomId = await createRoom(page);
+    // 다음 연결 한 번만 응답 없이 멈춘다
+    let socketCount = 0;
+    await page.routeWebSocket(/\/ws$/, socket => {
+      if (++socketCount > 1) socket.connectToServer();
+    });
+
+    await page.reload();
+
+    await expect(toasts(page)).toHaveText("다시 연결하는 중");
+    await expect(toasts(page)).toHaveCount(0);
+    expect(socketCount).toBe(2);
+    await addBots(page, 1);
+    await expect(page).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
+  });
+
+  test("새로고침 뒤 입장 요청이 멈춰도 같은 방으로 돌아온다", async ({
+    page,
+  }) => {
+    await login(page);
+    const roomId = await createRoom(page);
+    // 다음 요청 한 번만 응답 없이 멈춘다
+    await page.route("**/api/v1/rooms/*/join", () => {}, { times: 1 });
+
+    await page.reload();
+
+    await expect(toasts(page)).toHaveText("다시 연결하는 중");
+    await expect(toasts(page)).toHaveCount(0);
+    await addBots(page, 1);
+    await expect(page).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
+  });
+
   test("로그인한 사용자가 대기방 주소로 바로 들어갈 수 있다", async ({
     page,
     browser,
@@ -148,6 +184,7 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
 
     const tab = await page.context().newPage();
     await tab.goto(ROUTE_GENERATORS.WAITING_ROOM(roomId));
+    await expect(tab.getByText("2/6")).toBeVisible();
     await tab.getByRole("button", { name: "나가기" }).click();
     await expect(page).toHaveURL(ROUTE_PATHS.ROOM_LIST);
   });

@@ -22,6 +22,8 @@ export const isLoginExpired = ({ status, code }: AppError) =>
 export const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "",
   withCredentials: true,
+  // 응답 없이 멈춘 요청을 끝없이 기다리지 않는다
+  timeout: 10_000,
 });
 
 axiosInstance.interceptors.request.use();
