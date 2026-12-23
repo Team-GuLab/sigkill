@@ -1,4 +1,6 @@
-export type TrapType = "HAMMER" | "SPIKE";
+export const TRAP_TYPES = ["HAMMER", "SPIKE"] as const;
+
+export type TrapType = (typeof TRAP_TYPES)[number];
 
 /**
  * 3D 경기장이 그려야 할 상태
@@ -9,6 +11,8 @@ export interface ArenaState {
   /** 이번 게임에서 쓰는 함정 */
   trap: TrapType;
   choices: { number: number; text: string }[];
+  /** 문제 하나를 푸는 시간(ms) */
+  quizDuration: number;
   correctChoiceNumber: number | null;
   actors: ArenaActor[];
 }

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { GameScene } from "@/game3d/game-scene";
-import type { ArenaState } from "@/game3d/types";
+import { type ArenaState, TRAP_TYPES } from "@/game3d/types";
 import { useGameId, useGamePhase, useGamePlayers } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 import Choices from "./choices";
@@ -29,7 +29,8 @@ const useArenaState = (selectedChoiceNumber: number | null): ArenaState => {
     return {
       stage: STAGE_BY_PHASE[phase.status],
       // 한 게임에서는 한 가지 함정만. 게임 ID로 정해 모두가 같은 연출을 본다
-      trap: (gameId ?? 0) % 2 === 0 ? "HAMMER" : "SPIKE",
+      trap: TRAP_TYPES[(gameId ?? 0) % TRAP_TYPES.length],
+      quizDuration: quiz ? quiz.endTime - quiz.startTime : 0,
       choices: quiz?.choices ?? [],
       correctChoiceNumber: isResult ? phase.answer.correctChoiceNumber : null,
       actors: players.map(({ userId, nickname, status }) => {
@@ -67,7 +68,7 @@ interface ArenaStageProps {
 /**
  * 플레이어들이 선지 구역으로 이동하는 3D 경기장
  * - 3D 키캡을 직접 눌러 선택한다
- * - WebGL을 쓸 수 없으면 기존 2D 화면과 선지 버튼으로 대체
+ * - 3D를 불러오는 동안이나 WebGL을 쓸 수 없을 때는 2D 화면과 선지 버튼으로 대체
  */
 export default function ArenaStage({
   selectedChoiceNumber,
@@ -79,6 +80,8 @@ export default function ArenaStage({
   const [isUnsupported, setIsUnsupported] = useState(false);
   const arenaState = useArenaState(selectedChoiceNumber);
   const handleZoneClick = useEffectEvent(onSelect);
+  // 3D가 문제 도중에 준비돼도 남은 시간이 맞도록 문제를 받은 시각을 기억한다
+  const quizReceivedAtRef = useRef(0);
 
   useEffect(() => {
     let isUnmounted = false;
@@ -105,7 +108,12 @@ export default function ArenaStage({
   }, []);
 
   useEffect(() => {
-    scene?.sync(arenaState);
+    if (arenaState.stage === "ANSWERING")
+      quizReceivedAtRef.current = Date.now();
+  }, [arenaState.stage]);
+
+  useEffect(() => {
+    scene?.sync(arenaState, quizReceivedAtRef.current);
   }, [scene, arenaState]);
 
   const choices = (
@@ -116,27 +124,25 @@ export default function ArenaStage({
     />
   );
 
-  if (isUnsupported) {
-    return (
-      <div className="mx-auto flex h-full max-w-xl flex-col px-4 pb-2">
-        <div className="flex min-h-0 flex-1 items-center justify-center">
-          <PlayerField />
-        </div>
-        <div className="grid auto-rows-fr grid-cols-2 gap-2">{choices}</div>
-      </div>
-    );
-  }
-
   return (
     <>
       <div ref={containerRef} className="absolute inset-0" />
-      {arenaState.stage === "WAITING" && (
+      {scene ? (
+        // 캔버스를 쓸 수 없는 키보드·스크린리더 사용자용
+        <div className="sr-only">{choices}</div>
+      ) : (
+        <div className="relative mx-auto flex h-full max-w-xl flex-col px-4 pb-2">
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            <PlayerField />
+          </div>
+          <div className="grid auto-rows-fr grid-cols-2 gap-2">{choices}</div>
+        </div>
+      )}
+      {!isUnsupported && arenaState.stage === "WAITING" && (
         <p className="pointer-events-none absolute inset-x-0 top-4 text-center text-sm font-medium text-slate-600">
           문제가 나오면 정답 키캡을 눌러 이동하세요!
         </p>
       )}
-      {/* 캔버스를 쓸 수 없는 키보드·스크린리더 사용자용 */}
-      <div className="sr-only">{choices}</div>
     </>
   );
 }
