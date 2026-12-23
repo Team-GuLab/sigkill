@@ -9,7 +9,8 @@ import { ROUTE_GENERATORS } from "@/routes/paths";
 import { joinRoom } from "@/api/room";
 
 // 방 목록 내 단건 방
-interface RoomItemProps extends RoomItem {}
+type RoomItemProps = RoomItem;
+
 export default function RoomItem({
   roomId,
   roomTitle,
@@ -17,7 +18,7 @@ export default function RoomItem({
   capacity,
   status,
 }: RoomItemProps) {
-  const disabled = status === "PLAYING";
+  const disabled = status === "INGAME";
 
   const navigate = useNavigate();
 
@@ -37,37 +38,41 @@ export default function RoomItem({
 
   return (
     <Item
+      asChild
       variant="outline"
-      className={`bg-card rounded-lg ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
-      onClick={handleRoomItemClick}
+      className="bg-card cursor-pointer rounded-lg text-left disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <ItemContent className="min-w-0">
-        <ItemTitle className="flex min-w-0 items-center gap-2">
-          <span className="text-muted-foreground w-16 shrink-0">#{roomId}</span>
+      <button type="button" disabled={disabled} onClick={handleRoomItemClick}>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="flex min-w-0 items-center gap-2">
+            <span className="text-muted-foreground w-16 shrink-0">
+              #{roomId}
+            </span>
 
-          <span className="text-foreground min-w-0 overflow-hidden font-semibold text-ellipsis">
-            {roomTitle}
-          </span>
-        </ItemTitle>
-      </ItemContent>
-      <ItemActions>
-        <div className="text-muted-foreground flex items-center gap-1 text-sm">
-          <Users className="size-4" />
-          <span>
-            {playerCount}/{capacity}
-          </span>
-        </div>
-        <Badge
-          variant="secondary"
-          className={
-            status === "WAITING"
-              ? "bg-secondary text-secondary-foreground"
-              : "bg-accent text-accent-foreground"
-          }
-        >
-          {status === "WAITING" ? "대기중" : "게임 중"}
-        </Badge>
-      </ItemActions>
+            <span className="text-foreground min-w-0 overflow-hidden font-semibold text-ellipsis">
+              {roomTitle}
+            </span>
+          </ItemTitle>
+        </ItemContent>
+        <ItemActions>
+          <div className="text-muted-foreground flex items-center gap-1 text-sm">
+            <Users className="size-4" />
+            <span>
+              {playerCount}/{capacity}
+            </span>
+          </div>
+          <Badge
+            variant="secondary"
+            className={
+              status === "WAITING"
+                ? "bg-secondary text-secondary-foreground"
+                : "bg-accent text-accent-foreground"
+            }
+          >
+            {status === "WAITING" ? "대기중" : "게임 중"}
+          </Badge>
+        </ItemActions>
+      </button>
     </Item>
   );
 }

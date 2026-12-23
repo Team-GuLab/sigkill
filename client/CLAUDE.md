@@ -24,6 +24,10 @@ Run a single Vitest test file:
 npx vitest run src/api/room/test/subscribe-room.test.ts
 ```
 
+Vitest runs only `*.test.ts(x)`; `*.spec.ts` belongs to Playwright. PRs that touch `client/` run lint, Vitest and build in `.github/workflows/check-sigkill-client.yml`, so keep `npm run lint` at zero errors.
+
+`nginx/static-files.conf` holds the gzip/cache settings for the web server. Deploys do not apply it; someone with server access must.
+
 ## Architecture
 
 ### Tech Stack
@@ -34,6 +38,7 @@ npx vitest run src/api/room/test/subscribe-room.test.ts
 - **TanStack Query 5** for server state and caching
 - **@stomp/stompjs** for WebSocket (STOMP protocol) real-time communication
 - **Radix UI** + **Tailwind CSS 4** for UI
+- **Three.js** for the 3D game arena
 - **MSW 2** for API mocking in dev/test
 
 Path alias: `@/` → `src/`
@@ -47,6 +52,7 @@ src/
 ├── app/provider/  # TanStack Query provider
 ├── components/    # Feature components (room/, common/)
 ├── constants/     # App-wide constants
+├── game3d/        # Three.js arena scene (no React/store/server dependency)
 ├── hooks/         # Custom hooks (data fetching, socket connection)
 ├── routes/        # Router config, pages, layouts, path constants
 ├── store/         # Zustand stores
@@ -67,12 +73,22 @@ The WebSocket client is a singleton in `src/app/config/web-socket-client.ts`. Al
 
 1. `connectWebSocket()` — activates the STOMP client
 2. `subscribeManager(destination, callback)` (`stomp-subscribe-manager.ts`) — returns an unsubscribe function
-3. `publishMessage(destination, body)` — sends a message
+3. `publishMessage(destination, body)` — sends a message; returns `false` when the socket is not open
 4. `disconnectWebSocket()` — deactivates the client
 
 Domain-specific subscriptions (e.g. `subscribeRoom`, `subscribeError`) wrap `subscribeManager`. Message parsing logic lives in `handle-*-message.ts` files.
 
-The `useRoomSocket` hook manages connection lifecycle for the waiting room: it connects on mount, subscribes, sends `/app/room/join`, and disconnects + resets the room store on unmount.
+`useSubscribeRoom` connects on entering the waiting room, subscribes, and sends `/app/room/join`. The connection and room subscription stay alive through the game; `WebSocketSessionProvider` disconnects when the user leaves both pages.
+
+The server refuses to remove a player from a room while its game is running, even if the socket drops. So when the socket drops or the page is refreshed mid-game, send the user back to that waiting room (room id is in the `/game` route's `location.state`), not to the room list — otherwise they stay in the room as a ghost and cannot join another.
+
+### 3D Arena
+
+The game screen renders players in a Three.js scene (`src/game3d/`). `ArenaStage` (`components/game/arena-stage.tsx`) lazy-loads it, converts game-store state into `ArenaState`, and passes it to `GameScene.sync()`; the scene animates the difference. Keep server message types out of `game3d/`. Players answer by pressing the 3D keycaps; the `Choices` buttons are screen-reader/keyboard only, and become visible with the 2D `PlayerField` until the scene is ready or when WebGL is unavailable.
+
+- `board.ts` (case, lights, LED timer), `keycap.ts`, `slime.ts` (body, faces, accessories), `effects.ts` (particles) are models only; `character.ts` owns movement and state; `game-scene.ts` owns the flow and camera.
+- **Traps:** one file per trap in `game3d/traps/`. A `TrapFactory` animates its prop and passes each victim a `Death` pose, so `character.ts` needs no per-trap branch. To add one: add the name to `TRAP_TYPES` (`types.ts`) and register the factory in `traps/index.ts`. Each game uses a single trap, chosen by `gameId`.
+- All models are code-built geometry (no model files). Merge same-material parts with `mergeParts()` (`shapes.ts`) to save draw calls.
 
 ### State Management
 

@@ -46,14 +46,23 @@ export const disconnectWebSocket = async () => {
   }
 };
 
-export const publishMessage = (destination: string, body: any) => {
+/**
+ * 메시지 전송
+ * - 재연결을 기다리거나 소켓이 닫히는 중이면 보내지 않는다
+ * @returns 전송 여부
+ */
+export const publishMessage = (destination: string, body: unknown) => {
   const wsClient = getClient();
 
-  if (wsClient.active) {
-    wsClient.publish({ destination, body: JSON.stringify(body) });
-  } else {
-    console.error("Cannot publish message. WebSocket is not active.");
+  if (
+    !wsClient.connected ||
+    wsClient.webSocket?.readyState !== WebSocket.OPEN
+  ) {
+    console.error("Cannot publish message. WebSocket is not connected.");
+    return false;
   }
+  wsClient.publish({ destination, body: JSON.stringify(body) });
+  return true;
 };
 
 export { getClient };

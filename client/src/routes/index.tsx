@@ -1,5 +1,10 @@
-import { useRef } from "react";
-import { createBrowserRouter, RouterProvider, useNavigate } from "react-router";
+import {
+  createBrowserRouter,
+  Navigate,
+  RouterProvider,
+  useLocation,
+  useNavigate,
+} from "react-router";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import RoomListPage from "./pages/room-list-page";
 import DefaultLayout from "./layouts/default";
@@ -10,13 +15,17 @@ import GameRoom from "./pages/game-room";
 import NotFound from "@/components/common/not-found";
 import ErrorFallback from "@/components/common/error-fallback";
 import { AppError } from "@/api/axios";
-import { useGameRoomId } from "@/store/game-store";
+import { useUser } from "@/store/user-store";
+import { Toaster } from "@/ui/sonner";
 import { ROUTE_PATHS, ROUTE_GENERATORS } from "./paths";
 import GameLayout from "./layouts/game";
 import WebSocketSessionLayout from "./layouts/web-socket-session";
 
 function WaitingRoomRoute() {
   const navigate = useNavigate();
+  const user = useUser();
+
+  if (!user) return <Navigate to={ROUTE_PATHS.LANDING} replace />;
 
   const renderError = ({ error }: FallbackProps) => (
     <ErrorFallback
@@ -40,12 +49,8 @@ function WaitingRoomRoute() {
 
 function GameRoomRoute() {
   const navigate = useNavigate();
-  const roomId = useGameRoomId();
-  // 에러 발생 시 game-store가 리셋되어 roomId가 null이 되므로 ref로 보존
-  const savedRoomIdRef = useRef<string | null>(null);
-  if (roomId) {
-    savedRoomIdRef.current = roomId;
-  }
+  // 에러나 새로고침으로 game-store가 비어도 남아 있는 값
+  const roomId: string | undefined = useLocation().state?.roomId;
 
   const renderError = ({ error }: FallbackProps) => (
     <ErrorFallback
@@ -55,16 +60,15 @@ function GameRoomRoute() {
           ? error.message
           : "알 수 없는 오류가 발생했습니다."
       }
-      buttonText="대기방으로 이동"
-      onButtonClick={() => {
-        if (savedRoomIdRef.current) {
-          navigate(ROUTE_GENERATORS.WAITING_ROOM(savedRoomIdRef.current), {
-            replace: true,
-          });
-        } else {
-          navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
-        }
-      }}
+      buttonText={roomId ? "대기방으로 이동" : "방 목록으로 이동"}
+      onButtonClick={() =>
+        navigate(
+          roomId
+            ? ROUTE_GENERATORS.WAITING_ROOM(roomId)
+            : ROUTE_PATHS.ROOM_LIST,
+          { replace: true },
+        )
+      }
     />
   );
 
@@ -130,5 +134,11 @@ export const router = createBrowserRouter([
 ]);
 
 export default function Router() {
-  return <RouterProvider router={router} />;
+  return (
+    <>
+      <RouterProvider router={router} />
+      {/* 화면을 옮기면서 띄운 알림이 사라지지 않게 레이아웃 밖에 둔다 */}
+      <Toaster position="top-center" />
+    </>
+  );
 }

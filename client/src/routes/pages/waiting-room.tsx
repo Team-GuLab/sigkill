@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useParams } from "react-router";
 import PlayerList from "@/components/room/player-list";
 import { MAX_CAPACITY } from "@/constants/room";
@@ -22,6 +22,11 @@ export default function WaitingRoom() {
     roomId,
     myUserId,
   });
+
+  useEffect(() => {
+    // 첫 문제부터 3D로 볼 수 있도록 미리 받아둔다. 실패하면 게임 화면에서 다시 시도한다
+    import("@/game3d/game-scene").catch(() => undefined);
+  }, []);
 
   const roomInfo = useRoomInfo();
   const players = usePlayers();

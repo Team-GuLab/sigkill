@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRooms } from "@/hooks/room/use-rooms";
 import RoomItem from "@/components/room/room-item";
 import RoomListPagination from "./room-list-pagination";
@@ -12,6 +12,7 @@ const PAGE_SIZE = 6;
 export default function Rooms() {
   const [currentPage, setCurrentPage] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
+  const [isPageLoading, startTransition] = useTransition();
 
   const { data, refetch } = useRooms({
     page: currentPage,
@@ -19,7 +20,8 @@ export default function Rooms() {
   });
 
   const handlePageChange = (page: number) => {
-    setCurrentPage(page);
+    // 다음 페이지를 받는 동안 스켈레톤으로 바뀌지 않고 지금 목록을 유지한다
+    startTransition(() => setCurrentPage(page));
   };
 
   const handleRefresh = () => {
@@ -31,7 +33,10 @@ export default function Rooms() {
 
   return (
     <>
-      <section>
+      <section
+        aria-busy={isPageLoading}
+        className="transition-opacity aria-busy:opacity-50"
+      >
         <ItemGroup className="gap-3">
           {rooms.map(room => (
             <RoomItem key={room.roomId} {...room} />

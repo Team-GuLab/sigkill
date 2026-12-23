@@ -1,5 +1,16 @@
-import { useGameStore } from "@/store/game-store";
+import { type GameEvent, useGameStore } from "@/store/game-store";
 import type { GameWebSocketMessage } from "./types";
+
+const RESULT_DELAY = 3000;
+
+/** 결과를 볼 시간을 준 뒤 반영한다. 그사이 게임에서 나갔으면 다음 게임에 섞이지 않게 버린다 */
+const transitionLater = (event: GameEvent) => {
+  const { gameId } = useGameStore.getState();
+  setTimeout(() => {
+    const state = useGameStore.getState();
+    if (state.gameId === gameId) state.transition(event);
+  }, RESULT_DELAY);
+};
 
 /**
  * 게임 관련 stomp 메시지 핸들러
@@ -31,24 +42,16 @@ export const handleGameMessage = (message: GameWebSocketMessage) => {
     case "QUIZ_END": {
       const { answer, players } = message.payload;
       transition({ type: "QUIZ_END", answer, playerResults: players });
-      // QUIZ_RESULT 단계에서 3초 후 플레이어 생존 상태 반영
-      setTimeout(() => {
-        useGameStore
-          .getState()
-          .transition({ type: "PLAYER_STATUS_UPDATED", players });
-      }, 3000);
+      transitionLater({ type: "PLAYER_STATUS_UPDATED", players });
       break;
     }
 
     case "GAME_END": {
-      setTimeout(() => {
-        transition({ type: "GAME_END", gameEnd: message.payload });
-      }, 3000);
+      transitionLater({ type: "GAME_END", gameEnd: message.payload });
       break;
     }
 
     default:
-      // @ts-ignore
       console.warn("Unknown game message type:", message);
   }
 };

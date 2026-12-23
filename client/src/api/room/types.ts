@@ -14,7 +14,7 @@ export interface RoomItem {
   roomTitle: string;
   playerCount: number;
   capacity: number;
-  status: "WAITING" | "PLAYING";
+  status: "WAITING" | "INGAME";
   canJoin: boolean;
 }
 
