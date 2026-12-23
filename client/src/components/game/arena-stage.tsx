@@ -1,7 +1,13 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import type { GameScene } from "@/game3d/game-scene";
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+} from "react";
+import { useArena } from "@/app/provider/arena-provider";
+import ArenaFrame from "@/components/arena/arena-frame";
 import { type ArenaState, TRAP_TYPES } from "@/game3d/types";
-import { playSound } from "@/lib/sound";
 import { useGameId, useGamePhase, useGamePlayers } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 import Choices from "./choices";
@@ -64,6 +70,8 @@ interface ArenaStageProps {
   selectedChoiceNumber: number | null;
   isLocked: boolean;
   onSelect: (choiceNumber: number) => void;
+  /** 경기장 위에 겹쳐 보여줄 내용 */
+  children: ReactNode;
 }
 
 /**
@@ -75,37 +83,19 @@ export default function ArenaStage({
   selectedChoiceNumber,
   isLocked,
   onSelect,
+  children,
 }: ArenaStageProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [scene, setScene] = useState<GameScene | null>(null);
+  const { scene } = useArena();
   const arenaState = useArenaState(selectedChoiceNumber);
   const handleZoneClick = useEffectEvent(onSelect);
   // 3D가 문제 도중에 준비돼도 남은 시간이 맞도록 문제를 받은 시각을 기억한다
   const quizReceivedAtRef = useRef(0);
 
   useEffect(() => {
-    let isUnmounted = false;
-    let created: GameScene | undefined;
-
-    // three.js는 게임 화면에서만 필요하므로 별도 청크로 지연 로딩
-    import("@/game3d/game-scene")
-      .then(({ GameScene }) => {
-        if (isUnmounted || !containerRef.current) return;
-        created = new GameScene(containerRef.current, {
-          onZoneClick: zone => handleZoneClick(zone),
-          onSound: playSound,
-        });
-        setScene(created);
-      })
-      .catch(error => {
-        console.error("3D 경기장을 불러오지 못해 2D로 표시합니다.", error);
-      });
-
-    return () => {
-      isUnmounted = true;
-      created?.dispose();
-    };
-  }, []);
+    if (!scene) return;
+    scene.setZoneClickHandler(zone => handleZoneClick(zone));
+    return () => scene.setZoneClickHandler(null);
+  }, [scene]);
 
   useEffect(() => {
     if (arenaState.stage === "ANSWERING")
@@ -125,19 +115,19 @@ export default function ArenaStage({
   );
 
   return (
-    <>
-      <div ref={containerRef} className="absolute inset-0" />
+    <ArenaFrame>
       {scene ? (
         // 캔버스를 쓸 수 없는 키보드·스크린리더 사용자용
         <div className="sr-only">{choices}</div>
       ) : (
-        <div className="relative mx-auto flex h-full max-w-xl flex-col px-4 pb-2">
+        <div className="pointer-events-auto mx-auto flex h-full max-w-xl flex-col px-4 pb-2">
           <div className="flex min-h-0 flex-1 items-center justify-center">
             <PlayerField />
           </div>
           <div className="grid auto-rows-fr grid-cols-2 gap-2">{choices}</div>
         </div>
       )}
-    </>
+      {children}
+    </ArenaFrame>
   );
 }

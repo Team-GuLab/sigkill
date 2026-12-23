@@ -3,6 +3,8 @@ import { useGameId, useResetGame } from "@/store/game-store";
 import { useResetRoom } from "@/store/room-store";
 import { useSubscribeGame } from "@/hooks/game/use-subscribe-game";
 import { useChoiceSubmission } from "@/hooks/game/use-choice-submission";
+import ArenaPage from "@/components/arena/arena-page";
+import StartCountdown from "@/components/game/start-countdown";
 import QuizBanner from "@/components/game/quiz-banner";
 import QuizTimer from "@/components/game/quiz-timer";
 import ArenaStage from "@/components/game/arena-stage";
@@ -31,27 +33,29 @@ export default function GameRoom() {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <>
       <GameResultOverlay />
-      {/* 퀴즈 출제 배너 */}
-      <section className="relative z-10 mx-auto flex w-full max-w-xl flex-col gap-2">
-        <QuizBanner />
+      <ArenaPage>
+        {/* 퀴즈 출제 배너 */}
+        <section className="mx-auto flex w-full max-w-xl flex-col gap-2">
+          <QuizBanner />
 
-        {/* 타이머 게이지 */}
-        <QuizTimer />
-      </section>
+          {/* 타이머 게이지 */}
+          <QuizTimer />
+        </section>
 
-      {/* 3D 경기장. 결과 알림은 경기장 크기가 바뀌지 않도록 위에 겹쳐 표시 */}
-      <section className="relative -mx-4 min-h-0 flex-1">
+        {/* 결과 알림은 경기장 크기가 바뀌지 않도록 위에 겹쳐 표시 */}
         <ArenaStage
           selectedChoiceNumber={selectedChoiceNumber}
           isLocked={isLocked}
           onSelect={submitChoice}
-        />
-        <div className="wide:right-auto wide:mx-0 wide:w-[min(20rem,calc(50vw-48vh))] pointer-events-none absolute inset-x-4 top-2 mx-auto max-w-sm">
-          <QuizResultCard />
-        </div>
-      </section>
-    </div>
+        >
+          <StartCountdown />
+          <div className="wide:right-auto wide:mx-0 wide:w-[min(20rem,calc(50vw-48vh))] absolute inset-x-4 top-2 mx-auto max-w-sm">
+            <QuizResultCard />
+          </div>
+        </ArenaStage>
+      </ArenaPage>
+    </>
   );
 }

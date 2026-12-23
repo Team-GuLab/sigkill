@@ -23,7 +23,8 @@ export type SceneSound =
  * - 서버 메시지 형식을 모르도록 게임 스토어 값을 화면용으로 변환해 전달받는다
  */
 export interface ArenaState {
-  stage: "WAITING" | "ANSWERING" | "RESULT" | "FINISHED";
+  /** LOBBY는 대기방. 게임이 시작돼도 같은 캐릭터가 그대로 이어진다 */
+  stage: "LOBBY" | "WAITING" | "ANSWERING" | "RESULT" | "FINISHED";
   /** 이번 게임에서 쓰는 함정 */
   trap: TrapType;
   choices: { number: number; text: string }[];
@@ -38,6 +39,8 @@ export interface ArenaActor {
   nickname: string;
   isMe: boolean;
   isAlive: boolean;
+  isHost?: boolean;
+  isReady?: boolean;
   /** undefined면 선택 정보를 알 수 없는 단계이므로 현재 자리를 유지 */
   choiceNumber?: number | null;
 }

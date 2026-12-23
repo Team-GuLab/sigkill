@@ -1,4 +1,5 @@
 import { useGameEnd, useGameQuiz } from "@/store/game-store";
+import ArenaCard from "@/components/arena/arena-card";
 import MuteButton from "./mute-button";
 import Ping from "./ping";
 
@@ -13,17 +14,21 @@ export default function QuizBanner() {
   };
 
   return (
-    <div className="border-primary shrink-0 rounded-lg border bg-white px-3 pt-2 pb-3 text-sm font-medium text-black">
-      <div className="flex items-center gap-3">
+    <ArenaCard>
+      {/* 대기방 카드와 높이를 맞춰 넘어올 때 흔들리지 않게 한다 */}
+      <div className="flex h-6 items-center gap-3">
         <span className="mr-auto">{getNotice()}</span>
         <Ping />
         <MuteButton />
       </div>
       {quiz && (
-        <p className="mt-2 max-h-20 overflow-auto text-center break-keep">
+        <p
+          key={quiz.quizId}
+          className="animate-in fade-in slide-in-from-top-1 mt-2 max-h-20 overflow-auto text-center break-keep duration-300"
+        >
           {quiz.question}
         </p>
       )}
-    </div>
+    </ArenaCard>
   );
 }

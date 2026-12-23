@@ -22,6 +22,8 @@ const GHOST_RISE_TIME = 0.5;
 const GHOST_WAIT_TIME = 0.15;
 const STRETCH_STIFFNESS = 260;
 const STRETCH_DAMPING = 13;
+const FALL_HEIGHT = 7;
+const FALL_TIME = 0.45;
 
 /** 함정이 정하는 탈락 연출. 캐릭터는 유령으로 바뀌는 과정만 맡는다 */
 export interface Death {
@@ -114,6 +116,8 @@ export class Character {
   isAlive = true;
   isScared = false;
   cheerUntil = 0;
+  /** 탈락하면 유령이 서 있을 자리 */
+  ghostSlot: Point = { x: 0, z: 0 };
 
   private readonly slime: Slime;
   private readonly ghost = new Group();
@@ -122,7 +126,6 @@ export class Character {
   private readonly contact: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly effects: Effects;
   private readonly phase = Math.random() * Math.PI * 2;
-  private readonly ghostSlot: Point;
 
   private move: {
     from: Point;
@@ -132,24 +135,20 @@ export class Character {
     hops: number;
     landed: number;
   } | null = null;
+  /** 하늘에서 떨어지기 시작한 뒤 지난 시간(초). 음수면 차례를 기다리는 중 */
+  private fallElapsed: number | null = null;
   private height = 0;
   private stretch = 1;
   private stretchVelocity = 0;
   private death: (Death & { elapsed: number }) | null = null;
 
-  constructor(
-    index: number,
-    isMe: boolean,
-    start: Point,
-    ghostSlot: Point,
-    effects: Effects,
-  ) {
-    this.color = SLIMES[index % SLIMES.length];
+  /** @param look - 색과 장신구를 정하는 번호 */
+  constructor(look: number, isMe: boolean, start: Point, effects: Effects) {
+    this.color = SLIMES[look % SLIMES.length];
     this.isMe = isMe;
     this.destination = start;
-    this.ghostSlot = ghostSlot;
     this.effects = effects;
-    this.slime = new Slime(index);
+    this.slime = new Slime(look);
 
     addMesh(this.ghost, GHOST_GEOMETRY, GHOST_MATERIAL);
     addMesh(this.ghost, GHOST_DETAILS, FLAT);
@@ -174,6 +173,7 @@ export class Character {
 
   /** 닉네임을 띄울 높이. 숨겨야 하면 null */
   get labelHeight() {
+    if (!this.group.visible) return null;
     if (this.ghost.visible) return this.ghost.position.y + 1.15;
     if (this.death) return this.death.isCarriedAway ? null : 0.7;
     return 1.1 + this.height * 0.9;
@@ -186,6 +186,12 @@ export class Character {
   /** 함정이 붙잡아야 하는 몸 */
   get body() {
     return this.slime.group;
+  }
+
+  /** 하늘에서 떨어지며 등장한다 */
+  dropIn(delay: number) {
+    this.fallElapsed = -delay;
+    this.group.visible = false;
   }
 
   moveTo(to: Point) {
@@ -233,7 +239,18 @@ export class Character {
   }
 
   wearCrown() {
-    this.slime.wearCrown();
+    this.slime.wearCrown(true);
+  }
+
+  /** 게임이 끝나 대기방으로 돌아갈 때 우승 연출을 거둔다 */
+  calmDown() {
+    this.cheerUntil = 0;
+    this.slime.wearCrown(false);
+  }
+
+  dispose() {
+    this.slime.dispose();
+    this.contact.material.dispose();
   }
 
   /** @param tilt - 내려다보는 카메라에 얼굴이 보이도록 몸을 젖히는 각도 */
@@ -269,13 +286,32 @@ export class Character {
     }
   }
 
+  /** @returns 떨어지는 중이면 현재 높이, 아니면 null */
+  private updateFall(delta: number) {
+    if (this.fallElapsed === null) return null;
+    this.fallElapsed += delta;
+    this.group.visible = this.fallElapsed >= 0;
+    const progress = Math.max(0, this.fallElapsed) / FALL_TIME;
+    if (progress < 1) return FALL_HEIGHT * (1 - progress ** 2);
+
+    this.fallElapsed = null;
+    this.stretchVelocity = -14;
+    const { x, z } = this.group.position;
+    this.effects.dust({ x, z }, 8, 0.4, 1.8);
+    return null;
+  }
+
   private updateBody(delta: number, time: number, tilt: number) {
+    const fallHeight = this.updateFall(delta);
     const isCheering = time < this.cheerUntil;
     let height = 0;
     let stretch = 1 + Math.sin(time * 2.6 + this.phase) * 0.025;
     let turn = Math.sin(time * 0.7 + this.phase) * 0.12;
 
-    if (this.move) {
+    if (fallHeight !== null) {
+      height = fallHeight;
+      stretch = 1.25;
+    } else if (this.move) {
       const { from, to, elapsed, duration, hops } = this.move;
       const hop = ((elapsed / duration) * hops) % 1;
       height = Math.sin(hop * Math.PI) * 0.6;
@@ -317,8 +353,8 @@ export class Character {
     group.rotation.y = MathUtils.damp(group.rotation.y, turn, 10, delta);
     this.height = height;
 
-    this.contact.scale.setScalar(1 - height * 0.35);
-    this.contact.material.opacity = 1 - height * 0.6;
+    this.contact.scale.setScalar(Math.max(0.001, 1 - height * 0.35));
+    this.contact.material.opacity = Math.max(0, 1 - height * 0.6);
     this.mine.scale.setScalar(1 + Math.sin(time * 4) * 0.04);
 
     const isBlinking = (time * 0.31 + this.phase) % 1 < 0.04;

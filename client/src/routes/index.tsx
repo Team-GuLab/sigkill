@@ -19,7 +19,7 @@ import { AppError } from "@/api/axios";
 import { useUser } from "@/store/user-store";
 import { Toaster } from "@/ui/sonner";
 import { ROUTE_PATHS, ROUTE_GENERATORS } from "./paths";
-import GameLayout from "./layouts/game";
+import ArenaLayout from "./layouts/arena";
 import WebSocketSessionLayout from "./layouts/web-socket-session";
 
 function WaitingRoomRoute() {
@@ -110,22 +110,13 @@ export const router = createBrowserRouter([
     element: <WebSocketSessionLayout />,
     children: [
       {
-        element: <DefaultLayout />,
+        // 대기방에서 게임으로 넘어가도 경기장이 그대로 남도록 함께 둔다
+        element: <ArenaLayout />,
         children: [
           {
-            element: <WithProfileLayout />,
-            children: [
-              {
-                path: ROUTE_PATHS.WAITING_ROOM,
-                element: <WaitingRoomRoute />,
-              },
-            ],
+            path: ROUTE_PATHS.WAITING_ROOM,
+            element: <WaitingRoomRoute />,
           },
-        ],
-      },
-      {
-        element: <GameLayout />,
-        children: [
           {
             path: ROUTE_PATHS.GAME_ROOM,
             element: <GameRoomRoute />,

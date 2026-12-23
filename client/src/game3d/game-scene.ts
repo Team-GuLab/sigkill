@@ -31,6 +31,7 @@ import {
   getZoneSlot,
   isCrowded,
 } from "./layout";
+import { SLIMES } from "./palette";
 import { TRAP_FACTORIES } from "./traps";
 import {
   STRIKE_DELAY,
@@ -39,7 +40,12 @@ import {
   type TrapStage,
   type TrapTarget,
 } from "./traps/trap";
-import type { ArenaActor, ArenaState, SceneSound, TrapType } from "./types";
+import {
+  type ArenaActor,
+  type ArenaState,
+  type SceneSound,
+  TRAP_TYPES,
+} from "./types";
 
 /** 정답 공개 후 함정이 등장하기까지의 시간(초). 이동 중인 캐릭터가 도착할 여유 */
 const TRAP_DELAY = 0.45;
@@ -47,13 +53,17 @@ const TRAP_DELAY = 0.45;
 const TRAP_STAGGER = 0.12;
 /** 타격 순간 화면을 멈춰 무게감을 주는 시간(초) */
 const HIT_STOP = 0.05;
-/** 치켜든 망치가 잘리지 않도록 캔버스를 위쪽 UI 뒤까지 넓히는 높이(px) */
-const TOP_BLEED = 140;
 /** 남은 시간을 초마다 소리로 알리기 시작하는 시점(초) */
 const TICK_FROM = 3;
 const PRESS_DEPTH = 0.22;
 const SELECTED_DEPTH = 0.1;
 const FRAME_INTERVAL = 1000 / 60;
+/** 오래 머무는 대기방에서는 배터리를 아끼려고 절반만 그린다 */
+const LOBBY_FRAME_INTERVAL = 1000 / 30;
+/** 입장할 때 한 명씩 떨어지는 간격(초) */
+const DROP_STAGGER = 0.09;
+/** 새 문제가 나올 때 키캡이 차례로 튀는 간격(초) */
+const KEY_STAGGER = 0.06;
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 
 // 화면 안에 항상 들어와야 하는 지점 (경기장 모서리 + 뒤편 유령 머리)
@@ -70,17 +80,24 @@ const FPS_WINDOW = 2000;
 
 const LABEL_GAP = 2;
 const LABEL_CLASS =
-  "absolute top-0 left-0 max-w-28 truncate rounded-full border-2 px-2 text-[10px] leading-4 font-semibold sm:text-xs sm:leading-5";
+  "absolute top-0 left-0 max-w-32 truncate rounded-full border-2 px-2 text-[10px] leading-4 font-semibold data-ready:bg-[#2f7d50] data-ready:text-white sm:text-xs sm:leading-5";
 
 interface Player {
   character: Character;
+  look: number;
+  isReady: boolean;
   label: HTMLSpanElement;
   /** 매 프레임 레이아웃을 다시 계산하지 않도록 기억해 둔 크기 */
   labelSize: { width: number; height: number };
 }
 
+/** 카메라 거리와, 경기장을 자리에 맞추려고 화면을 위아래로 미는 거리(px) */
+interface View {
+  distance: number;
+  offsetY: number;
+}
+
 interface GameSceneOptions {
-  onZoneClick: (zone: number) => void;
   /** @param volume - 0~1. 기본값 1 */
   onSound: (sound: SceneSound, volume?: number) => void;
 }
@@ -102,7 +119,13 @@ export class GameScene {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(30, 1, 1, 100);
-  private readonly cameraHome = new Vector3();
+  private readonly cameraDirection = new Vector3();
+  /** 화면에서 경기장이 들어갈 자리(px). 없으면 전체 */
+  private frame: { top: number; height: number } | null = null;
+  /** 자리에 딱 맞는 시점. view가 이 값으로 부드럽게 따라간다 */
+  private fit: View = { distance: 20, offsetY: 0 };
+  private view: View = { distance: 20, offsetY: 0 };
+  private onZoneClick: ((zone: number) => void) | null = null;
   private readonly resizeObserver: ResizeObserver;
   private readonly shouldReduceMotion = matchMedia(
     "(prefers-reduced-motion: reduce)",
@@ -110,6 +133,8 @@ export class GameScene {
 
   private readonly keycaps = new Map<number, Keycap>();
   private readonly players = new Map<number, Player>();
+  /** 게임이 끝나고 돌아와도 같은 색을 쓰도록 기억한다 (userId별) */
+  private readonly looks = new Map<number, number>();
   private readonly effects = new Effects();
   private readonly board = new Board();
   private readonly environment: ReturnType<typeof createEnvironment>;
@@ -130,10 +155,7 @@ export class GameScene {
   private fpsWindow = { startedAt: 0, frames: 0 };
 
   /** @throws WebGL을 사용할 수 없는 환경이면 예외가 발생한다 */
-  constructor(
-    container: HTMLElement,
-    { onZoneClick, onSound }: GameSceneOptions,
-  ) {
+  constructor(container: HTMLElement, { onSound }: GameSceneOptions) {
     this.container = container;
     this.onSound = onSound;
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -147,10 +169,11 @@ export class GameScene {
 
     const canvas = this.renderer.domElement;
     canvas.setAttribute("aria-hidden", "true");
-    canvas.style.cssText = `position: absolute; top: ${-TOP_BLEED}px; left: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent`;
+    canvas.style.cssText =
+      "position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s; touch-action: manipulation; -webkit-tap-highlight-color: transparent";
     canvas.addEventListener("click", event => {
       const zone = this.pickZone(event);
-      if (zone !== undefined) onZoneClick(zone);
+      if (zone !== undefined) this.onZoneClick?.(zone);
     });
     canvas.addEventListener("pointerdown", event => {
       this.pressedZone = this.pickZone(event);
@@ -182,8 +205,19 @@ export class GameScene {
     this.renderer.setAnimationLoop(this.render);
   }
 
+  setZoneClickHandler(handler: ((zone: number) => void) | null) {
+    this.onZoneClick = handler;
+  }
+
+  /** 경기장이 들어갈 자리를 정한다. 화면 구성이 바뀌면 카메라가 부드럽게 따라간다 */
+  setFrame(top: number, height: number) {
+    this.frame = { top, height };
+    this.fitCamera();
+    if (!this.state || this.shouldReduceMotion) this.applyView(this.fit);
+  }
+
   /** @param quizStartedAt - 문제를 받은 시각(Date.now 기준) */
-  sync(state: ArenaState, quizStartedAt: number) {
+  sync(state: ArenaState, quizStartedAt = 0) {
     const previous = this.state;
     this.state = state;
     this.quizStartedAt = quizStartedAt;
@@ -197,13 +231,19 @@ export class GameScene {
       this.players.forEach(({ character }) => {
         character.isScared = false;
       });
+      if (state.stage === "LOBBY") this.returnToLobby();
     }
 
     this.syncKeycaps(state);
-    this.syncPlayers(state);
-    if (!previous) this.warmUp(state.trap);
+    this.syncPlayers(state, !previous);
+    if (!previous) {
+      this.warmUp();
+      this.renderer.domElement.style.opacity = "1";
+    }
 
     if (state.stage === previous?.stage) return;
+    if (previous?.stage === "LOBBY") this.cheerSurvivors(1.2);
+    if (state.stage === "ANSWERING") this.popKeycaps();
     if (state.stage === "RESULT") this.playResult(state);
     if (state.stage === "FINISHED") this.playFinish();
   }
@@ -221,25 +261,30 @@ export class GameScene {
     });
     this.environment.dispose();
     this.renderer.dispose();
+    // 방을 여러 번 드나들어도 브라우저의 WebGL 개수 제한에 걸리지 않게 바로 반납한다
+    this.renderer.forceContextLoss();
     this.container.replaceChildren();
   }
 
   /**
    * 처음 등장하는 재질은 그리는 순간 준비하느라 화면이 끊긴다.
-   * 숨겨둔 물체와 이번 게임의 함정을 한 번 미리 그려 타격 순간의 끊김을 막는다
+   * 숨겨둔 물체와 모든 함정을 한 번 미리 그려 게임 시작과 타격 순간의 끊김을 막는다
    */
-  private warmUp(type: TrapType) {
-    const trap = TRAP_FACTORIES[type](
-      {
-        center: getZoneCenter(1),
-        keycap: this.keycaps.get(1),
-        victims: [...this.players.values()].map(({ character }) => character),
-        isFirst: true,
-      },
-      this.getTrapStage(),
-    );
-    trap.update(STRIKE_DELAY / 2);
-    this.scene.add(trap.group);
+  private warmUp() {
+    const traps = TRAP_TYPES.map(type => {
+      const trap = TRAP_FACTORIES[type](
+        {
+          center: getZoneCenter(1),
+          keycap: this.keycaps.get(1),
+          victims: [...this.players.values()].map(({ character }) => character),
+          isFirst: true,
+        },
+        this.getTrapStage(),
+      );
+      trap.update(STRIKE_DELAY / 2);
+      this.scene.add(trap.group);
+      return trap;
+    });
 
     const hidden: Object3D[] = [];
     this.scene.traverse(object => {
@@ -251,7 +296,7 @@ export class GameScene {
     hidden.forEach(object => {
       object.visible = false;
     });
-    this.scene.remove(trap.group);
+    traps.forEach(({ group }) => this.scene.remove(group));
     this.keycaps.forEach(({ offset }) => offset.set(0, 0));
     this.renderer.render(this.scene, this.camera);
   }
@@ -277,26 +322,57 @@ export class GameScene {
     }
   }
 
-  private syncPlayers(state: ArenaState) {
+  /** 탈락한 사람은 새 몸으로 다시 떨어지고, 살아남은 사람은 그 자리에서 이어진다 */
+  private returnToLobby() {
+    for (const [userId, { character }] of this.players) {
+      if (character.isAlive) character.calmDown();
+      else this.removePlayer(userId);
+    }
+  }
+
+  private removePlayer(userId: number) {
+    const player = this.players.get(userId);
+    if (!player) return;
+    this.scene.remove(player.character.group);
+    player.character.dispose();
+    player.label.remove();
+    this.players.delete(userId);
+  }
+
+  private syncPlayers(state: ArenaState, isFirst: boolean) {
     const { actors, stage } = state;
 
-    for (const [userId, { character, label }] of this.players) {
+    for (const [userId, { character }] of this.players) {
       if (actors.some(actor => actor.userId === userId)) continue;
-      this.scene.remove(character.group);
-      label.remove();
-      this.players.delete(userId);
+      if (character.isAlive) {
+        this.effects.splash(character.destination, character.color, 10);
+      }
+      this.removePlayer(userId);
     }
 
     actors.forEach((actor, index) => {
       const player =
         this.players.get(actor.userId) ??
-        this.addPlayer(actor, index, actors.length);
+        this.addPlayer(actor, isFirst ? 0.2 + index * DROP_STAGGER : 0);
       const { character, label } = player;
+      character.ghostSlot = getGhostSlot(index, actors.length);
+
+      const isReady = Boolean(actor.isReady);
+      if (isReady && !player.isReady) character.cheerUntil = this.time + 0.6;
+      player.isReady = isReady;
+      label.toggleAttribute("data-ready", isReady);
 
       // 구역 위에 서 있어도 아직 고르지 않은 상태임을 알 수 있게 표시
       const isThinking =
         stage === "ANSWERING" && actor.isAlive && !actor.choiceNumber;
-      const text = isThinking ? `${actor.nickname} 💭` : actor.nickname;
+      const text = [
+        actor.isHost && "👑",
+        actor.nickname,
+        isReady && "✓",
+        isThinking && "💭",
+      ]
+        .filter(Boolean)
+        .join(" ");
       if (label.textContent !== text) {
         label.textContent = text;
         player.labelSize = {
@@ -317,14 +393,29 @@ export class GameScene {
     });
   }
 
-  private addPlayer(actor: ArenaActor, index: number, count: number) {
+  /**
+   * 다른 사람과 겹치지 않는 색을 고른다
+   * - 여러 화면에서 같은 사람이 되도록 같은 색으로 보이게 userId에서 시작한다
+   */
+  private pickLook(userId: number) {
+    const used = new Set([...this.players.values()].map(({ look }) => look));
+    let look = this.looks.get(userId) ?? userId % SLIMES.length;
+    for (let i = 0; i < SLIMES.length && used.has(look); i++) {
+      look = (look + 1) % SLIMES.length;
+    }
+    this.looks.set(userId, look);
+    return look;
+  }
+
+  private addPlayer(actor: ArenaActor, dropDelay: number) {
+    const look = this.pickLook(actor.userId);
     const character = new Character(
-      index,
+      look,
       actor.isMe,
       getRandomSpot(this.getDestinations()),
-      getGhostSlot(index, count),
       this.effects,
     );
+    if (!this.shouldReduceMotion) character.dropIn(dropDelay);
 
     const label = document.createElement("span");
     // 이름표가 겹쳐도 내 이름은 가려지지 않게
@@ -332,7 +423,13 @@ export class GameScene {
     label.style.borderColor = character.color;
     this.container.append(label);
 
-    const player = { character, label, labelSize: { width: 0, height: 0 } };
+    const player: Player = {
+      character,
+      look,
+      isReady: false,
+      label,
+      labelSize: { width: 0, height: 0 },
+    };
     this.players.set(actor.userId, player);
     this.scene.add(character.group);
     return player;
@@ -409,10 +506,7 @@ export class GameScene {
     });
 
     this.after(TRAP_DELAY + STRIKE_DELAY + 0.35, () => {
-      const survivors = this.getSurvivors();
-      survivors.forEach(survivor => {
-        survivor.cheerUntil = this.time + 2.5;
-      });
+      const survivors = this.cheerSurvivors(2.5);
       if (survivors.length > 0 && correctChoiceNumber !== null) {
         this.effects.confetti(getZoneCenter(correctChoiceNumber), 35);
       }
@@ -431,6 +525,21 @@ export class GameScene {
         survivor.destination,
         Math.floor(85 / survivors.length),
       );
+    });
+  }
+
+  private cheerSurvivors(duration: number) {
+    const survivors = this.getSurvivors();
+    survivors.forEach(survivor => {
+      survivor.cheerUntil = this.time + duration;
+    });
+    return survivors;
+  }
+
+  /** 새 문제가 적힌 키캡이 차례로 눌렸다 올라온다 */
+  private popKeycaps() {
+    [...this.keycaps.values()].forEach((keycap, index) => {
+      this.after(index * KEY_STAGGER, () => keycap.push(-2.5));
     });
   }
 
@@ -491,54 +600,59 @@ export class GameScene {
     return point ? findZoneAt(point, [...this.keycaps.keys()]) : undefined;
   }
 
-  /** 경기장 전체가 들어오는 가장 가까운 거리에 카메라를 둔다 */
   private resize() {
     const { clientWidth: width, clientHeight: height } = this.container;
     if (!width || !height) return;
-    this.renderer.setSize(width, height + TOP_BLEED);
+    this.renderer.setSize(width, height);
+    this.camera.aspect = width / height;
+    this.fitCamera();
+    this.applyView(this.fit);
+  }
 
-    const { camera } = this;
+  /** 자리 안에 경기장 전체가 들어오는 가장 가까운 시점을 구한다 */
+  private fitCamera() {
+    const { clientWidth: width, clientHeight: height } = this.container;
+    if (!width || !height) return;
+    const { camera, cameraDirection } = this;
+    const frame = this.frame ?? { top: 0, height };
     camera.clearViewOffset();
-    camera.aspect = width / height;
     camera.updateProjectionMatrix();
 
     // 세로로 긴 화면일수록 위에서 내려다봐 공간을 채운다
-    const pitch = MathUtils.degToRad(camera.aspect < 1.2 ? 66 : 46);
+    const pitch = MathUtils.degToRad(camera.aspect < 1.05 ? 66 : 46);
     this.tilt = (pitch - 0.45) * 0.62;
-    for (let distance = 10; distance < 60; distance += 0.25) {
-      this.cameraHome.set(
-        0,
-        Math.sin(pitch) * distance,
-        Math.cos(pitch) * distance,
-      );
-      camera.position.copy(this.cameraHome);
+    cameraDirection.set(0, Math.sin(pitch), Math.cos(pitch));
+    for (let distance = 10; distance < 80; distance += 0.25) {
+      camera.position.copy(cameraDirection).multiplyScalar(distance);
       camera.lookAt(0, 0, 0);
       camera.updateMatrixWorld();
 
       const points = FIT_POINTS.map(point => point.clone().project(camera));
-      const top = Math.max(...points.map(({ y }) => y));
-      const bottom = Math.min(...points.map(({ y }) => y));
+      const top = ((1 - Math.max(...points.map(({ y }) => y))) / 2) * height;
+      const bottom = ((1 - Math.min(...points.map(({ y }) => y))) / 2) * height;
       const right = Math.max(...points.map(({ x }) => x));
-      if (right > 0.97 || top - bottom > 1.94) continue;
+      const spare = frame.height * 0.97 - (bottom - top);
+      if (right > 0.97 || spare < 0) continue;
 
       // 남는 공간은 결과 알림이 뜨는 위쪽에 더 많이 둔다
-      const spare = 1.94 - (top - bottom);
-      const offsetY = ((spare * 0.3 - 0.97 - bottom) / 2) * height;
-      camera.setViewOffset(
-        width,
-        height,
-        0,
-        offsetY - TOP_BLEED,
-        width,
-        height + TOP_BLEED,
-      );
+      const target = frame.top + frame.height * 0.985 - spare * 0.3;
+      this.fit = { distance, offsetY: bottom - target };
       break;
     }
+    this.applyView(this.view);
+  }
+
+  private applyView({ distance, offsetY }: View) {
+    const { clientWidth: width, clientHeight: height } = this.container;
+    this.view = { distance, offsetY };
+    this.camera.setViewOffset(width, height, 0, offsetY, width, height);
   }
 
   private readonly render = (now: number) => {
     // 120Hz 이상 화면에서도 60fps까지만 그린다
-    if (now - this.lastFrameAt < FRAME_INTERVAL - 2) return;
+    const isLobby = this.state?.stage === "LOBBY";
+    const interval = isLobby ? LOBBY_FRAME_INTERVAL : FRAME_INTERVAL;
+    if (now - this.lastFrameAt < interval - 2) return;
     this.watchFrameRate(now);
     const elapsed = Math.min(0.1, (now - this.lastFrameAt) / 1000);
     this.lastFrameAt = now;
@@ -575,9 +689,7 @@ export class GameScene {
     const isTense = this.traps.some(({ hasStruck }) => !hasStruck);
     this.tension = MathUtils.damp(this.tension, isTense ? 1 : 0, 6, delta);
     this.scene.environmentIntensity = MathUtils.lerp(0.62, 0.41, this.tension);
-    // 캔버스 경계가 드러나지 않도록 위아래 끝은 투명하게 둔다
-    const shade = `rgb(50 60 110 / ${(this.tension * 0.22).toFixed(3)})`;
-    this.renderer.domElement.style.background = `linear-gradient(transparent, ${shade} ${TOP_BLEED}px, ${shade} 85%, transparent)`;
+    this.renderer.domElement.style.background = `rgb(50 60 110 / ${(this.tension * 0.22).toFixed(3)})`;
 
     const { state } = this;
     const quizDuration = state?.stage === "ANSWERING" ? state.quizDuration : 0;
@@ -595,8 +707,19 @@ export class GameScene {
 
   private updateCamera(delta: number) {
     this.shake = Math.max(0, this.shake - delta * 2.5);
+    const { fit, view } = this;
+    if (
+      Math.abs(fit.distance - view.distance) > 0.01 ||
+      Math.abs(fit.offsetY - view.offsetY) > 0.1
+    ) {
+      this.applyView({
+        distance: MathUtils.damp(view.distance, fit.distance, 6, delta),
+        offsetY: MathUtils.damp(view.offsetY, fit.offsetY, 6, delta),
+      });
+    }
+
     const { position } = this.camera;
-    position.copy(this.cameraHome);
+    position.copy(this.cameraDirection).multiplyScalar(this.view.distance);
     if (this.shouldReduceMotion) return;
 
     position.multiplyScalar(1 - this.tension * 0.05);
@@ -609,8 +732,8 @@ export class GameScene {
   /** 느린 기기에서는 해상도를 한 번만 낮춘다 */
   private watchFrameRate(now: number) {
     const { fpsWindow, renderer } = this;
-    // 다른 탭에 다녀온 시간은 재지 않는다
-    if (now - this.lastFrameAt > 500) {
+    // 일부러 적게 그리는 대기방과 다른 탭에 다녀온 시간은 재지 않는다
+    if (this.state?.stage === "LOBBY" || now - this.lastFrameAt > 500) {
       fpsWindow.startedAt = now;
       fpsWindow.frames = 0;
       return;
@@ -642,7 +765,7 @@ export class GameScene {
       point.project(this.camera);
       const box = {
         x: ((point.x + 1) / 2) * width,
-        y: ((1 - point.y) / 2) * (height + TOP_BLEED) - TOP_BLEED,
+        y: ((1 - point.y) / 2) * height,
         ...labelSize,
       };
       // 이름이 겹치면 한 줄 위로 올린다

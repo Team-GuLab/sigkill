@@ -43,7 +43,10 @@ export default function QuizTimer() {
 
   return (
     // 숫자가 화면 밖으로 잘리지 않게 오른쪽을 비워둔다
-    <div key={quiz.quizId} className="relative my-1.5 mr-9 h-2.5">
+    <div
+      key={quiz.quizId}
+      className="animate-in fade-in relative my-1.5 mr-9 h-2.5 duration-300"
+    >
       <div className="absolute inset-0 overflow-hidden rounded-full bg-slate-200">
         <div {...animation}>
           <div
