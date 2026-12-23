@@ -1,56 +1,47 @@
-import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
-import { publishMessage } from "@/app/config/web-socket-client";
-import {
-  useGameId,
-  useGamePlayers,
-  useGameQuiz,
-  useGameQuizEndAnswer,
-} from "@/store/game-store";
-import { useUser } from "@/store/user-store";
+import { useGameQuiz, useGameQuizEndAnswer } from "@/store/game-store";
 import { Button } from "@/ui/button";
+import { cn } from "@/lib/utils";
 
-export default function Choices() {
+// 3D 경기장의 구역 색상과 동일한 순서
+const ZONE_BORDER_CLASSES = [
+  "border-l-blue-500",
+  "border-l-violet-500",
+  "border-l-amber-500",
+  "border-l-pink-500",
+];
+
+interface ChoicesProps {
+  selectedChoiceNumber: number | null;
+  isLocked: boolean;
+  onSelect: (choiceNumber: number) => void;
+}
+
+export default function Choices({
+  selectedChoiceNumber,
+  isLocked,
+  onSelect,
+}: ChoicesProps) {
   const quiz = useGameQuiz();
-  const gameId = useGameId();
   const quizEndAnswer = useGameQuizEndAnswer();
-  const players = useGamePlayers();
-  const user = useUser();
-  const [selectedChoiceNumber, setSelectedChoiceNumber] = useState<
-    number | null
-  >(null);
-
-  const isCurrentPlayerDead =
-    players.find(p => p.userId === user?.userId)?.status === "DEAD";
-
-  useEffect(() => {
-    setSelectedChoiceNumber(null);
-  }, [quiz?.quizId]);
-
-  const handleChoiceClick = (clickedNumber: number) => {
-    if (!gameId || !quiz || quizEndAnswer || isCurrentPlayerDead) return;
-    setSelectedChoiceNumber(clickedNumber);
-    publishMessage("/app/game/submit", {
-      gameId,
-      quizId: quiz.quizId,
-      choiceNumber: clickedNumber,
-    });
-  };
 
   const getChoiceClassName = (number: number) => {
     if (!quizEndAnswer) {
       return selectedChoiceNumber === number
-        ? "border-primary bg-primary hover:bg-primary h-12 border-2 text-sm font-medium text-white hover:text-white"
-        : "h-12 border-2 border-slate-300 bg-slate-50 text-sm font-medium text-slate-700 hover:border-primary-500 hover:bg-primary-50";
+        ? "border-primary bg-primary hover:bg-primary text-white hover:text-white"
+        : cn(
+            "border-slate-300 bg-slate-50 text-slate-700 hover:border-primary-500 hover:bg-primary-50 border-l-6",
+            ZONE_BORDER_CLASSES[(number - 1) % ZONE_BORDER_CLASSES.length],
+          );
     }
 
     if (number === quizEndAnswer.correctChoiceNumber) {
-      return "h-12 border-2 border-green-500 bg-green-50 text-sm font-medium text-green-700";
+      return "border-green-500 bg-green-50 text-green-700";
     }
     if (number === selectedChoiceNumber) {
-      return "h-12 border-2 border-red-500 bg-red-50 text-sm font-medium text-red-700";
+      return "border-red-500 bg-red-50 text-red-700";
     }
-    return "h-12 border-2 border-slate-200 bg-slate-50 text-sm font-medium text-slate-400";
+    return "border-slate-200 bg-slate-50 text-slate-400";
   };
 
   return (
@@ -59,23 +50,22 @@ export default function Choices() {
         <Button
           key={choice.number}
           variant="outline"
-          className={`hover:text-secondary relative ${getChoiceClassName(choice.number)}`}
-          disabled={!!quizEndAnswer || isCurrentPlayerDead}
-          onClick={() => handleChoiceClick(choice.number)}
+          className={cn(
+            "hover:text-secondary relative h-auto min-h-12 border-2 px-3 text-sm font-medium break-keep whitespace-normal",
+            getChoiceClassName(choice.number),
+          )}
+          disabled={isLocked}
+          onClick={() => onSelect(choice.number)}
         >
           {choice.number}. {choice.text}
           {quizEndAnswer &&
             choice.number === quizEndAnswer.correctChoiceNumber && (
-              <span className="absolute right-3 text-green-600">
-                <Check size={18} strokeWidth={2.5} />
-              </span>
+              <Check size={18} strokeWidth={2.5} className="text-green-600" />
             )}
           {quizEndAnswer &&
             choice.number === selectedChoiceNumber &&
             choice.number !== quizEndAnswer.correctChoiceNumber && (
-              <span className="absolute right-3 text-red-600">
-                <X size={18} strokeWidth={2.5} />
-              </span>
+              <X size={18} strokeWidth={2.5} className="text-red-600" />
             )}
         </Button>
       ))}
