@@ -65,6 +65,8 @@ src/
 
 Routes are defined in `src/routes/index.tsx` using `createBrowserRouter`. Path constants live in `src/routes/paths.ts` — use `ROUTE_PATHS` for static paths and `ROUTE_GENERATORS` for dynamic paths (e.g. `ROUTE_GENERATORS.WAITING_ROOM(roomId)`).
 
+`/invite/:roomId` reuses `EnterPage`: one click logs in as a guest, joins the room and opens the waiting room. Opening a waiting-room URL without logging in redirects there.
+
 Pages: `EnterPage` (`/`) → `RoomListPage` (`/rooms`) → `WaitingRoom` (`/waiting-room/:roomId`). The latter two are wrapped in `DefaultLayout`.
 
 ### WebSocket / STOMP Pattern
@@ -90,6 +92,12 @@ The game screen renders players in a Three.js scene (`src/game3d/`). `ArenaStage
 - **Traps:** one file per trap in `game3d/traps/`. A `TrapFactory` animates its prop and passes each victim a `Death` pose, so `character.ts` needs no per-trap branch. To add one: add the name to `TRAP_TYPES` (`types.ts`) and register the factory in `traps/index.ts`. Each game uses a single trap, chosen by `gameId`.
 - All models are code-built geometry (no model files). Merge same-material parts with `mergeParts()` (`shapes.ts`) to save draw calls.
 
+### Sound
+
+All sounds are synthesized with Web Audio in `src/lib/sound.ts` (no audio files). The scene reports what happened through its `onSound` option, so `game3d/` stays free of store access; each trap plays the sound with its own `TrapType` name at the strike. To add a sound, add its name to `SceneSound` (`game3d/types.ts`) and its voices to `SOUNDS`.
+
+Browsers allow audio only after a user gesture, so call `enableSound()` inside a click handler (the ready and start buttons do). `playSound()` drops sounds while audio is locked or muted.
+
 ### State Management
 
 **Server state** → TanStack Query hooks in `src/hooks/` (e.g. `useRooms`, `useCreateRoom`).
@@ -98,6 +106,8 @@ The game screen renders players in a Three.js scene (`src/game3d/`). `ArenaStage
 
 - `user-store.ts` — auth state, persisted to localStorage
 - `room-store.ts` — current room info + players, reset on leaving the room
+- `game-store.ts` — game phase state machine, plus `quizRecords` for the review on the result screen
+- `sound-store.ts` — mute setting, persisted to localStorage
 
 Zustand store rules (from `.cursor/rules/zustand.mdc`):
 

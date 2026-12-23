@@ -5,6 +5,7 @@ import { useGameEnd, useGamePlayers, useGameRoomId } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 import { ROUTE_GENERATORS } from "@/routes/paths";
 import { Button } from "@/ui/button";
+import QuizReview from "./quiz-review";
 import { cn } from "@/lib/utils";
 
 const CONFETTI_COLORS = [
@@ -79,7 +80,7 @@ export default function GameResultOverlay() {
   };
 
   return (
-    <main className="fixed inset-0 z-50 flex flex-col bg-black/80 pb-6">
+    <main className="fixed inset-0 z-50 flex flex-col bg-black/90 pb-6">
       <Confetti />
 
       {/* 순위표 */}
@@ -151,6 +152,8 @@ export default function GameResultOverlay() {
             );
           })}
         </div>
+
+        <QuizReview />
       </section>
 
       {/* 확인 버튼 */}
