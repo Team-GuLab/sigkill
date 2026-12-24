@@ -1,7 +1,7 @@
 import { MAX_CAPACITY } from "@/constants/room";
 import { cn } from "@/lib/utils";
 
-const IMAGES = import.meta.glob<string>("/src/assets/rooms/*.webp", {
+const IMAGES = import.meta.glob<string>("/src/assets/rooms/*.avif", {
   eager: true,
   import: "default",
 });
@@ -17,7 +17,7 @@ export default function RoomTray({ playerCount, className }: RoomTrayProps) {
 
   return (
     <img
-      src={IMAGES[`/src/assets/rooms/${count}.webp`]}
+      src={IMAGES[`/src/assets/rooms/${count}.avif`]}
       alt=""
       width={560}
       height={420}

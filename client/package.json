@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "images": "node scripts/render-images.mjs",
+    "fonts": "node scripts/fonts.mjs",
     "preview": "vite preview",
     "test": "vitest",
     "test:e2e": "npx playwright test",

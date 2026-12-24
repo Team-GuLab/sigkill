@@ -22,7 +22,13 @@ const ROOM_CAPACITY = 6;
 
 type Build = (scene: Group, camera: PerspectiveCamera) => void;
 
-const shoot = (width: number, height: number, range: number, build: Build) => {
+const shoot = (
+  width: number,
+  height: number,
+  range: number,
+  build: Build,
+  type = "image/png",
+) => {
   const renderer = new WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -58,7 +64,7 @@ const shoot = (width: number, height: number, range: number, build: Build) => {
   scene.add(root);
   build(root, camera);
   renderer.render(scene, camera);
-  const url = renderer.domElement.toDataURL("image/webp", 0.86);
+  const url = renderer.domElement.toDataURL(type, 0.86);
 
   environment.dispose();
   renderer.dispose();
@@ -193,13 +199,14 @@ const drawSlime =
     camera.lookAt(0, 0.5, 0);
   };
 
-/** 파일 이름과 그림(data URL) */
+/** 파일 이름과 그림(data URL). avif는 브라우저가 만들 수 없어 png로 넘긴다 */
 export const render = () => {
   const images: Record<string, string> = {
-    "logo.webp": shoot(1170, 1260, 9, drawLogo),
+    "logo.avif": shoot(1170, 1260, 9, drawLogo),
+    "logo-small.avif": shoot(900, 969, 9, drawLogo),
   };
   for (let count = 0; count <= ROOM_CAPACITY; count++) {
-    images[`rooms/${count}.webp`] = shoot(560, 420, 5, drawRoom(count));
+    images[`rooms/${count}.avif`] = shoot(560, 420, 5, drawRoom(count));
   }
   SLIMES.forEach((_, look) => {
     for (const face of ["open", "dead"] as const) {
@@ -208,6 +215,7 @@ export const render = () => {
         192,
         2,
         drawSlime(look, face),
+        "image/webp",
       );
     }
   });
