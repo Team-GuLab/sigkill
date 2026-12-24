@@ -118,7 +118,8 @@ export default function ArenaStage({
     <ArenaFrame>
       {scene ? (
         // 캔버스를 쓸 수 없는 키보드·스크린리더 사용자용
-        <div className="sr-only">{choices}</div>
+        // 보이지 않는 글자 때문에 웹 글꼴을 받지 않게 한다
+        <div className="sr-only [&_button]:font-sans">{choices}</div>
       ) : (
         <div className="pointer-events-auto mx-auto flex h-full max-w-xl flex-col px-4 pb-2">
           <div className="flex min-h-0 flex-1 items-center justify-center">
