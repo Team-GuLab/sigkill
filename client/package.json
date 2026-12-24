@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "images": "node scripts/render-images.mjs",
     "preview": "vite preview",
     "test": "vitest",
     "test:e2e": "npx playwright test",

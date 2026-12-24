@@ -21,7 +21,7 @@ function Countdown() {
       <span
         key={seconds}
         role="timer"
-        className="animate-sign-pop text-9xl font-black text-[#3f6fc4] [-webkit-text-stroke:10px_white] [paint-order:stroke_fill] motion-reduce:animate-none"
+        className="animate-sign-pop text-primary font-display text-[9rem] leading-none [-webkit-text-stroke:10px_white] [paint-order:stroke_fill] motion-reduce:animate-none"
       >
         {seconds}
       </span>

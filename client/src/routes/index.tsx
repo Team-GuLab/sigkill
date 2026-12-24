@@ -9,7 +9,6 @@ import {
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import RoomListPage from "./pages/room-list-page";
 import DefaultLayout from "./layouts/default";
-import WithProfileLayout from "./layouts/with-profile";
 import WaitingRoom from "./pages/waiting-room";
 import EnterPage from "./pages/enter-page";
 import GameRoom from "./pages/game-room";
@@ -95,13 +94,8 @@ export const router = createBrowserRouter([
         element: <EnterPage />,
       },
       {
-        element: <WithProfileLayout />,
-        children: [
-          {
-            path: ROUTE_PATHS.ROOM_LIST,
-            element: <RoomListPage />,
-          },
-        ],
+        path: ROUTE_PATHS.ROOM_LIST,
+        element: <RoomListPage />,
       },
     ],
   },
@@ -136,7 +130,7 @@ export default function Router() {
     <>
       <RouterProvider router={router} />
       {/* 화면을 옮기면서 띄운 알림이 사라지지 않게 레이아웃 밖에 둔다 */}
-      <Toaster position="top-center" />
+      <Toaster position="top-center" theme="light" />
     </>
   );
 }

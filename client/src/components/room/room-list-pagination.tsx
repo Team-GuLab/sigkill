@@ -1,12 +1,4 @@
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationPrevious,
-  PaginationNext,
-  PaginationEllipsis,
-} from "@/ui/pagination";
+import { cn } from "@/lib/utils";
 
 // 방 목록 페이지네이션
 interface RoomListPaginationProps {
@@ -14,92 +6,43 @@ interface RoomListPaginationProps {
   currentPage: number;
   handlePageChange: (page: number) => void;
 }
+
 export default function RoomListPagination({
   totalPages,
   currentPage,
   handlePageChange,
 }: RoomListPaginationProps) {
-  // 페이지네이션 범위 계산
-  const getPageNumbers = () => {
-    const pages: (number | "ellipsis")[] = [];
-    const maxVisible = 5;
-
-    if (totalPages <= maxVisible) {
-      return Array.from({ length: totalPages }, (_, i) => i);
-    }
-
-    // 첫 페이지
-    pages.push(0);
-
-    if (currentPage > 2) {
-      pages.push("ellipsis");
-    }
-
-    // 현재 페이지 주변
-    const start = Math.max(1, currentPage - 1);
-    const end = Math.min(totalPages - 2, currentPage + 1);
-
-    for (let i = start; i <= end; i++) {
-      pages.push(i);
-    }
-
-    if (currentPage < totalPages - 3) {
-      pages.push("ellipsis");
-    }
-
-    // 마지막 페이지
-    if (totalPages > 1) {
-      pages.push(totalPages - 1);
-    }
-
-    return pages;
-  };
+  // 첫 페이지, 마지막 페이지, 현재 페이지 주변만 보여준다
+  const pages = Array.from({ length: totalPages }, (_, page) => page).filter(
+    page =>
+      totalPages <= 5 ||
+      page === 0 ||
+      page === totalPages - 1 ||
+      Math.abs(page - currentPage) <= 1,
+  );
 
   return (
-    <Pagination>
-      <PaginationContent>
-        <PaginationItem>
-          <PaginationPrevious
-            onClick={() => currentPage > 0 && handlePageChange(currentPage - 1)}
-            className={
-              currentPage === 0
-                ? "pointer-events-none opacity-50"
-                : "cursor-pointer"
-            }
-          />
-        </PaginationItem>
-
-        {getPageNumbers().map((page, index) =>
-          page === "ellipsis" ? (
-            <PaginationItem key={`ellipsis-${index}`}>
-              <PaginationEllipsis />
-            </PaginationItem>
-          ) : (
-            <PaginationItem key={page}>
-              <PaginationLink
-                onClick={() => handlePageChange(page)}
-                isActive={currentPage === page}
-                className="cursor-pointer"
-              >
-                {page + 1}
-              </PaginationLink>
-            </PaginationItem>
-          ),
-        )}
-
-        <PaginationItem>
-          <PaginationNext
-            onClick={() =>
-              currentPage < totalPages - 1 && handlePageChange(currentPage + 1)
-            }
-            className={
-              currentPage === totalPages - 1
-                ? "pointer-events-none opacity-50"
-                : "cursor-pointer"
-            }
-          />
-        </PaginationItem>
-      </PaginationContent>
-    </Pagination>
+    <nav
+      aria-label="페이지"
+      className="font-display text-muted-foreground flex justify-center text-[1.0625rem]"
+    >
+      {pages.map((page, index) => (
+        <span key={page} className="flex items-center">
+          {index > 0 && page - pages[index - 1] > 1 && "…"}
+          <button
+            type="button"
+            aria-current={page === currentPage ? "page" : undefined}
+            onClick={() => handlePageChange(page)}
+            className={cn(
+              "size-11 cursor-pointer",
+              page === currentPage &&
+                "text-primary underline decoration-3 underline-offset-6",
+            )}
+          >
+            {page + 1}
+          </button>
+        </span>
+      ))}
+    </nav>
   );
 }

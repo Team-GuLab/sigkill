@@ -43,16 +43,13 @@ export default function QuizTimer() {
 
   return (
     // 숫자가 화면 밖으로 잘리지 않게 오른쪽을 비워둔다
-    <div
-      key={quiz.quizId}
-      className="animate-in fade-in relative my-1.5 mr-9 h-2.5 duration-300"
-    >
-      <div className="absolute inset-0 overflow-hidden rounded-full bg-slate-200">
+    <div key={quiz.quizId} className="relative mr-9 h-2.5">
+      <div className="bg-muted absolute inset-0 overflow-hidden rounded-full">
         <div {...animation}>
           <div
             className={cn(
               "h-full rounded-full transition-colors duration-300",
-              isUrgent ? "bg-[#e26868]" : "bg-[#5a91e9]",
+              isUrgent ? "bg-destructive" : "bg-primary",
             )}
           />
         </div>
@@ -63,7 +60,7 @@ export default function QuizTimer() {
           ref={labelRef}
           className={cn(
             "absolute top-1/2 left-full -translate-y-1/2 pl-1 text-xs font-bold whitespace-nowrap tabular-nums",
-            isUrgent ? "text-red-600" : "text-slate-600",
+            isUrgent ? "text-destructive" : "text-muted-foreground",
           )}
         />
       </div>

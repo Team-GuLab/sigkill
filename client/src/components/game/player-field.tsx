@@ -17,7 +17,7 @@ export default function PlayerField() {
   if (players.length === 0) {
     return (
       <div className="flex items-center justify-center">
-        <p className="text-gray-500">플레이어 입장을 기다리는 중...</p>
+        <p className="text-muted-foreground">플레이어 입장을 기다리는 중...</p>
       </div>
     );
   }

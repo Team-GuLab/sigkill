@@ -14,6 +14,12 @@ export const CAP = "#fbf8f1";
 export const CAP_TEXT = "#2e364d";
 export const CORRECT = { skirt: "#5ac17f", mark: "#3f9d63", cap: "#e7f7eb" };
 export const WRONG = { skirt: "#d69293", mark: "#b9666a", cap: "#f4eae9" };
+/** 시상대 1~3등의 단과 숫자 */
+export const PODIUM_COLORS = [
+  { skirt: ZONES[2].skirt, number: "#74531a" },
+  { skirt: ZONES[0].skirt, number: "#34507f" },
+  { skirt: ZONES[3].skirt, number: "#84395a" },
+];
 /** 내가 고른 키캡과 내 캐릭터의 표시 */
 export const MINE = "#558eec";
 

@@ -1,12 +1,10 @@
 import type { RoomItem } from "@/api/room/types";
-import { Item, ItemContent, ItemTitle, ItemActions } from "@/ui/item";
-import { Badge } from "@/ui/badge";
-import { Users } from "lucide-react";
 import { AppError } from "@/api/axios";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
 import { ROUTE_GENERATORS } from "@/routes/paths";
 import { joinRoom } from "@/api/room";
+import RoomTray from "./room-tray";
 
 // 방 목록 내 단건 방
 type RoomItemProps = RoomItem;
@@ -18,7 +16,7 @@ export default function RoomItem({
   capacity,
   status,
 }: RoomItemProps) {
-  const disabled = status === "INGAME";
+  const isInGame = status === "INGAME";
 
   const navigate = useNavigate();
 
@@ -37,42 +35,22 @@ export default function RoomItem({
   };
 
   return (
-    <Item
-      asChild
-      variant="outline"
-      className="bg-card cursor-pointer rounded-lg text-left disabled:cursor-not-allowed disabled:opacity-50"
+    <button
+      type="button"
+      disabled={isInGame}
+      onClick={handleRoomItemClick}
+      className="group focus-visible:ring-ring/50 flex w-full cursor-pointer flex-col items-center rounded-3xl pb-2 outline-none focus-visible:ring-4 disabled:cursor-not-allowed"
     >
-      <button type="button" disabled={disabled} onClick={handleRoomItemClick}>
-        <ItemContent className="min-w-0">
-          <ItemTitle className="flex min-w-0 items-center gap-2">
-            <span className="text-muted-foreground w-16 shrink-0">
-              #{roomId}
-            </span>
-
-            <span className="text-foreground min-w-0 overflow-hidden font-semibold text-ellipsis">
-              {roomTitle}
-            </span>
-          </ItemTitle>
-        </ItemContent>
-        <ItemActions>
-          <div className="text-muted-foreground flex items-center gap-1 text-sm">
-            <Users className="size-4" />
-            <span>
-              {playerCount}/{capacity}
-            </span>
-          </div>
-          <Badge
-            variant="secondary"
-            className={
-              status === "WAITING"
-                ? "bg-secondary text-secondary-foreground"
-                : "bg-accent text-accent-foreground"
-            }
-          >
-            {status === "WAITING" ? "대기중" : "게임 중"}
-          </Badge>
-        </ItemActions>
-      </button>
-    </Item>
+      <RoomTray
+        playerCount={playerCount}
+        className="transition-transform group-enabled:group-hover:-translate-y-1 group-enabled:group-active:scale-97 group-disabled:opacity-60 group-disabled:grayscale-85"
+      />
+      <span className="font-display max-w-full truncate px-2 text-lg leading-snug">
+        {roomTitle}
+      </span>
+      <span className="text-muted-foreground text-[0.8125rem]">
+        #{roomId} · {isInGame ? "게임 중" : `${playerCount}/${capacity}`}
+      </span>
+    </button>
   );
 }

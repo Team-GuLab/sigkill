@@ -7,5 +7,5 @@ export default function Ping() {
   const ping = usePing();
   if (ping === undefined || (ping !== null && ping < SLOW_PING)) return null;
 
-  return <span className="text-xs text-red-600">연결 불안정</span>;
+  return <span className="text-destructive text-sm">연결 불안정</span>;
 }

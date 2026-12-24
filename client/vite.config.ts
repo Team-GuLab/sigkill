@@ -24,6 +24,10 @@ export default defineConfig(({ mode }) => {
       // *.spec.ts는 Playwright가 실행한다
       include: ["src/**/*.test.{ts,tsx}"],
     },
+    build: {
+      // 작은 캐릭터 그림들이 JS에 섞여 첫 화면이 무거워지지 않게 파일로 둔다
+      assetsInlineLimit: 0,
+    },
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),

@@ -1,7 +1,8 @@
 import type { Player } from "@/api/room/types";
 import { MAX_CAPACITY } from "@/constants/room";
 import { useUser } from "@/store/user-store";
-import { Avatar, AvatarBadge, AvatarFallback } from "@/ui/avatar";
+import SlimeFace from "@/components/common/slime-face";
+import { Avatar, AvatarBadge } from "@/ui/avatar";
 import { Badge } from "@/ui/badge";
 import { Bot, Crown } from "lucide-react";
 import { useState } from "react";
@@ -16,7 +17,7 @@ interface PlayerSlotProps {
 function PlayerSlot({ player, isMe }: PlayerSlotProps) {
   if (!player) {
     return (
-      <div className="h-12.5 rounded-lg border border-dashed border-gray-300">
+      <div className="h-12.5 rounded-full border-2 border-dashed">
         <span className="sr-only">빈 자리</span>
       </div>
     );
@@ -26,15 +27,11 @@ function PlayerSlot({ player, isMe }: PlayerSlotProps) {
 
   return (
     <div
-      className={`flex items-center justify-between rounded-lg border px-3 py-2 ${isMe ? "bg-primary/10" : "bg-white"}`}
+      className={`flex items-center justify-between rounded-full bg-white px-3 py-2 ${isMe ? "ring-primary ring-2" : ""}`}
     >
       <div className="flex items-center gap-3">
         <Avatar className="overflow-visible">
-          <AvatarFallback
-            className={`bg-accent text-primary border ${isMe ? "font-bold" : "font-semibold"}`}
-          >
-            {bot ? "봇" : player.nickname.charAt(0).toUpperCase()}
-          </AvatarFallback>
+          <SlimeFace look={player.userId} className="size-full" />
           {player.role === "HOST" && (
             <AvatarBadge className="flex items-center justify-center border-0">
               <Crown className="fill-yellow-500 text-yellow-500" />

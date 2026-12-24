@@ -1,6 +1,7 @@
 import { publishMessage } from "@/app/config/web-socket-client";
 import { ROUTE_PATHS } from "@/routes/paths";
 import { Button } from "@/ui/button";
+import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router";
 
 /**
@@ -21,11 +22,12 @@ export default function LeaveButton({ roomId }: LeaveButtonProps) {
 
   return (
     <Button
-      variant="gray"
-      className="text-md h-full w-28"
+      variant="secondary"
+      size="icon"
+      aria-label="나가기"
       onClick={handleLeaveButtonClick}
     >
-      나가기
+      <LogOut />
     </Button>
   );
 }

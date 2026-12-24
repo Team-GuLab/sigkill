@@ -1,17 +1,26 @@
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Clock, Minus, X } from "lucide-react";
 import type { QuizResult } from "@/api/game/types";
 import { cn } from "@/lib/utils";
 import { type QuizRecord, useGameQuizRecords } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 
-const SPECTATED = { label: "관전", className: "bg-white/15 text-white/70" };
+const SPECTATED = {
+  label: "관전",
+  Icon: Minus,
+  className: "bg-muted text-muted-foreground",
+};
 
-const RESULT_BADGES: Record<QuizResult, typeof SPECTATED> = {
-  CORRECT: { label: "정답", className: "bg-green-500/30 text-green-400" },
-  WRONG: { label: "오답", className: "bg-red-500/30 text-red-400" },
+const RESULT_MARKS: Record<QuizResult, typeof SPECTATED> = {
+  CORRECT: {
+    label: "정답",
+    Icon: Check,
+    className: "bg-[#d9f1e1] text-[#23633d]",
+  },
+  WRONG: { label: "오답", Icon: X, className: "bg-[#f8dcdd] text-[#9a2f37]" },
   NO_SUBMISSION: {
     label: "미제출",
-    className: "bg-amber-500/30 text-amber-300",
+    Icon: Clock,
+    className: "bg-[#f8e8c8] text-[#74531a]",
   },
   SKIPPED_DEAD: SPECTATED,
   NONE: SPECTATED,
@@ -26,35 +35,36 @@ function QuizReviewItem({ record, myUserId }: QuizReviewItemProps) {
   const { quiz, answer, choiceSubmits, playerResults } = record;
   const result =
     playerResults.find(p => p.userId === myUserId)?.quizResult ?? "NONE";
-  const badge = RESULT_BADGES[result];
+  const { label, Icon, className } = RESULT_MARKS[result];
   const getChoiceText = (choiceNumber: number) =>
     quiz.choices.find(({ number }) => number === choiceNumber)?.text;
 
   return (
-    <details className="group rounded-md bg-white/5 px-3 py-2.5 text-sm text-white/80">
-      <summary className="flex cursor-pointer list-none items-start gap-2 text-white [&::-webkit-details-marker]:hidden">
+    <details className="group text-sm">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden">
         <span
           className={cn(
-            "shrink-0 rounded px-1 py-0.5 text-xs font-bold",
-            badge.className,
+            "flex size-6 shrink-0 items-center justify-center rounded-full",
+            className,
           )}
         >
-          {badge.label}
+          <Icon className="size-3.5" strokeWidth={3.4} aria-hidden="true" />
+          <span className="sr-only">{label}</span>
         </span>
         <span className="flex-1 break-keep">{quiz.question}</span>
-        <ChevronDown className="size-4 shrink-0 text-white/50 transition-transform group-open:rotate-180" />
+        <ChevronDown className="text-muted-foreground size-4.5 shrink-0 transition-transform group-open:rotate-180" />
       </summary>
 
-      <div className="mt-2 flex flex-col gap-1 break-keep">
+      <div className="flex flex-col gap-1 pr-7 pb-3 pl-8.5 break-keep">
         {result === "WRONG" && myUserId !== undefined && (
-          <p className="text-red-300">
+          <p className="text-destructive font-medium">
             내 답: {getChoiceText(choiceSubmits[myUserId] ?? 0)}
           </p>
         )}
-        <p className="text-green-300">
+        <p className="text-success font-medium">
           정답: {getChoiceText(answer.correctChoiceNumber)}
         </p>
-        <p>{answer.explanation}</p>
+        <p className="text-muted-foreground">{answer.explanation}</p>
       </div>
     </details>
   );
@@ -68,17 +78,15 @@ export default function QuizReview() {
   if (records.length === 0) return null;
 
   return (
-    <div className="mt-8">
-      <h2 className="mb-3 text-xl font-bold text-white">문제 다시보기</h2>
-      <div className="flex flex-col gap-1">
-        {records.map(record => (
-          <QuizReviewItem
-            key={record.quiz.quizId}
-            record={record}
-            myUserId={myUserId}
-          />
-        ))}
-      </div>
-    </div>
+    <section className="border-t-2 pt-3.5 pb-1 not-first:mt-3">
+      <h2 className="font-display text-[1.1875rem]">문제 다시보기</h2>
+      {records.map(record => (
+        <QuizReviewItem
+          key={record.quiz.quizId}
+          record={record}
+          myUserId={myUserId}
+        />
+      ))}
+    </section>
   );
 }

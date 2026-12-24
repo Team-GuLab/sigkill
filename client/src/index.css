@@ -2,99 +2,45 @@
 @import "tw-animate-css";
 @import "tailwind-scrollbar-hide/v4";
 
+/* 어두운 테마는 없다. 정의를 지우면 dark:가 기기의 다크 모드를 따라간다 */
 @custom-variant dark (&:is(.dark *));
 /* 3D 경기장 양옆이 비는 가로로 넓은 화면 */
 @custom-variant wide (@media (min-aspect-ratio: 8/5));
 
 :root {
-  --black: #111111;
-  --background: oklch(0.967 0.001 286.375);
-  --foreground: oklch(0.4712 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.4712 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.4712 0 0);
-  --primary: oklch(0.623 0.214 259.815);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.685 0.169 237.323);
-  --secondary-foreground: oklch(0.3211 0 0);
-  --muted: oklch(0.88 0.0504 230);
-  --muted-foreground: oklch(0.5795 0 0);
-  --accent: oklch(0.9195 0.05 215);
-  --accent-foreground: oklch(0.3211 0 0);
-  --destructive: oklch(0.7091 0.1697 21.9551);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.58 0.2 255);
-  --input: oklch(0.9189 0 0);
-  --ring: oklch(0.65 0.1597 255);
-  --chart-1: oklch(0.65 0.1597 255);
-  --chart-2: oklch(0.8189 0.0799 220);
-  --chart-3: oklch(0.9195 0.0801 215);
-  --chart-4: oklch(0.7998 0.111 255);
-  --chart-5: oklch(0.55 0.1899 260);
-  --radius: 0.4rem;
-  --sidebar: oklch(0.914 0.0424 240);
-  --sidebar-foreground: oklch(0.3211 0 0);
-  --sidebar-primary: oklch(0.6 0.2118 255);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.8228 0.1095 250);
-  --sidebar-accent-foreground: oklch(0.3211 0 0);
-  --sidebar-border: oklch(0.9464 0.0327 240);
-  --sidebar-ring: oklch(0.6 0.2118 255);
-  --shadow-x: 3px;
-  --shadow-y: 3px;
-  --shadow-blur: 0px;
-  --shadow-spread: 0px;
-  --shadow-opacity: 1;
-  --shadow-color: oklch(0.5 0.2 255);
-}
-
-.dark {
-  --background: oklch(0.2497 0.0305 255);
-  --foreground: oklch(0.9306 0.0197 240);
-  --card: oklch(0.2902 0.0299 255);
-  --card-foreground: oklch(0.9306 0.0197 240);
-  --popover: oklch(0.2902 0.0299 255);
-  --popover-foreground: oklch(0.9306 0.0197 240);
-  --primary: oklch(0.85 0.0801 215);
-  --primary-foreground: oklch(0.2497 0.0305 255);
-  --secondary: oklch(0.7 0.09 255);
-  --secondary-foreground: oklch(0.2497 0.0305 255);
-  --muted: oklch(0.2713 0.0086 255);
-  --muted-foreground: oklch(0.7 0.09 255);
-  --accent: oklch(0.55 0.1 255);
-  --accent-foreground: oklch(0.9306 0.0197 240);
-  --destructive: oklch(0.65 0.1806 25);
-  --destructive-foreground: oklch(0.2497 0.0305 255);
-  --border: oklch(0.3907 0.0399 255);
-  --input: oklch(0.3093 0.0305 255);
-  --ring: oklch(0.65 0.0896 230);
-  --chart-1: oklch(0.65 0.0896 230);
-  --chart-2: oklch(0.7 0.09 255);
-  --chart-3: oklch(0.55 0.1 255);
-  --chart-4: oklch(0.4408 0.0702 240);
-  --chart-5: oklch(0.2713 0.0086 255);
-  --sidebar: oklch(0.2303 0.027 255);
-  --sidebar-foreground: oklch(0.967 0.0029 240);
-  --sidebar-primary: oklch(0.6 0.2118 255);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.8228 0.1095 250);
-  --sidebar-accent-foreground: oklch(0.2781 0.0296 255);
-  --sidebar-border: oklch(0.3729 0.0306 255);
-  --sidebar-ring: oklch(0.6 0.2118 255);
-  --shadow-x: 3px;
-  --shadow-y: 3px;
-  --shadow-blur: 0px;
-  --shadow-spread: 0px;
-  --shadow-opacity: 1;
-  --shadow-color: #1a2a4a;
+  --background: #f4f8fa;
+  --sky: #cfe8f8;
+  --foreground: #2e364d;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #3f6fc4;
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: var(--foreground);
+  --muted: #e4edf4;
+  --muted-foreground: #566079;
+  --accent: #e8f0fb;
+  --accent-foreground: var(--foreground);
+  --success: #2f7d50;
+  --warning: #96651a;
+  --destructive: #b8434b;
+  --destructive-foreground: #ffffff;
+  --border: #dbe5ee;
+  --input: #eef4f9;
+  --ring: var(--primary);
+  --radius: 1rem;
 }
 
 @theme inline {
-  --font-sans: "Geist", "Geist Fallback";
-  --font-mono: "Geist Mono", "Geist Mono Fallback";
-  --color-black: var(--black);
+  /* 본문은 기기에 있는 글꼴을 쓰고, 제목과 버튼만 웹 글꼴(Jua)을 받는다 */
+  --font-sans:
+    "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
+    system-ui, sans-serif;
+  --font-display: "Jua", var(--font-sans);
   --color-background: var(--background);
+  --color-sky: var(--sky);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -108,114 +54,24 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --font-serif: "Source Serif 4", "Source Serif 4 Fallback";
-  /* computed shadow variables below - do not modify */
-  --shadow-2xs: var(--shadow-x) var(--shadow-y)
-    color-mix(
-      in srgb,
-      var(--shadow-color) calc(var(--shadow-opacity) * 100%),
-      transparent
-    );
-  --shadow-xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur)
-    var(--shadow-spread)
-    color-mix(
-      in srgb,
-      var(--shadow-color) calc(var(--shadow-opacity) * 100%),
-      transparent
-    );
-  --shadow-sm: var(--shadow-x) var(--shadow-y) calc(var(--shadow-blur) * 1.5)
-    var(--shadow-spread)
-    color-mix(
-      in srgb,
-      var(--shadow-color) calc(var(--shadow-opacity) * 100%),
-      transparent
-    );
-  --shadow-md: calc(var(--shadow-x) * 2) calc(var(--shadow-y) * 2)
-    calc(var(--shadow-blur) * 3) calc(var(--shadow-spread) - 1px)
-    color-mix(
-      in srgb,
-      var(--shadow-color) calc(var(--shadow-opacity) * 100%),
-      transparent
-    );
-  --shadow-lg: calc(var(--shadow-x) * 4) calc(var(--shadow-y) * 4)
-    calc(var(--shadow-blur) * 5) calc(var(--shadow-spread) - 3px)
-    color-mix(
-      in srgb,
-      var(--shadow-color) calc(var(--shadow-opacity) * 100%),
-      transparent
-    );
-  --shadow-xl: calc(var(--shadow-x) * 6) calc(var(--shadow-y) * 6)
-    calc(var(--shadow-blur) * 7) calc(var(--shadow-spread) - 5px)
-    color-mix(
-      in srgb,
-      var(--shadow-color) calc(var(--shadow-opacity) * 100%),
-      transparent
-    );
-  --shadow-2xl: calc(var(--shadow-x) * 8) calc(var(--shadow-y) * 8)
-    calc(max(0px, var(--shadow-blur) * 9 - 8px))
-    calc(var(--shadow-spread) - 12px)
-    color-mix(
-      in srgb,
-      var(--shadow-color) calc(var(--shadow-opacity) * 250%),
-      transparent
-    );
-  --shadow: var(--shadow-md);
-  --color-shadow-color: var(--shadow-color);
-  --shadow-opacity: var(--shadow-opacity);
-  --shadow-spread: var(--shadow-spread);
-  --shadow-blur: var(--shadow-blur);
-  --shadow-y: var(--shadow-y);
-  --shadow-x: var(--shadow-x);
+  /* 선 대신 그림자로 띄운다 */
+  --shadow-label: 0 2px 6px rgb(60 74 108 / 0.2);
+  --shadow-soft: 0 6px 16px rgb(60 74 108 / 0.18);
+  --shadow-pill: 0 8px 18px rgb(63 111 196 / 0.32);
   --animate-blink: blink 0.6s step-start 4;
   --animate-quiz-gauge: quizGauge linear forwards;
   --animate-sign-pop: signPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@keyframes titleTyping {
-  from {
-    max-width: 0;
-  }
-  to {
-    max-width: 20rem;
-  }
-}
-
-@keyframes titleCursor {
-  50% {
-    border-color: transparent;
-  }
-}
-
-.title-typing {
-  display: inline-block;
-  overflow: hidden;
-  white-space: nowrap;
-  border-right: 3px solid currentColor;
-  animation:
-    titleTyping 0.84s steps(7) forwards,
-    titleCursor 0.5s step-end infinite alternate;
 }
 
 @keyframes signPop {
@@ -259,8 +115,11 @@
   body {
     overscroll-behavior: none;
   }
+  html {
+    @apply bg-background;
+  }
   body {
-    @apply bg-background text-black select-none;
+    @apply from-sky to-background text-foreground min-h-dvh bg-linear-to-b select-none;
     -webkit-tap-highlight-color: transparent;
   }
   * {

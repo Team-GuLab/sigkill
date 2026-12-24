@@ -46,6 +46,8 @@ const createCaseGeometry = () =>
 /** 캐릭터가 서 있는 키보드 본체와 조명 */
 export class Board {
   readonly group = new Group();
+  /** 조명과 바닥 그림자를 뺀 키보드 본체. 시상대를 보여줄 때 숨긴다 */
+  readonly keyboard = new Group();
   private readonly sun = new DirectionalLight("#fff3dc", 2.6);
   private readonly sky = new HemisphereLight("#dcecff", "#8fa3d8", 0.55);
   private readonly glowMaterial: MeshBasicMaterial;
@@ -70,7 +72,7 @@ export class Board {
       color: CASE,
       roughness: 0.8,
     });
-    const body = addMesh(this.group, createCaseGeometry(), caseMaterial);
+    const body = addMesh(this.keyboard, createCaseGeometry(), caseMaterial);
     body.castShadow = true;
     body.receiveShadow = true;
 
@@ -86,7 +88,7 @@ export class Board {
       toneMapped: false,
     });
     addMesh(
-      this.group,
+      this.keyboard,
       new PlaneGeometry(ARENA_WIDTH + 0.44, ARENA_DEPTH + 0.44).rotateX(
         -Math.PI / 2,
       ),
@@ -106,7 +108,7 @@ export class Board {
     );
     desk.receiveShadow = true;
 
-    this.group.add(sun, this.sky);
+    this.group.add(this.keyboard, sun, this.sky);
   }
 
   /** @param tension - 함정이 떨어지기 직전의 긴장감(0~1). 주변이 어두워지고 불빛이 강해진다 */

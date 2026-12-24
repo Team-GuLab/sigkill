@@ -1,4 +1,5 @@
 import {
+  Group,
   MathUtils,
   Mesh,
   NeutralToneMapping,
@@ -32,6 +33,7 @@ import {
   isCrowded,
 } from "./layout";
 import { SLIMES } from "./palette";
+import { Podium, PODIUM_FIT_POINTS } from "./podium";
 import { TRAP_FACTORIES } from "./traps";
 import {
   STRIKE_DELAY,
@@ -43,6 +45,7 @@ import {
 import {
   type ArenaActor,
   type ArenaState,
+  type ArenaWinner,
   type SceneSound,
   TRAP_TYPES,
 } from "./types";
@@ -79,23 +82,46 @@ const SLOW_FPS = 40;
 const FPS_WINDOW = 2000;
 
 const LABEL_GAP = 2;
+/** 이름표가 화면 옆으로 잘리지 않게 두는 여백(px) */
+const LABEL_MARGIN = 4;
+// 가로로 눕힌 휴대폰은 경기장이 작아 글자를 키우지 않는다
 const LABEL_CLASS =
-  "absolute top-0 left-0 max-w-32 truncate rounded-full border-2 px-2 text-[10px] leading-4 font-semibold data-ready:bg-[#2f7d50] data-ready:text-white sm:text-xs sm:leading-5";
+  "font-display shadow-label absolute top-0 left-0 flex max-w-34 items-center gap-1 rounded-full px-2 py-0.5 text-xs [@media(min-width:40rem)_and_(min-height:37rem)]:text-sm";
+/** 내 이름표는 파란 바탕이라 아이콘도 글자처럼 희게 둔다 */
+const createLabelIcon = (path: string, color: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 ${color} in-data-mine:text-white"><path d="${path}"/></svg>`;
+const HOST_ICON = createLabelIcon(
+  "M3 7l4.5 5L12 5l4.5 7L21 7l-2 11H5z",
+  "text-[#b98420]",
+);
+const READY_ICON = createLabelIcon("M20 6L9 17l-5-5", "text-success");
+const THINKING_ICON = createLabelIcon(
+  "M5 12h.01M12 12h.01M19 12h.01",
+  "text-muted-foreground",
+);
+/** 시상대 아래에 이름과 점수를 적을 높이(px) */
+const PODIUM_LABEL_HEIGHT = 68;
 
 interface Player {
   character: Character;
   look: number;
   isReady: boolean;
   label: HTMLSpanElement;
+  /** 바뀌었을 때만 다시 그리도록 기억해 둔 이름표 내용 */
+  labelHtml: string;
   /** 매 프레임 레이아웃을 다시 계산하지 않도록 기억해 둔 크기 */
   labelSize: { width: number; height: number };
 }
 
-/** 카메라 거리와, 경기장을 자리에 맞추려고 화면을 위아래로 미는 거리(px) */
+/** 카메라 거리와, 경기장을 자리에 맞추려고 화면을 미는 거리(px) */
 interface View {
   distance: number;
+  offsetX: number;
   offsetY: number;
 }
+
+/** 화면에서 경기장이 들어갈 자리(px) */
+type Frame = Pick<DOMRect, "top" | "left" | "width" | "height">;
 
 interface GameSceneOptions {
   /** @param volume - 0~1. 기본값 1 */
@@ -120,11 +146,11 @@ export class GameScene {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(30, 1, 1, 100);
   private readonly cameraDirection = new Vector3();
-  /** 화면에서 경기장이 들어갈 자리(px). 없으면 전체 */
-  private frame: { top: number; height: number } | null = null;
+  /** 없으면 화면 전체 */
+  private frame: Frame | null = null;
   /** 자리에 딱 맞는 시점. view가 이 값으로 부드럽게 따라간다 */
-  private fit: View = { distance: 20, offsetY: 0 };
-  private view: View = { distance: 20, offsetY: 0 };
+  private fit: View = { distance: 20, offsetX: 0, offsetY: 0 };
+  private view: View = { distance: 20, offsetX: 0, offsetY: 0 };
   private onZoneClick: ((zone: number) => void) | null = null;
   private readonly resizeObserver: ResizeObserver;
   private readonly shouldReduceMotion = matchMedia(
@@ -137,6 +163,9 @@ export class GameScene {
   private readonly looks = new Map<number, number>();
   private readonly effects = new Effects();
   private readonly board = new Board();
+  /** 시상대를 보여주는 동안 숨기는 키캡과 캐릭터 */
+  private readonly arena = new Group();
+  private podium: { model: Podium; labels: HTMLElement[] } | null = null;
   private readonly environment: ReturnType<typeof createEnvironment>;
   private traps: ActiveTrap[] = [];
   private schedule: { at: number; run: () => void }[] = [];
@@ -188,11 +217,11 @@ export class GameScene {
     });
     container.append(canvas);
 
-    this.scene.add(this.board.group, this.effects.group);
+    this.scene.add(this.board.group, this.arena, this.effects.group);
     for (const zone of [1, 2, 3, 4]) {
       const keycap = new Keycap(zone, getZoneCenter(zone));
       this.keycaps.set(zone, keycap);
-      this.scene.add(keycap.group);
+      this.arena.add(keycap.group);
     }
 
     this.resizeObserver = new ResizeObserver(() => {
@@ -210,8 +239,8 @@ export class GameScene {
   }
 
   /** 경기장이 들어갈 자리를 정한다. 화면 구성이 바뀌면 카메라가 부드럽게 따라간다 */
-  setFrame(top: number, height: number) {
-    this.frame = { top, height };
+  setFrame(frame: Frame) {
+    this.frame = frame;
     this.fitCamera();
     if (!this.state || this.shouldReduceMotion) this.applyView(this.fit);
   }
@@ -232,20 +261,29 @@ export class GameScene {
         character.isScared = false;
       });
       if (state.stage === "LOBBY") this.returnToLobby();
+      if (this.podium) this.hidePodium();
+    }
+    if (!previous) this.renderer.domElement.style.opacity = "1";
+
+    if (state.stage === "PODIUM") {
+      if (!this.podium) this.showPodium(state.winners ?? []);
+      return;
     }
 
     this.syncKeycaps(state);
     this.syncPlayers(state, !previous);
-    if (!previous) {
-      this.warmUp();
-      this.renderer.domElement.style.opacity = "1";
-    }
+    if (!previous) this.warmUp();
 
     if (state.stage === previous?.stage) return;
     if (previous?.stage === "LOBBY") this.cheerSurvivors(1.2);
     if (state.stage === "ANSWERING") this.popKeycaps();
     if (state.stage === "RESULT") this.playResult(state);
     if (state.stage === "FINISHED") this.playFinish();
+  }
+
+  /** 이 사람의 색과 장신구 번호. 3D 밖에서 같은 캐릭터 그림을 보여줄 때 쓴다 */
+  getLook(userId: number) {
+    return this.looks.get(userId) ?? userId % SLIMES.length;
   }
 
   dispose() {
@@ -330,10 +368,62 @@ export class GameScene {
     }
   }
 
+  private showPodium(winners: ArenaWinner[]) {
+    const model = new Podium(
+      winners.map(({ userId, rank, score }) => ({
+        look: this.getLook(userId),
+        rank,
+        score,
+      })),
+      this.effects,
+      this.shouldReduceMotion,
+    );
+    const labels = winners.map(({ nickname, isMe, score }) => {
+      const label = document.createElement("div");
+      label.className = `font-display absolute top-0 left-0 text-center leading-tight ${isMe ? "text-primary" : "text-foreground"}`;
+      const name = document.createElement("p");
+      name.className =
+        "line-clamp-2 text-sm leading-tight break-keep wrap-anywhere sm:text-base";
+      name.textContent = nickname;
+      const point = document.createElement("p");
+      point.className = "text-muted-foreground text-sm";
+      point.textContent = `${score}점`;
+      label.append(name, point);
+      this.container.append(label);
+      return label;
+    });
+    this.podium = { model, labels };
+    this.scene.add(model.group);
+    this.setArenaVisible(false);
+    if (winners.length > 0) {
+      this.after(1.3, () => this.effects.confetti({ x: 0, z: 0 }, 60));
+    }
+  }
+
+  private hidePodium() {
+    if (!this.podium) return;
+    const { model, labels } = this.podium;
+    this.scene.remove(model.group);
+    model.dispose();
+    labels.forEach(label => label.remove());
+    this.podium = null;
+    this.setArenaVisible(true);
+  }
+
+  /** 경기장과 시상대는 보는 각도가 달라 화면을 새로 띄우듯 바꾼다 */
+  private setArenaVisible(isVisible: boolean) {
+    this.arena.visible = isVisible;
+    this.board.keyboard.visible = isVisible;
+    this.fitCamera();
+    this.applyView(this.fit);
+    if (this.shouldReduceMotion) return;
+    this.container.animate([{ opacity: 0 }, { opacity: 1 }], 350);
+  }
+
   private removePlayer(userId: number) {
     const player = this.players.get(userId);
     if (!player) return;
-    this.scene.remove(player.character.group);
+    this.arena.remove(player.character.group);
     player.character.dispose();
     player.label.remove();
     this.players.delete(userId);
@@ -360,21 +450,24 @@ export class GameScene {
       const isReady = Boolean(actor.isReady);
       if (isReady && !player.isReady) character.cheerUntil = this.time + 0.6;
       player.isReady = isReady;
-      label.toggleAttribute("data-ready", isReady);
 
       // 구역 위에 서 있어도 아직 고르지 않은 상태임을 알 수 있게 표시
       const isThinking =
         stage === "ANSWERING" && actor.isAlive && !actor.choiceNumber;
-      const text = [
-        actor.isHost && "👑",
-        actor.nickname,
-        isReady && "✓",
-        isThinking && "💭",
+      const name = document.createElement("span");
+      name.className = "truncate";
+      name.textContent = actor.nickname;
+      const html = [
+        actor.isHost && HOST_ICON,
+        name.outerHTML,
+        isReady && READY_ICON,
+        isThinking && THINKING_ICON,
       ]
         .filter(Boolean)
-        .join(" ");
-      if (label.textContent !== text) {
-        label.textContent = text;
+        .join("");
+      if (player.labelHtml !== html) {
+        player.labelHtml = html;
+        label.innerHTML = html;
         player.labelSize = {
           width: label.offsetWidth,
           height: label.offsetHeight,
@@ -419,8 +512,8 @@ export class GameScene {
 
     const label = document.createElement("span");
     // 이름표가 겹쳐도 내 이름은 가려지지 않게
-    label.className = `${LABEL_CLASS} ${actor.isMe ? "z-10 bg-[#3f6fc4] text-white" : "bg-white/90 text-slate-700"}`;
-    label.style.borderColor = character.color;
+    label.className = `${LABEL_CLASS} ${actor.isMe ? "bg-primary z-10 text-white" : "text-foreground bg-white"}`;
+    label.toggleAttribute("data-mine", actor.isMe);
     this.container.append(label);
 
     const player: Player = {
@@ -428,10 +521,11 @@ export class GameScene {
       look,
       isReady: false,
       label,
+      labelHtml: "",
       labelSize: { width: 0, height: 0 },
     };
     this.players.set(actor.userId, player);
-    this.scene.add(character.group);
+    this.arena.add(character.group);
     return player;
   }
 
@@ -613,13 +707,16 @@ export class GameScene {
   private fitCamera() {
     const { clientWidth: width, clientHeight: height } = this.container;
     if (!width || !height) return;
-    const { camera, cameraDirection } = this;
-    const frame = this.frame ?? { top: 0, height };
+    const { camera, cameraDirection, podium } = this;
+    const frame = this.frame ?? { top: 0, left: 0, width, height };
+    const frameHeight = frame.height - (podium ? PODIUM_LABEL_HEIGHT : 0);
+    const fitPoints = podium ? PODIUM_FIT_POINTS : FIT_POINTS;
     camera.clearViewOffset();
     camera.updateProjectionMatrix();
 
     // 세로로 긴 화면일수록 위에서 내려다봐 공간을 채운다
-    const pitch = MathUtils.degToRad(camera.aspect < 1.05 ? 66 : 46);
+    let pitch = MathUtils.degToRad(camera.aspect < 1.05 ? 66 : 46);
+    if (podium) pitch = MathUtils.degToRad(15);
     this.tilt = (pitch - 0.45) * 0.62;
     cameraDirection.set(0, Math.sin(pitch), Math.cos(pitch));
     for (let distance = 10; distance < 80; distance += 0.25) {
@@ -627,25 +724,29 @@ export class GameScene {
       camera.lookAt(0, 0, 0);
       camera.updateMatrixWorld();
 
-      const points = FIT_POINTS.map(point => point.clone().project(camera));
+      const points = fitPoints.map(point => point.clone().project(camera));
       const top = ((1 - Math.max(...points.map(({ y }) => y))) / 2) * height;
       const bottom = ((1 - Math.min(...points.map(({ y }) => y))) / 2) * height;
       const right = Math.max(...points.map(({ x }) => x));
-      const spare = frame.height * 0.97 - (bottom - top);
-      if (right > 0.97 || spare < 0) continue;
+      const spare = frameHeight * 0.97 - (bottom - top);
+      if (right > (0.97 * frame.width) / width || spare < 0) continue;
 
       // 남는 공간은 결과 알림이 뜨는 위쪽에 더 많이 둔다
-      const target = frame.top + frame.height * 0.985 - spare * 0.3;
-      this.fit = { distance, offsetY: bottom - target };
+      const target = frame.top + frameHeight * 0.985 - spare * 0.3;
+      this.fit = {
+        distance,
+        offsetX: width / 2 - (frame.left + frame.width / 2),
+        offsetY: bottom - target,
+      };
       break;
     }
     this.applyView(this.view);
   }
 
-  private applyView({ distance, offsetY }: View) {
+  private applyView({ distance, offsetX, offsetY }: View) {
     const { clientWidth: width, clientHeight: height } = this.container;
-    this.view = { distance, offsetY };
-    this.camera.setViewOffset(width, height, 0, offsetY, width, height);
+    this.view = { distance, offsetX, offsetY };
+    this.camera.setViewOffset(width, height, offsetX, offsetY, width, height);
   }
 
   private readonly render = (now: number) => {
@@ -664,6 +765,16 @@ export class GameScene {
     this.flushSchedule(this.time);
     this.updateTraps(delta);
     this.effects.update(delta);
+    if (this.podium) this.podium.model.update(delta, this.time);
+    else this.updateArena(delta);
+
+    this.updateMood(delta);
+    this.updateCamera(elapsed);
+    this.renderer.render(this.scene, this.camera);
+    this.placeLabels();
+  };
+
+  private updateArena(delta: number) {
     for (const [zone, keycap] of this.keycaps) {
       if (zone === this.pressedZone) keycap.press = PRESS_DEPTH;
       else keycap.press = zone === this.selectedZone ? SELECTED_DEPTH : 0;
@@ -677,12 +788,7 @@ export class GameScene {
       const keycap = zone && this.keycaps.get(zone);
       position.y = character.isOnKeycap && keycap ? keycap.group.position.y : 0;
     }
-
-    this.updateMood(delta);
-    this.updateCamera(elapsed);
-    this.renderer.render(this.scene, this.camera);
-    this.placeLabels();
-  };
+  }
 
   /** 함정이 떨어지기 직전 주변을 어둡게 해 시선을 모은다 */
   private updateMood(delta: number) {
@@ -710,10 +816,12 @@ export class GameScene {
     const { fit, view } = this;
     if (
       Math.abs(fit.distance - view.distance) > 0.01 ||
+      Math.abs(fit.offsetX - view.offsetX) > 0.1 ||
       Math.abs(fit.offsetY - view.offsetY) > 0.1
     ) {
       this.applyView({
         distance: MathUtils.damp(view.distance, fit.distance, 6, delta),
+        offsetX: MathUtils.damp(view.offsetX, fit.offsetX, 6, delta),
         offsetY: MathUtils.damp(view.offsetY, fit.offsetY, 6, delta),
       });
     }
@@ -755,16 +863,32 @@ export class GameScene {
     const point = new Vector3();
     const boxes: { x: number; y: number; width: number; height: number }[] = [];
 
+    if (this.podium) {
+      const feet = this.podium.model.feet.map(foot =>
+        foot.clone().project(this.camera),
+      );
+      // 옆 사람의 이름과 겹치지 않게 단 사이 간격보다 좁게 둔다
+      const maxWidth = (Math.abs(feet[1].x - feet[0].x) / 2) * width - 8;
+      this.podium.labels.forEach((label, index) => {
+        const x = ((feet[index].x + 1) / 2) * width;
+        const y = ((1 - feet[index].y) / 2) * height;
+        label.style.maxWidth = `${maxWidth}px`;
+        label.style.transform = `translate(${x}px, ${y + 8}px) translate(-50%)`;
+      });
+    }
+
     for (const { character, label, labelSize } of this.players.values()) {
       const { labelHeight } = character;
-      label.style.visibility = labelHeight === null ? "hidden" : "visible";
-      if (labelHeight === null) continue;
+      const isHidden = labelHeight === null || this.podium !== null;
+      label.style.visibility = isHidden ? "hidden" : "visible";
+      if (isHidden) continue;
 
       point.copy(character.group.position);
       point.y += labelHeight;
       point.project(this.camera);
+      const minX = labelSize.width / 2 + LABEL_MARGIN;
       const box = {
-        x: ((point.x + 1) / 2) * width,
+        x: MathUtils.clamp(((point.x + 1) / 2) * width, minX, width - minX),
         y: ((1 - point.y) / 2) * height,
         ...labelSize,
       };

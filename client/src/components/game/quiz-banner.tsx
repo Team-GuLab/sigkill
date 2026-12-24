@@ -1,7 +1,7 @@
 import { useGameEnd, useGameQuiz } from "@/store/game-store";
-import ArenaCard from "@/components/arena/arena-card";
 import MuteButton from "./mute-button";
 import Ping from "./ping";
+import QuizTimer from "./quiz-timer";
 
 export default function QuizBanner() {
   const quiz = useGameQuiz();
@@ -14,21 +14,24 @@ export default function QuizBanner() {
   };
 
   return (
-    <ArenaCard>
-      {/* 대기방 카드와 높이를 맞춰 넘어올 때 흔들리지 않게 한다 */}
-      <div className="flex h-6 items-center gap-3">
-        <span className="mr-auto">{getNotice()}</span>
+    // 첫 줄은 대기방 머리글과 높이가 같아 넘어올 때 흔들리지 않는다
+    <header className="wide:grid-cols-[1fr_minmax(0,36rem)_1fr] wide:items-start grid grid-cols-[1fr_auto] items-center gap-2">
+      <div className="flex h-12 items-center gap-3">
+        <span className="font-display text-2xl">{getNotice()}</span>
         <Ping />
-        <MuteButton />
       </div>
+      <MuteButton className="wide:col-start-3 wide:row-start-1 pointer-events-auto justify-self-end" />
       {quiz && (
-        <p
+        <section
           key={quiz.quizId}
-          className="animate-in fade-in slide-in-from-top-1 mt-2 max-h-20 overflow-auto text-center break-keep duration-300"
+          className="animate-in fade-in slide-in-from-top-1 shadow-soft wide:col-span-1 wide:col-start-2 wide:row-start-1 pointer-events-auto col-span-2 flex flex-col gap-2.5 rounded-3xl bg-white px-4 pt-3 pb-3.5 duration-300"
         >
-          {quiz.question}
-        </p>
+          <p className="font-display max-h-20 overflow-auto text-center text-[1.0625rem] leading-snug break-keep">
+            {quiz.question}
+          </p>
+          <QuizTimer />
+        </section>
       )}
-    </ArenaCard>
+    </header>
   );
 }
