@@ -96,7 +96,7 @@ Pages sit on top of the full-screen canvas inside `ArenaPage`, which lets clicks
 
 - `palette.ts` holds the scene colors; keep the board muted so that characters stand out, and change tones there only.
 - `board.ts` (case, lights), `keycap.ts`, `slime.ts` (body, faces, accessories), `effects.ts` (particles) are models only; `character.ts` owns movement and state; `game-scene.ts` owns the flow and camera.
-- **Traps:** one file per trap in `game3d/traps/`. A `TrapFactory` animates its prop and passes each victim a `Death` pose, so `character.ts` needs no per-trap branch. To add one: add the name to `TRAP_TYPES` (`types.ts`) and register the factory in `traps/index.ts`. Each game uses a single trap, chosen by `gameId`.
+- **Traps:** one file per trap in `game3d/traps/`. A `TrapFactory` animates its prop and passes each victim a `Death` pose, so `character.ts` needs no per-trap branch. To add one: add the name to `TRAP_TYPES` (`types.ts`) and register the factory in `traps/index.ts`. Each round uses a different trap: `pickTrap()` shuffles them by `gameId`, so everyone in the game sees the same one.
 - All models are code-built geometry (no model files). Merge same-material parts with `mergeParts()` (`shapes.ts`) to save draw calls.
 
 ### Sound
