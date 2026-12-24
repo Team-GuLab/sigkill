@@ -47,4 +47,10 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // ./gradlew test -DrunStressTests=true 로 동시성 부하 테스트까지 실행한다
+    systemProperty 'runStressTests', System.getProperty('runStressTests', 'false')
+    testLogging {
+        // 자동 검사 로그만 보고도 실패 원인을 알 수 있게 한다
+        exceptionFormat = 'full'
+    }
 }
