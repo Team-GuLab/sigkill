@@ -49,6 +49,7 @@ export default function Rooms() {
         <EmptyData
           image={<RoomTray playerCount={0} className="w-[min(18rem,55vh)]" />}
           title="방이 없습니다"
+          description="방을 만들면 봇과 게임할 수 있습니다"
           buttonText="새로고침"
           buttonIcon={
             <span
