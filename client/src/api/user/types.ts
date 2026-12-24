@@ -3,4 +3,4 @@ export interface User {
   nickname: string;
 }
 
-export interface GuestLoginResponse extends User {}
+export type GuestLoginResponse = User;

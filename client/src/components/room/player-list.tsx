@@ -1,40 +1,24 @@
 import type { Player } from "@/api/room/types";
 import { MAX_CAPACITY } from "@/constants/room";
 import { useUser } from "@/store/user-store";
-import { Avatar, AvatarBadge, AvatarFallback } from "@/ui/avatar";
+import SlimeFace from "@/components/common/slime-face";
+import { Avatar, AvatarBadge } from "@/ui/avatar";
 import { Badge } from "@/ui/badge";
-import { Bot, Crown, User } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-
-export type PlayerSlotData = {
-  slotIndex: number;
-  player: Player | null;
-};
+import { Bot, Crown } from "lucide-react";
+import { useState } from "react";
 
 const isBot = (player: Player) => player.nickname.startsWith("[봇]");
 
 interface PlayerSlotProps {
-  slot: PlayerSlotData;
+  player: Player | undefined;
   isMe: boolean;
 }
 
-function PlayerSlot({ slot, isMe }: PlayerSlotProps) {
-  const { player } = slot;
-
+function PlayerSlot({ player, isMe }: PlayerSlotProps) {
   if (!player) {
     return (
-      <div
-        key={`slot-${slot.slotIndex}`}
-        className="flex items-center justify-between rounded-lg border border-gray-300 bg-gray-50 px-3 py-2"
-      >
-        <div className="flex items-center gap-3">
-          <Avatar>
-            <AvatarFallback className="bg-gray-200 text-gray-400">
-              <User className="h-4 w-4" />
-            </AvatarFallback>
-          </Avatar>
-          <span className="text-sm text-gray-400">빈 자리</span>
-        </div>
+      <div className="h-12.5 rounded-full border-2 border-dashed">
+        <span className="sr-only">빈 자리</span>
       </div>
     );
   }
@@ -43,15 +27,11 @@ function PlayerSlot({ slot, isMe }: PlayerSlotProps) {
 
   return (
     <div
-      className={`flex items-center justify-between rounded-lg border px-3 py-2 ${isMe ? "bg-primary/10" : "bg-white"}`}
+      className={`flex items-center justify-between rounded-full bg-white px-3 py-2 ${isMe ? "ring-primary ring-2" : ""}`}
     >
       <div className="flex items-center gap-3">
         <Avatar className="overflow-visible">
-          <AvatarFallback
-            className={`bg-accent text-primary border ${isMe ? "font-bold" : "font-semibold"}`}
-          >
-            {bot ? "봇" : player.nickname.charAt(0).toUpperCase()}
-          </AvatarFallback>
+          <SlimeFace look={player.userId} className="size-full" />
           {player.role === "HOST" && (
             <AvatarBadge className="flex items-center justify-center border-0">
               <Crown className="fill-yellow-500 text-yellow-500" />
@@ -74,6 +54,28 @@ function PlayerSlot({ slot, isMe }: PlayerSlotProps) {
   );
 }
 
+type Seats = (number | null)[];
+
+/** 남아 있는 사람의 자리는 그대로 두고, 새로 온 사람은 앞쪽 빈자리에 앉힌다 */
+const assignSeats = (
+  seats: Seats,
+  players: Player[],
+  capacity: number,
+): Seats => {
+  const userIds = new Set(players.map(player => player.userId));
+  const next = Array.from({ length: capacity }, (_, i) => {
+    const userId = seats[i] ?? null;
+    return userId !== null && userIds.has(userId) ? userId : null;
+  });
+
+  for (const { userId } of players) {
+    const emptySeat = next.indexOf(null);
+    if (emptySeat === -1) break;
+    if (!next.includes(userId)) next[emptySeat] = userId;
+  }
+  return next;
+};
+
 /**
  * 대기방의 플레이어 목록
  * @param players 플레이어 목록
@@ -89,70 +91,19 @@ export default function PlayerList({
   capacity = MAX_CAPACITY,
 }: PlayerListProps) {
   const user = useUser();
-  // userId -> slotIndex 매핑 (플레이어를 특정 슬롯에 고정)
-  const [playerSlotMapping, setPlayerSlotMapping] = useState<
-    Map<number, number>
-  >(new Map());
+  const [seats, setSeats] = useState<Seats>([]);
 
-  // 슬롯 배열 생성 (capacity 크기, 각 슬롯에 플레이어 또는 null)
-  const playerSlots = useMemo<PlayerSlotData[]>(() => {
-    const slots: PlayerSlotData[] = Array.from(
-      { length: capacity },
-      (_, i) => ({
-        slotIndex: i,
-        player: null,
-      }),
-    );
-
-    players.forEach(player => {
-      const slotIndex = playerSlotMapping.get(player.userId);
-      if (slotIndex !== undefined && slotIndex < capacity) {
-        slots[slotIndex].player = player;
-      }
-    });
-
-    return slots;
-  }, [players, playerSlotMapping, capacity]);
-
-  // 플레이어 변경 시 슬롯 매핑 업데이트
-  useEffect(() => {
-    setPlayerSlotMapping(prevMapping => {
-      const newMapping = new Map(prevMapping);
-
-      players.forEach(player => {
-        if (!newMapping.has(player.userId)) {
-          const occupiedSlots = new Set(newMapping.values());
-          for (let i = 0; i < capacity; i++) {
-            if (!occupiedSlots.has(i)) {
-              newMapping.set(player.userId, i);
-              break;
-            }
-          }
-        }
-      });
-
-      const currentUserIds = new Set(players.map(p => p.userId));
-      Array.from(newMapping.keys()).forEach(userId => {
-        if (!currentUserIds.has(userId)) {
-          newMapping.delete(userId);
-        }
-      });
-
-      return newMapping;
-    });
-  }, [players, capacity]);
+  // effect로 미루면 새로 온 사람이 한 박자 늦게 보이므로 렌더링 중에 맞춘다
+  const nextSeats = assignSeats(seats, players, capacity);
+  if (nextSeats.some((userId, i) => userId !== seats[i])) setSeats(nextSeats);
 
   return (
     <div className="space-y-2" style={{ minHeight: `${capacity * 64}px` }}>
-      {playerSlots.map(slot => (
+      {nextSeats.map((userId, i) => (
         <PlayerSlot
-          key={
-            slot.player
-              ? `slot-${slot.slotIndex}-${slot.player.userId}`
-              : `slot-${slot.slotIndex}`
-          }
-          slot={slot}
-          isMe={user?.userId === slot.player?.userId}
+          key={`${i}-${userId}`}
+          player={players.find(player => player.userId === userId)}
+          isMe={userId !== null && userId === user?.userId}
         />
       ))}
     </div>

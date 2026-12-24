@@ -1,25 +1,18 @@
-import { Button } from "@/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/ui/empty";
 import type { ReactNode } from "react";
+import { Button } from "@/ui/button";
 
 // 빈 데이터 표시
 interface EmptyDataProps {
-  icon?: ReactNode;
+  image?: ReactNode;
   title: string;
-  description: string;
+  description?: string;
   buttonText?: string;
   buttonIcon?: ReactNode;
   onButtonClick?: () => void;
 }
+
 export function EmptyData({
-  icon,
+  image,
   title,
   description,
   buttonText,
@@ -27,22 +20,24 @@ export function EmptyData({
   onButtonClick,
 }: EmptyDataProps) {
   return (
-    <Empty className="h-full rounded-xl bg-transparent">
-      <EmptyHeader>
-        {icon && <EmptyMedia variant="icon">{icon}</EmptyMedia>}
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription className="max-w-xs text-pretty">
-          {description}
-        </EmptyDescription>
-      </EmptyHeader>
-      {buttonText && onButtonClick && (
-        <EmptyContent>
-          <Button variant="outline" onClick={onButtonClick}>
+    <div className="wide:flex-row wide:gap-8 my-auto flex flex-col items-center justify-center gap-5 p-4 text-center">
+      {image}
+      <div className="flex flex-col items-center gap-5">
+        <div>
+          <p className="font-display text-xl break-keep">{title}</p>
+          {description && (
+            <p className="text-muted-foreground mt-1.5 text-sm break-keep">
+              {description}
+            </p>
+          )}
+        </div>
+        {buttonText && onButtonClick && (
+          <Button variant="secondary" onClick={onButtonClick}>
             {buttonIcon}
             {buttonText}
           </Button>
-        </EmptyContent>
-      )}
-    </Empty>
+        )}
+      </div>
+    </div>
   );
 }

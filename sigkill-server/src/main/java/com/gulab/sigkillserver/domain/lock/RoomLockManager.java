@@ -2,7 +2,9 @@ package com.gulab.sigkillserver.domain.lock;
 
 import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MAX_ROOM_NUMBER;
 import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MIN_ROOM_NUMBER;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NUMBER_ERROR;
 
+import com.gulab.sigkillserver.common.exception.CustomException;
 import java.util.Objects;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
@@ -21,6 +23,16 @@ public class RoomLockManager {
         } finally {
             release(lock);
         }
+    }
+
+    /**
+     * 방 상태를 바꾸는 일과 그 알림을 보내는 일을 함께 넘긴다. 락 밖에서 보내면 먼저 만든 알림이 나중에 도착할 수 있다
+     */
+    public void runWithLock(String roomId, Runnable action) {
+        executeWithLock(roomId, () -> {
+            action.run();
+            return null;
+        });
     }
 
     int lockCount() {
@@ -51,10 +63,10 @@ public class RoomLockManager {
         try {
             roomNumber = Integer.parseInt(roomId);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("roomId must be a 4-digit integer", e);
+            throw new CustomException(ROOM_NUMBER_ERROR);
         }
         if (roomNumber < MIN_ROOM_NUMBER || roomNumber > MAX_ROOM_NUMBER) {
-            throw new IllegalArgumentException("roomId out of valid range: " + roomId);
+            throw new CustomException(ROOM_NUMBER_ERROR);
         }
         return roomNumber - MIN_ROOM_NUMBER;
     }

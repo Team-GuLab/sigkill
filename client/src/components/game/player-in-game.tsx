@@ -1,6 +1,5 @@
 import type { GamePlayer, QuizResult } from "@/api/game/types";
-import SlimeIcon from "./slime-icon";
-import GhostIcon from "./ghost-icon";
+import SlimeFace from "@/components/common/slime-face";
 import SpeechBubble from "./speech-bubble";
 
 interface PlayerInGameProps {
@@ -29,11 +28,7 @@ export default function PlayerInGame({
 
   return (
     <div className={`relative ${quizResultAnimation}`}>
-      {player.status === "DEAD" ? (
-        <GhostIcon className="h-14 w-14" />
-      ) : (
-        <SlimeIcon className="h-14 w-14" />
-      )}
+      <SlimeFace look={player.userId} isDead={player.status === "DEAD"} />
       {submittedChoice !== undefined && (
         <div className="absolute -right-3 bottom-0">
           <SpeechBubble choiceNumber={submittedChoice} />

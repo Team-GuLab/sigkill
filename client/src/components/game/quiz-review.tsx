@@ -1,0 +1,92 @@
+import { Check, ChevronDown, Clock, Minus, X } from "lucide-react";
+import type { QuizResult } from "@/api/game/types";
+import { cn } from "@/lib/utils";
+import { type QuizRecord, useGameQuizRecords } from "@/store/game-store";
+import { useUser } from "@/store/user-store";
+
+const SPECTATED = {
+  label: "관전",
+  Icon: Minus,
+  className: "bg-muted text-muted-foreground",
+};
+
+const RESULT_MARKS: Record<QuizResult, typeof SPECTATED> = {
+  CORRECT: {
+    label: "정답",
+    Icon: Check,
+    className: "bg-[#d9f1e1] text-[#23633d]",
+  },
+  WRONG: { label: "오답", Icon: X, className: "bg-[#f8dcdd] text-[#9a2f37]" },
+  NO_SUBMISSION: {
+    label: "미제출",
+    Icon: Clock,
+    className: "bg-[#f8e8c8] text-[#74531a]",
+  },
+  SKIPPED_DEAD: SPECTATED,
+  NONE: SPECTATED,
+};
+
+interface QuizReviewItemProps {
+  record: QuizRecord;
+  myUserId: number | undefined;
+}
+
+function QuizReviewItem({ record, myUserId }: QuizReviewItemProps) {
+  const { quiz, answer, choiceSubmits, playerResults } = record;
+  const result =
+    playerResults.find(p => p.userId === myUserId)?.quizResult ?? "NONE";
+  const { label, Icon, className } = RESULT_MARKS[result];
+  const getChoiceText = (choiceNumber: number) =>
+    quiz.choices.find(({ number }) => number === choiceNumber)?.text;
+
+  return (
+    <details className="group text-sm">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden">
+        <span
+          className={cn(
+            "flex size-6 shrink-0 items-center justify-center rounded-full",
+            className,
+          )}
+        >
+          <Icon className="size-3.5" strokeWidth={3.4} aria-hidden="true" />
+          <span className="sr-only">{label}</span>
+        </span>
+        <span className="flex-1 break-keep">{quiz.question}</span>
+        <ChevronDown className="text-muted-foreground size-4.5 shrink-0 transition-transform group-open:rotate-180" />
+      </summary>
+
+      <div className="flex flex-col gap-1 pr-7 pb-3 pl-8.5 break-keep">
+        {result === "WRONG" && myUserId !== undefined && (
+          <p className="text-destructive font-medium">
+            내 답: {getChoiceText(choiceSubmits[myUserId] ?? 0)}
+          </p>
+        )}
+        <p className="text-success font-medium">
+          정답: {getChoiceText(answer.correctChoiceNumber)}
+        </p>
+        <p className="text-muted-foreground">{answer.explanation}</p>
+      </div>
+    </details>
+  );
+}
+
+/** 이번 게임에 나온 문제를 내 답, 정답, 해설과 함께 다시 본다 */
+export default function QuizReview() {
+  const records = useGameQuizRecords();
+  const myUserId = useUser()?.userId;
+
+  if (records.length === 0) return null;
+
+  return (
+    <section className="border-t-2 pt-3.5 pb-1 not-first:mt-3">
+      <h2 className="font-display text-[1.1875rem]">문제 다시보기</h2>
+      {records.map(record => (
+        <QuizReviewItem
+          key={record.quiz.quizId}
+          record={record}
+          myUserId={myUserId}
+        />
+      ))}
+    </section>
+  );
+}

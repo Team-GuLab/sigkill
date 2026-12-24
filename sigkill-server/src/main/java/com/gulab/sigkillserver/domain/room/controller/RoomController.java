@@ -6,6 +6,7 @@ import com.gulab.sigkillserver.domain.room.dto.rest.response.RoomEnvelopeRespons
 import com.gulab.sigkillserver.domain.room.dto.rest.response.RoomListResponse;
 import com.gulab.sigkillserver.domain.room.dto.shared.RoomInfoResponse;
 import com.gulab.sigkillserver.domain.room.service.PendingRoomJoinOrchestrator;
+import com.gulab.sigkillserver.domain.room.service.RoomExitCoordinator;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -36,6 +37,7 @@ public class RoomController {
 
     private final RoomService roomService;
     private final PendingRoomJoinOrchestrator pendingRoomJoinOrchestrator;
+    private final RoomExitCoordinator roomExitCoordinator;
 
     /**
      * 방 목록 조회
@@ -67,6 +69,7 @@ public class RoomController {
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId,
             @Valid @RequestBody RoomCreateRequest request
     ) {
+        roomExitCoordinator.leaveAbandonedRoom(userId, null);
         RoomInfoResponse roomInfoResponse = roomService.createRoom(request.roomTitle(), request.capacity(), userId);
         pendingRoomJoinOrchestrator.schedulePendingJoinTimeout(roomInfoResponse.roomId(), userId);
         RoomEnvelopeResponse response = RoomEnvelopeResponse.of(roomInfoResponse);
@@ -86,6 +89,7 @@ public class RoomController {
             @Parameter(description = "4자리 방 번호", example = "1234")
             @PathVariable String roomId
     ) {
+        roomExitCoordinator.leaveAbandonedRoom(userId, roomId);
         RoomService.JoinRoomResult joinRoomResult = roomService.joinRoom(roomId, userId);
         RoomInfoResponse roomInfoResponse = joinRoomResult.roomInfoResponse();
         if (joinRoomResult.isCreatedPending()) {

@@ -182,6 +182,12 @@ class ConsistencyRulesIntegrationTest {
         }
     }
 
+    private static String errorCodeOf(Throwable error) {
+        return error instanceof CustomException customException
+                ? customException.getErrorCode().getCode()
+                : error.getClass().getSimpleName();
+    }
+
     @FunctionalInterface
     private interface ThrowingRunnable {
         void run() throws Exception;
@@ -408,19 +414,24 @@ class ConsistencyRulesIntegrationTest {
             // then
             GameStartEvent gameStartEvent = gameStartEventRef.get();
             if (gameStartEvent == null) {
-                assertThat(errors).hasSize(1);
+                assertThat(errors).extracting(ConsistencyRulesIntegrationTest::errorCodeOf)
+                        .containsExactly(RoomErrorCode.PLAYERS_NOT_READY.name());
                 assertThat(roomRepository.findById(roomId).orElseThrow().isInGame()).isFalse();
                 return;
             }
-            assertThat(errors.size()).isLessThanOrEqualTo(1);
+            assertThat(errors).extracting(ConsistencyRulesIntegrationTest::errorCodeOf)
+                    .containsExactly(RoomErrorCode.ROOM_IN_GAME.name());
 
             List<Long> snapshotUserIds = gameStartEvent.payload().players().stream()
                     .map(QuizEndPlayerInfo::userId)
                     .toList();
+            // 자리만 예약하고 입장을 확정하지 못한 사용자는 참가자가 아니며, 제한 시간이 지나면 정리된다
             List<Long> roomUserIds = playerRepository.findAllByRoomId(roomId).stream()
+                    .filter(Player::isActive)
                     .map(Player::getUserId)
                     .toList();
 
+            assertThat(roomUserIds).containsExactlyInAnyOrder(hostUserId, readyGuestUserId);
             assertThat(snapshotUserIds).containsExactlyInAnyOrderElementsOf(roomUserIds);
             assertThat(gamePlayerRepository.getByGameId(gameStartEvent.gameId()))
                     .extracting(GamePlayer::getUserId)
@@ -478,8 +489,6 @@ class ConsistencyRulesIntegrationTest {
             );
 
             // then
-            assertThat(errors).isEmpty();
-
             GameStartEvent gameStartEvent = gameStartEventRef.get();
             assertThat(gameStartEvent).isNotNull();
 
@@ -493,19 +502,18 @@ class ConsistencyRulesIntegrationTest {
                     .map(Player::getUserId)
                     .toList();
 
-            assertThat(gamePlayerUserIds).containsExactlyInAnyOrderElementsOf(snapshotUserIds);
+            assertThat(gamePlayerUserIds).containsExactlyInAnyOrderElementsOf(roomUserIds);
+            assertThat(snapshotUserIds).containsExactlyInAnyOrderElementsOf(roomUserIds);
 
-            if (snapshotUserIds.contains(leavingGuestUserId)) {
-                assertThat(snapshotUserIds)
-                        .containsExactlyInAnyOrder(hostUserId, leavingGuestUserId, stayingGuestUserId);
-                assertThat(roomUserIds)
-                        .containsExactlyInAnyOrder(hostUserId, stayingGuestUserId)
-                        .doesNotContain(leavingGuestUserId);
+            if (errors.isEmpty()) {
+                // 나가기가 먼저 처리됨
+                assertThat(roomUserIds).containsExactlyInAnyOrder(hostUserId, stayingGuestUserId);
             } else {
-                assertThat(snapshotUserIds).containsExactlyInAnyOrderElementsOf(roomUserIds);
+                // 시작이 먼저 처리되면 게임 중이므로 나갈 수 없다
+                assertThat(errors).extracting(ConsistencyRulesIntegrationTest::errorCodeOf)
+                        .containsExactly(RoomErrorCode.CANNOT_LEAVE_DURING_GAME.name());
                 assertThat(roomUserIds)
-                        .containsExactlyInAnyOrder(hostUserId, stayingGuestUserId)
-                        .doesNotContain(leavingGuestUserId);
+                        .containsExactlyInAnyOrder(hostUserId, leavingGuestUserId, stayingGuestUserId);
             }
         }
 
@@ -541,21 +549,21 @@ class ConsistencyRulesIntegrationTest {
             GameStartEvent gameStartEvent = gameStartEventRef.get();
             LeaveRoomResult leaveRoomResult = leaveRoomResultRef.get();
 
-            assertThat(remainingUserIds).hasSize(2);
-            assertThat(remainingUserIds).doesNotContain(hostUserId);
-            assertThat(remainingUserIds).contains(room.getHostId());
-            assertThat(room.getHostId()).isNotEqualTo(hostUserId);
-            assertThat(leaveRoomResult).isNotNull();
-            assertThat(leaveRoomResult.hasHostChangedEvent()).isTrue();
-
             if (gameStartEvent == null) {
-                assertThat(errors).hasSize(1);
-                assertThat(errors.get(0)).isInstanceOf(CustomException.class);
-                assertThat(((CustomException) errors.get(0)).getErrorCode().getCode())
-                        .isEqualTo(PlayerErrorCode.PLAYER_NOT_IN_ANY_ROOM.name());
+                // 나가기가 먼저 처리됨
+                assertThat(errors).extracting(ConsistencyRulesIntegrationTest::errorCodeOf)
+                        .containsExactly(PlayerErrorCode.PLAYER_NOT_IN_ANY_ROOM.name());
                 assertThat(room.isInGame()).isFalse();
+                assertThat(remainingUserIds).containsExactlyInAnyOrder(guest1UserId, guest2UserId);
+                assertThat(remainingUserIds).contains(room.getHostId());
+                assertThat(leaveRoomResult.hasHostChangedEvent()).isTrue();
             } else {
-                assertThat(errors).isEmpty();
+                // 시작이 먼저 처리되면 게임 중이므로 방장도 나갈 수 없다
+                assertThat(errors).extracting(ConsistencyRulesIntegrationTest::errorCodeOf)
+                        .containsExactly(RoomErrorCode.CANNOT_LEAVE_DURING_GAME.name());
+                assertThat(room.isInGame()).isTrue();
+                assertThat(room.getHostId()).isEqualTo(hostUserId);
+                assertThat(remainingUserIds).containsExactlyInAnyOrder(hostUserId, guest1UserId, guest2UserId);
                 assertThat(gamePlayerRepository.getByGameId(gameStartEvent.gameId()))
                         .extracting(GamePlayer::getUserId)
                         .containsExactlyInAnyOrder(hostUserId, guest1UserId, guest2UserId);

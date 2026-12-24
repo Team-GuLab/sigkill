@@ -1,44 +1,37 @@
-import {
-  useGameAllLoaded,
-  useGameEnd,
-  useGameQuiz,
-  useGameQuizEndAnswer,
-} from "@/store/game-store";
+import { useGameEnd, useGameQuiz } from "@/store/game-store";
+import MuteButton from "./mute-button";
+import Ping from "./ping";
+import QuizTimer from "./quiz-timer";
 
 export default function QuizBanner() {
   const quiz = useGameQuiz();
-  const allLoaded = useGameAllLoaded();
-  const quizEndAnswer = useGameQuizEndAnswer();
   const gameEnd = useGameEnd();
 
+  const getNotice = () => {
+    if (gameEnd) return "게임 종료";
+    if (quiz) return `${quiz.currentQuizIndex}/${quiz.totalQuizCount}`;
+    return "대기 중";
+  };
+
   return (
-    <div className="border-primary shrink-0 rounded-lg border bg-white px-3 py-2 text-black">
-      <div className="mb-2 flex flex-col justify-between gap-2 text-sm font-medium">
-        {gameEnd ? (
-          <span className="flex justify-center">
-            게임이 종료되었어요. 곧 게임 결과를 확인할 수 있어요.
-          </span>
-        ) : quiz ? (
-          <>
-            {/* 현재 퀴즈 인덱스/전체 퀴즈 개수 */}
-            <span className="justify-end">
-              {quiz.currentQuizIndex}/{quiz.totalQuizCount}
-            </span>
-            {/* 현재 퀴즈 질문 */}
-            <div className="flex max-h-20 flex-col overflow-auto">
-              <span className="flex justify-center">
-                {quizEndAnswer ? quizEndAnswer.explanation : quiz.question}
-              </span>
-            </div>
-          </>
-        ) : (
-          <span className="justify-end">
-            {allLoaded
-              ? "곧 게임이 시작됩니다."
-              : "다른 플레이어를 기다리는 중입니다."}
-          </span>
-        )}
+    // 첫 줄은 대기방 머리글과 높이가 같아 넘어올 때 흔들리지 않는다
+    <header className="wide:grid-cols-[1fr_minmax(0,36rem)_1fr] wide:items-start grid grid-cols-[1fr_auto] items-center gap-2">
+      <div className="flex h-12 items-center gap-3">
+        <span className="font-display text-2xl">{getNotice()}</span>
+        <Ping />
       </div>
-    </div>
+      <MuteButton className="wide:col-start-3 wide:row-start-1 pointer-events-auto justify-self-end" />
+      {quiz && (
+        <section
+          key={quiz.quizId}
+          className="animate-in fade-in slide-in-from-top-1 shadow-soft wide:col-span-1 wide:col-start-2 wide:row-start-1 pointer-events-auto col-span-2 flex flex-col gap-2.5 rounded-3xl bg-white px-4 pt-3 pb-3.5 duration-300"
+        >
+          <p className="font-display max-h-20 overflow-auto text-center text-[1.0625rem] leading-snug break-keep">
+            {quiz.question}
+          </p>
+          <QuizTimer />
+        </section>
+      )}
+    </header>
   );
 }

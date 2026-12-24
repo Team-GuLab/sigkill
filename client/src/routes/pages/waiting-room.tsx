@@ -1,94 +1,70 @@
-import { useMemo } from "react";
 import { useParams } from "react-router";
-import PlayerList from "@/components/room/player-list";
 import { MAX_CAPACITY } from "@/constants/room";
-import { useUser } from "@/store/user-store";
+import ArenaPage from "@/components/arena/arena-page";
+import MuteButton from "@/components/game/mute-button";
+import AddBotButton from "@/components/room/add-bot-button";
 import GameStartButton from "@/components/room/game-start-button";
+import InviteButton from "@/components/room/invite-button";
+import LeaveButton from "@/components/room/leave-button";
+import LobbyStage from "@/components/room/lobby-stage";
 import ReadyButton from "@/components/room/ready-button";
 import { useSubscribeRoom } from "@/hooks/room/use-subscribe-room";
-import { WaitingRoomSkeleton } from "@/components/room/waiting-room-skeleton";
-import { GameStartOverlay } from "@/components/room/game-start-overlay";
 import { useRoomInfo, usePlayers } from "@/store/room-store";
-import LeaveButton from "@/components/room/leave-button";
-import AddBotButton from "@/components/room/add-bot-button";
+import { useUser } from "@/store/user-store";
 
 export default function WaitingRoom() {
-  const { roomId } = useParams<{ roomId: string }>();
-
-  const user = useUser();
-  const myUserId = user!.userId;
-
-  const { isPending: isRoomSocketPending, isGameStarting } = useSubscribeRoom({
-    roomId,
-    myUserId,
-  });
-
+  const { roomId = "" } = useParams();
+  const myUserId = useUser()?.userId;
   const roomInfo = useRoomInfo();
   const players = usePlayers();
+  useSubscribeRoom({ roomId });
 
-  const isHost = myUserId
-    ? players.find(p => p.userId === myUserId)?.role === "HOST"
-    : false;
-
-  const myReadyStatus = myUserId
-    ? players.find(p => p.userId === myUserId)?.status === "READY"
-    : false;
-
-  // 모든 게스트가 READY 상태인지 확인
-  const isAllGuestsReady = useMemo(() => {
-    const guests = players.filter(p => p.role === "GUEST");
-    if (guests.length === 0) return false;
-    return guests.every(p => p.status === "READY");
-  }, [players]);
-
-  if (isRoomSocketPending) {
-    return <WaitingRoomSkeleton />;
-  }
+  const capacity = roomInfo?.capacity ?? MAX_CAPACITY;
+  const me = players.find(({ userId }) => userId === myUserId);
+  const isHost = me?.role === "HOST";
+  const guests = players.filter(({ role }) => role === "GUEST");
+  const isAllGuestsReady =
+    guests.length > 0 && guests.every(({ status }) => status === "READY");
 
   return (
-    <>
-      {isGameStarting && <GameStartOverlay />}
-      <div className="scrollbar-hide flex h-[calc(100vh-8rem)] flex-col">
-        <div className="mb-4 flex-none">
-          <div className="flex items-center gap-2">
-            <div className="flex-1">
-              <h1 className="text-lg font-semibold">
-                {roomInfo?.roomTitle || "대기방"}
-              </h1>
-            </div>
-          </div>
+    <ArenaPage>
+      <header className="pointer-events-auto flex h-12 items-center gap-3">
+        <LeaveButton roomId={roomId} />
+        <div className="mr-auto min-w-0">
+          <h1 className="font-display truncate text-2xl leading-tight">
+            {roomInfo?.roomTitle}
+          </h1>
+          {me && (
+            <p className="text-muted-foreground text-[0.9375rem] leading-tight font-medium">
+              {players.length}/{capacity}
+            </p>
+          )}
         </div>
+        <MuteButton />
+      </header>
 
-        {/* 플레이어 목록 */}
-        <section className="flex-1">
-          <h2 className="bg-background sticky top-0 z-10 mb-3 flex items-center py-2 text-sm font-semibold">
-            <span className="flex-1">
-              참가자 ({players.length}/{roomInfo?.capacity || 0}명)
-            </span>
-            {isHost && <AddBotButton roomId={roomId} />}
-          </h2>
-          <PlayerList
-            players={players}
-            capacity={roomInfo?.capacity || MAX_CAPACITY}
-          />
-        </section>
+      <LobbyStage players={players} capacity={capacity} />
 
-        {/* 버튼 */}
-        <div className="bg-background sticky bottom-0 flex-none">
-          <div className="flex h-10 items-center gap-2">
-            <LeaveButton roomId={roomId || ""} />
-            {isHost ? (
-              <GameStartButton
-                roomId={roomId}
-                players={players}
-                canStart={isAllGuestsReady}
-              />
-            ) : (
-              <ReadyButton roomId={roomId} myReadyStatus={myReadyStatus} />
-            )}
-          </div>
+      {me && (
+        <div className="animate-in fade-in slide-in-from-bottom-4 pointer-events-auto mx-auto flex w-full max-w-xl items-center gap-2 duration-300">
+          {isHost && (
+            <AddBotButton roomId={roomId} isFull={players.length >= capacity} />
+          )}
+          <InviteButton roomId={roomId} />
+          {isHost ? (
+            <GameStartButton
+              roomId={roomId}
+              players={players}
+              canStart={isAllGuestsReady}
+            />
+          ) : (
+            <ReadyButton
+              roomId={roomId}
+              myReadyStatus={me.status === "READY"}
+            />
+          )}
         </div>
-      </div>
-    </>
+      )}
+    </ArenaPage>
   );
 }

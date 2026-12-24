@@ -1,23 +1,14 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/ui/avatar";
+import SlimeFace from "@/components/common/slime-face";
 import { useUser } from "@/store/user-store";
 
+/** 내 캐릭터와 닉네임. 방에 들어가도 (색이 겹치지 않으면) 같은 모습이다 */
 export default function Profile() {
   const user = useUser();
-  const userInitial = user?.nickname
-    ? user.nickname.charAt(0).toUpperCase()
-    : "?";
 
   return (
-    <div className="bg-background flex w-full items-center gap-3 border-t border-zinc-300 p-4">
-      <Avatar>
-        <AvatarImage src="" alt={user?.nickname || "User"} />
-        <AvatarFallback>{userInitial}</AvatarFallback>
-      </Avatar>
-      <div className="flex flex-col">
-        <span className="text-sm font-semibold">
-          {user?.nickname || "Guest"}
-        </span>
-      </div>
+    <div className="font-display flex min-w-0 items-center gap-1 text-[1.0625rem]">
+      <SlimeFace look={user?.userId ?? 0} className="-ml-1.5" />
+      <span className="truncate">{user?.nickname || "Guest"}</span>
     </div>
   );
 }

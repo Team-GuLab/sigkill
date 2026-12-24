@@ -2,11 +2,7 @@ import { getClient } from "./stomp-client";
 import type { IMessage, StompSubscription } from "@stomp/stompjs";
 
 // destination별 활성 구독을 추적
-// WebSocket 재연결 시 구독 복구에도 사용
-const activeSubscriptions = new Map<
-  string,
-  { subscription: StompSubscription; onMessage: (message: IMessage) => void }
->();
+const activeSubscriptions = new Map<string, StompSubscription>();
 
 /**
  * STOMP 구독 관리자
@@ -25,7 +21,7 @@ export const subscribeManager = <T>(
   }
 
   // 동일 destination에 이미 구독이 있으면 먼저 해제
-  activeSubscriptions.get(destination)?.subscription.unsubscribe();
+  activeSubscriptions.get(destination)?.unsubscribe();
 
   const handler = (message: IMessage) => {
     try {
@@ -37,21 +33,10 @@ export const subscribeManager = <T>(
   };
 
   const subscription = client.subscribe(destination, handler);
-  activeSubscriptions.set(destination, { subscription, onMessage: handler });
+  activeSubscriptions.set(destination, subscription);
 
   return () => {
     subscription.unsubscribe();
     activeSubscriptions.delete(destination);
   };
-};
-
-/**
- * TODO: WebSocket 재연결 시 활성 구독을 복구
- */
-export const resubscribeAll = () => {
-  const client = getClient();
-  for (const [destination, { onMessage }] of activeSubscriptions) {
-    const subscription = client.subscribe(destination, onMessage);
-    activeSubscriptions.set(destination, { subscription, onMessage });
-  }
 };

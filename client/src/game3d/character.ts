@@ -1,0 +1,396 @@
+import {
+  Group,
+  LatheGeometry,
+  MathUtils,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  SphereGeometry,
+  TorusGeometry,
+  Vector2,
+} from "three";
+import type { Effects } from "./effects";
+import type { Point } from "./layout";
+import { FLAT } from "./materials";
+import { addMesh, addPart, createCanvasTexture, mergeParts } from "./shapes";
+import { INK, SLIMES } from "./palette";
+import { type Face, MINE_RING, Slime } from "./slime";
+
+const GHOST_HEIGHT = 0.8;
+const GHOST_RISE_TIME = 0.5;
+const GHOST_WAIT_TIME = 0.15;
+const STRETCH_STIFFNESS = 260;
+const STRETCH_DAMPING = 13;
+const FALL_HEIGHT = 7;
+const FALL_TIME = 0.45;
+
+/** 함정이 정하는 탈락 연출. 캐릭터는 유령으로 바뀌는 과정만 맡는다 */
+export interface Death {
+  face: Face;
+  /** 도중에 표정이 바뀌는 시각(초) */
+  faceAfter?: { face: Face; at: number };
+  /** 유령이 나오기 시작하는 시각(초) */
+  ghostAt: number;
+  /** 유령이 나오는 자리. 없으면 탈락한 자리 */
+  ghostFrom?: Point;
+  /** 키캡과 함께 오르내리는지 여부 */
+  isOnKeycap?: boolean;
+  /** 닉네임이 몸을 따라가지 않아 숨겨야 하는지 여부 */
+  isCarriedAway?: boolean;
+  /**
+   * 매 프레임 몸의 자세를 정한다
+   * @param remain - 유령이 빠져나오는 동안 1에서 0으로 줄어드는 값
+   */
+  pose: (body: Group, elapsed: number, remain: number) => void;
+}
+
+const createGhostGeometry = () => {
+  const profile = [
+    new Vector2(0.36, 0),
+    new Vector2(0.4, 0.12),
+    new Vector2(0.41, 0.35),
+  ];
+  for (let i = 1; i <= 8; i++) {
+    const angle = (i / 8) * (Math.PI / 2);
+    profile.push(
+      new Vector2(Math.cos(angle) * 0.41, 0.38 + Math.sin(angle) * 0.42),
+    );
+  }
+  const geometry = new LatheGeometry(profile, 36);
+  const position = geometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    if (position.getY(i) > 0.1) continue;
+    // 치맛자락 물결
+    const angle = Math.atan2(position.getZ(i), position.getX(i));
+    position.setY(i, position.getY(i) + Math.sin(angle * 6) * 0.07);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+};
+
+const createGhostDetails = () => {
+  const root = new Group();
+  for (const side of [-1, 1]) {
+    const eye = new SphereGeometry(1, 10, 8);
+    addPart(root, eye, INK, side * 0.14, 0.46, 0.38).scale.set(
+      0.05,
+      0.075,
+      0.03,
+    );
+  }
+  const halo = new TorusGeometry(0.2, 0.025, 6, 24).rotateX(Math.PI / 2);
+  addPart(root, halo, "#ffe38a", 0, 0.98, 0);
+  return mergeParts(root);
+};
+
+const GHOST_GEOMETRY = createGhostGeometry();
+const GHOST_DETAILS = createGhostDetails();
+const GHOST_MATERIAL = new MeshStandardMaterial({
+  color: "#f5f8ff",
+  roughness: 0.8,
+  emissive: "#9db8ff",
+  emissiveIntensity: 0.25,
+  transparent: true,
+  opacity: 0.78,
+});
+
+const CONTACT_GEOMETRY = new PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2);
+const CONTACT_TEXTURE = createCanvasTexture(64, 64, context => {
+  const blur = context.createRadialGradient(32, 32, 2, 32, 32, 31);
+  blur.addColorStop(0, "rgba(20, 28, 60, 0.6)");
+  blur.addColorStop(1, "rgba(20, 28, 60, 0)");
+  context.fillStyle = blur;
+  context.fillRect(0, 0, 64, 64);
+});
+
+/** 슬라임(생존)과 유령(탈락)을 오가는 플레이어 캐릭터 */
+export class Character {
+  readonly group = new Group();
+  readonly color: string;
+  readonly isMe: boolean;
+  /** 선택한 구역. null이면 아직 고르지 않은 상태 */
+  zone: number | null = null;
+  /** 서 있거나 이동 중인 목적지 */
+  destination: Point;
+  isAlive = true;
+  isScared = false;
+  cheerUntil = 0;
+  /** 탈락하면 유령이 서 있을 자리 */
+  ghostSlot: Point = { x: 0, z: 0 };
+
+  private readonly slime: Slime;
+  private readonly ghost = new Group();
+  private readonly mine: Mesh;
+  /** 발밑에 닿는 그림자. 뛰어오르면 옅어진다 */
+  private readonly contact: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private readonly effects: Effects;
+  private readonly phase = Math.random() * Math.PI * 2;
+
+  private move: {
+    from: Point;
+    to: Point;
+    elapsed: number;
+    duration: number;
+    hops: number;
+    landed: number;
+  } | null = null;
+  /** 하늘에서 떨어지기 시작한 뒤 지난 시간(초). 음수면 차례를 기다리는 중 */
+  private fallElapsed: number | null = null;
+  private height = 0;
+  private stretch = 1;
+  private stretchVelocity = 0;
+  private death: (Death & { elapsed: number }) | null = null;
+
+  /** @param look - 색과 장신구를 정하는 번호 */
+  constructor(look: number, isMe: boolean, start: Point, effects: Effects) {
+    this.color = SLIMES[look % SLIMES.length];
+    this.isMe = isMe;
+    this.destination = start;
+    this.effects = effects;
+    this.slime = new Slime(look);
+
+    addMesh(this.ghost, GHOST_GEOMETRY, GHOST_MATERIAL);
+    addMesh(this.ghost, GHOST_DETAILS, FLAT);
+    this.ghost.visible = false;
+
+    this.mine = addMesh(this.group, MINE_RING, FLAT, 0, 0.02, 0);
+    this.mine.visible = isMe;
+
+    this.contact = new Mesh(
+      CONTACT_GEOMETRY,
+      new MeshBasicMaterial({
+        map: CONTACT_TEXTURE,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    this.contact.position.y = 0.012;
+
+    this.group.add(this.slime.group, this.ghost, this.contact);
+    this.group.position.set(start.x, 0, start.z);
+  }
+
+  /** 닉네임을 띄울 높이. 숨겨야 하면 null */
+  get labelHeight() {
+    if (!this.group.visible) return null;
+    if (this.ghost.visible) return this.ghost.position.y + 1.15;
+    if (this.death) return this.death.isCarriedAway ? null : 0.7;
+    return 1.1 + this.height * 0.9;
+  }
+
+  get isOnKeycap() {
+    return this.isAlive || Boolean(this.death?.isOnKeycap);
+  }
+
+  /** 함정이 붙잡아야 하는 몸 */
+  get body() {
+    return this.slime.group;
+  }
+
+  /** 하늘에서 떨어지며 등장한다 */
+  dropIn(delay: number) {
+    this.fallElapsed = -delay;
+    this.group.visible = false;
+  }
+
+  moveTo(to: Point) {
+    this.destination = to;
+    const from = { x: this.group.position.x, z: this.group.position.z };
+    const distance = Math.hypot(to.x - from.x, to.z - from.z);
+    if (distance < 0.01) return;
+    this.move = {
+      from,
+      to,
+      elapsed: 0,
+      duration: MathUtils.clamp(distance / 5.5, 0.38, 1),
+      hops: Math.max(1, Math.round(distance / 1.4)),
+      landed: 0,
+    };
+  }
+
+  /** 함정이 떨어지기 전에 도착하도록 남은 이동을 줄인다 */
+  hurry() {
+    if (!this.move) return;
+    const { to } = this.move;
+    this.moveTo(to);
+    if (this.move) this.move.duration = Math.min(this.move.duration, 0.45);
+  }
+
+  die(death: Death) {
+    if (!this.isAlive) return;
+    this.isAlive = false;
+    this.move = null;
+    this.death = { ...death, elapsed: 0 };
+    this.slime.setFace(death.face);
+    this.mine.visible = false;
+  }
+
+  /** 연출 없이 바로 유령으로 전환 */
+  becomeGhost() {
+    this.isAlive = false;
+    this.death = null;
+    this.slime.group.visible = false;
+    this.mine.visible = false;
+    this.contact.visible = false;
+    this.ghost.visible = true;
+    this.ghost.scale.setScalar(1);
+    this.moveTo(this.ghostSlot);
+  }
+
+  wearCrown() {
+    this.slime.wearCrown(true);
+  }
+
+  /** 게임이 끝나 대기방으로 돌아갈 때 우승 연출을 거둔다 */
+  calmDown() {
+    this.cheerUntil = 0;
+    this.slime.wearCrown(false);
+  }
+
+  dispose() {
+    this.slime.dispose();
+    this.contact.material.dispose();
+  }
+
+  /** @param tilt - 내려다보는 카메라에 얼굴이 보이도록 몸을 젖히는 각도 */
+  update(delta: number, time: number, tilt: number) {
+    this.updateMove(delta);
+    if (this.death) this.updateDeath(delta);
+    else if (this.isAlive) this.updateBody(delta, time, tilt);
+    else {
+      this.ghost.position.y =
+        GHOST_HEIGHT + Math.sin(time * 2 + this.phase) * 0.12;
+    }
+  }
+
+  private updateMove(delta: number) {
+    if (!this.move) return;
+    const { from, to, duration, hops, landed } = this.move;
+    this.move.elapsed += delta;
+    const progress = Math.min(1, this.move.elapsed / duration);
+    this.group.position.x = MathUtils.lerp(from.x, to.x, progress);
+    this.group.position.z = MathUtils.lerp(from.z, to.z, progress);
+
+    const steps = Math.floor(progress * hops);
+    if (steps > landed) {
+      this.move.landed = steps;
+      if (this.isAlive) {
+        const { x, z } = this.group.position;
+        this.effects.dust({ x, z }, steps === hops ? 5 : 3, 0.32, 1.2);
+      }
+    }
+    if (progress === 1) {
+      this.move = null;
+      this.stretchVelocity = -6;
+    }
+  }
+
+  /** @returns 떨어지는 중이면 현재 높이, 아니면 null */
+  private updateFall(delta: number) {
+    if (this.fallElapsed === null) return null;
+    this.fallElapsed += delta;
+    this.group.visible = this.fallElapsed >= 0;
+    const progress = Math.max(0, this.fallElapsed) / FALL_TIME;
+    if (progress < 1) return FALL_HEIGHT * (1 - progress ** 2);
+
+    this.fallElapsed = null;
+    this.stretchVelocity = -14;
+    const { x, z } = this.group.position;
+    this.effects.dust({ x, z }, 8, 0.4, 1.8);
+    return null;
+  }
+
+  private updateBody(delta: number, time: number, tilt: number) {
+    const fallHeight = this.updateFall(delta);
+    const isCheering = time < this.cheerUntil;
+    let height = 0;
+    let stretch = 1 + Math.sin(time * 2.6 + this.phase) * 0.025;
+    let turn = Math.sin(time * 0.7 + this.phase) * 0.12;
+
+    if (fallHeight !== null) {
+      height = fallHeight;
+      stretch = 1.25;
+    } else if (this.move) {
+      const { from, to, elapsed, duration, hops } = this.move;
+      const hop = ((elapsed / duration) * hops) % 1;
+      height = Math.sin(hop * Math.PI) * 0.6;
+      // 땅에 닿은 순간 웅크렸다가 공중에서 늘어난다
+      stretch = hop < 0.12 ? 0.72 : 0.86 + Math.sin(hop * Math.PI) * 0.38;
+      // 얼굴이 계속 보이도록 진행 방향으로 살짝만 돌린다
+      turn = MathUtils.clamp(
+        Math.atan2(to.x - from.x, Math.abs(to.z - from.z)),
+        -0.9,
+        0.9,
+      );
+    } else if (isCheering) {
+      const beat = (time * 1.75 + this.phase) % 1;
+      const hop = Math.min(1, beat / 0.72);
+      height = Math.sin(hop * Math.PI) * 0.7;
+      stretch = hop === 1 ? 0.74 : 0.9 + Math.sin(hop * Math.PI) * 0.3;
+      turn = Math.sin(time * 3) * 0.25;
+    }
+
+    // 프레임이 끊겨도 용수철이 발산하지 않도록 잘게 나눈다
+    const steps = Math.ceil(delta / 0.017);
+    for (let i = 0; i < steps; i++) {
+      const force = (stretch - this.stretch) * STRETCH_STIFFNESS;
+      this.stretchVelocity +=
+        (force - this.stretchVelocity * STRETCH_DAMPING) * (delta / steps);
+      this.stretch += this.stretchVelocity * (delta / steps);
+    }
+
+    const { group } = this.slime;
+    const tall = MathUtils.clamp(this.stretch, 0.45, 1.6);
+    const wide = 1 / Math.sqrt(tall);
+    group.scale.set(wide, tall, wide);
+    group.position.set(
+      this.isScared ? Math.sin(time * 60) * 0.018 : 0,
+      height,
+      0,
+    );
+    group.rotation.x = -tilt;
+    group.rotation.y = MathUtils.damp(group.rotation.y, turn, 10, delta);
+    this.height = height;
+
+    this.contact.scale.setScalar(Math.max(0.001, 1 - height * 0.35));
+    this.contact.material.opacity = Math.max(0, 1 - height * 0.6);
+    this.mine.scale.setScalar(1 + Math.sin(time * 4) * 0.04);
+
+    const isBlinking = (time * 0.31 + this.phase) % 1 < 0.04;
+    if (this.isScared) this.slime.setFace("scared");
+    else if (isCheering) this.slime.setFace("happy");
+    else this.slime.setFace(isBlinking ? "blink" : "open");
+    this.slime.update(time);
+  }
+
+  private updateDeath(delta: number) {
+    if (!this.death) return;
+    const { faceAfter, ghostAt, ghostFrom, isOnKeycap, pose } = this.death;
+    const elapsed = (this.death.elapsed += delta);
+    if (faceAfter && elapsed >= faceAfter.at) {
+      this.slime.setFace(faceAfter.face);
+    }
+
+    // 유령이 빠져나오는 동안 몸은 사라진다
+    const rise = MathUtils.clamp((elapsed - ghostAt) / GHOST_RISE_TIME, 0, 1);
+    pose(this.slime.group, elapsed, Math.max(0.001, 1 - rise));
+    this.contact.material.opacity = isOnKeycap
+      ? 1 - rise
+      : Math.max(0, 1 - elapsed * 5);
+
+    if (rise > 0 && !this.ghost.visible) {
+      this.ghost.visible = true;
+      if (ghostFrom) {
+        this.slime.group.visible = false;
+        this.group.position.set(ghostFrom.x, 0, ghostFrom.z);
+      }
+    }
+    this.ghost.scale.setScalar(Math.max(0.001, rise));
+    this.ghost.position.y = rise * GHOST_HEIGHT;
+
+    if (elapsed >= ghostAt + GHOST_RISE_TIME + GHOST_WAIT_TIME) {
+      this.becomeGhost();
+    }
+  }
+}

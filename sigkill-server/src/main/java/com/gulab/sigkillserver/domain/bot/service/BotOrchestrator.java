@@ -4,10 +4,7 @@ import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MAX_ROO
 import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MIN_ROOM_NUMBER;
 import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ANY_ROOM;
 import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ROOM;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ONLY_HOST_CAN_ADD_BOT;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_CLOSING;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_FULL;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_IN_GAME;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.CANNOT_CREATE_BOT;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NOT_FOUND;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NUMBER_ERROR;
 
@@ -37,9 +34,7 @@ import com.gulab.sigkillserver.domain.user.model.User;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -74,37 +69,34 @@ public class BotOrchestrator {
     private final GamePlayerRepository gamePlayerRepository;
     private final WaitingBotRoomCleanupService waitingBotRoomCleanupService;
     private final SimpMessagingTemplate messagingTemplate;
+
     @Qualifier("botTaskScheduler")
     private final TaskScheduler botTaskScheduler;
 
     public void addBot(String roomId, Long requesterId) {
         validateRoomId(roomId);
-        AtomicReference<Long> botUserIdRef = new AtomicReference<>();
-        AtomicReference<PlayerJoinEvent> playerJoinEventRef = new AtomicReference<>();
 
-        roomLockManager.executeWithLock(roomId, () -> {
+        Long botUserId = roomLockManager.executeWithLock(roomId, () -> {
             Room room = getRoomOrThrow(roomId);
             Player requester = getPlayerInRoomOrThrow(requesterId, roomId);
             validateBotAddRequest(room, requester);
 
             User botUser = botUserService.createBotUser();
-            botUserIdRef.set(botUser.getUserId());
+            PlayerJoinEvent playerJoinEvent;
 
             try {
                 roomService.joinRoom(roomId, botUser.getUserId());
-                PlayerJoinEvent playerJoinEvent = roomService.confirmJoin(roomId, botUser.getUserId())
+                playerJoinEvent = roomService.confirmJoin(roomId, botUser.getUserId())
                         .orElseThrow(() -> new IllegalStateException("bot join confirmation must emit PLAYER_JOIN"));
-                playerJoinEventRef.set(playerJoinEvent);
-                return null;
             } catch (RuntimeException e) {
                 cleanupBotArtifacts(roomId, botUser.getUserId());
                 throw e;
             }
+
+            messagingTemplate.convertAndSend("/topic/room/" + roomId, playerJoinEvent);
+            return botUser.getUserId();
         });
 
-        PlayerJoinEvent playerJoinEvent = playerJoinEventRef.get();
-        Long botUserId = botUserIdRef.get();
-        messagingTemplate.convertAndSend("/topic/room/" + roomId, playerJoinEvent);
         scheduleAfterDelay(
                 () -> processBotReady(roomId, botUserId),
                 randomDelay(MIN_READY_DELAY_MILLIS, MAX_READY_DELAY_MILLIS)
@@ -180,8 +172,10 @@ public class BotOrchestrator {
 
     private void processBotReady(String roomId, Long botUserId) {
         try {
-            PlayerReadyEvent playerReadyEvent = roomService.readyPlayer(roomId, botUserId);
-            messagingTemplate.convertAndSend("/topic/room/" + roomId, playerReadyEvent);
+            roomLockManager.runWithLock(roomId, () -> {
+                PlayerReadyEvent playerReadyEvent = roomService.readyPlayer(roomId, botUserId);
+                messagingTemplate.convertAndSend("/topic/room/" + roomId, playerReadyEvent);
+            });
         } catch (RuntimeException e) {
             log.debug("bot.ready skipped - roomId={}, userId={}, message={}", roomId, botUserId, e.getMessage());
         }
@@ -254,16 +248,16 @@ public class BotOrchestrator {
 
     private void validateBotAddRequest(Room room, Player requester) {
         if (!room.getHostId().equals(requester.getUserId())) {
-            throw new CustomException(ONLY_HOST_CAN_ADD_BOT);
+            throw new CustomException(CANNOT_CREATE_BOT);
         }
         if (room.isClosing()) {
-            throw new CustomException(ROOM_CLOSING);
+            throw new CustomException(CANNOT_CREATE_BOT);
         }
         if (room.isInGame()) {
-            throw new CustomException(ROOM_IN_GAME);
+            throw new CustomException(CANNOT_CREATE_BOT);
         }
         if (playerRepository.countByRoomId(room.getRoomId()) >= room.getCapacity()) {
-            throw new CustomException(ROOM_FULL);
+            throw new CustomException(CANNOT_CREATE_BOT);
         }
     }
 

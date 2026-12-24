@@ -1,93 +1,95 @@
+import { AppError } from "@/api/axios";
+import logo from "@/assets/logo.avif";
+import smallLogo from "@/assets/logo-small.avif";
+import { joinRoom } from "@/api/room";
 import { guestLogin } from "@/api/user";
 import { useLogin } from "@/store/user-store";
 import { Button } from "@/ui/button";
-import { useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { ROUTE_PATHS } from "@/routes/paths";
+import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
+
+/** 문서 주소의 번호 순서와 같다 */
+const DOCUMENTS = ["이용약관", "운영정책", "개인정보처리방침", "오픈소스 안내"];
 
 export default function EnterPage() {
   const navigate = useNavigate();
+  // 초대 링크로 들어온 경우에만 있다
+  const { roomId } = useParams();
   const login = useLogin();
 
   const handleEnter = async () => {
     try {
       const user = await guestLogin();
       login(user);
-      navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
     } catch (error) {
       console.error(error);
       toast.error("로그인에 실패했습니다. 잠시후 다시 시도해주세요.");
+      return;
+    }
+
+    if (!roomId) {
+      navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
+      return;
+    }
+    try {
+      await joinRoom(roomId);
+      navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId), { replace: true });
+    } catch (error) {
+      toast.error(
+        error instanceof AppError
+          ? error.message
+          : "방에 참가하지 못했습니다. 잠시후 다시 시도해주세요.",
+      );
+      navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
     }
   };
 
   return (
-    <div className="relative flex flex-1 flex-col items-center justify-center">
-      <header className="animate-in fade-in slide-in-from-bottom-4 flex flex-col items-center gap-4 duration-1000">
-        <h1 className="title-typing text-primary text-6xl font-extrabold tracking-tight">
-          SIGKILL
+    <main className="wide:max-w-6xl mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col px-5 pb-2">
+      <div className="wide:flex-row wide:items-center wide:gap-6 flex min-h-0 flex-1 flex-col">
+        <h1 className="animate-in fade-in zoom-in-95 wide:mx-0 wide:h-full wide:flex-[1.3] -mx-10 min-h-0 flex-1 duration-500">
+          <img
+            src={logo}
+            srcSet={`${smallLogo} 900w, ${logo} 1170w`}
+            sizes="(min-aspect-ratio: 8/5) 84vh, min(100vw + 40px, 488px)"
+            alt="SIGKILL"
+            width={1170}
+            height={1260}
+            draggable={false}
+            fetchPriority="high"
+            className="size-full object-contain"
+          />
         </h1>
-        <p className="text-muted-foreground text-xl">
-          개발자들을 위한 실시간 퀴즈 배틀
-        </p>
-      </header>
-
-      {/* 하단 중앙 입장 버튼 */}
-      <div className="">
-        <Button
-          onClick={handleEnter}
-          className="mt-32 h-14 w-full min-w-fit rounded-lg px-12"
-        >
-          <span className="mr-2">Game Start</span>
-          <svg
-            className="h-6 w-6 transition-transform duration-300 group-hover:translate-x-1"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+        <div className="wide:flex-1 wide:pb-0 flex flex-col items-center gap-6 pb-5">
+          <p className="font-display wide:text-[clamp(1.25rem,2.4vw,1.875rem)] text-center text-[1.3125rem] break-keep">
+            {roomId
+              ? "퀴즈 배틀에 초대받았어요"
+              : "개발자들을 위한 실시간 퀴즈 배틀"}
+          </p>
+          <Button
+            size="lg"
+            className="wide:max-w-xs w-full"
+            onClick={handleEnter}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2.5}
-              d="M13 7l5 5m0 0l-5 5m5-5H6"
-            />
-          </svg>
-        </Button>
+            {roomId ? "방 참가하기" : "Game Start"}
+          </Button>
+        </div>
       </div>
 
-      <footer className="absolute bottom-4 flex w-full flex-wrap justify-evenly gap-y-2 bg-zinc-200 px-4 py-2">
-        <a
-          href="https://sites.google.com/view/sigkill-docs-1"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-        >
-          이용약관
-        </a>
-        <a
-          href="https://sites.google.com/view/sigkill-docs-2"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-        >
-          운영정책
-        </a>
-        <a
-          href="https://sites.google.com/view/sigkill-docs-3"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-        >
-          개인정보처리방침
-        </a>
-        <a
-          href="https://sites.google.com/view/sigkill-docs-4"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-        >
-          오픈소스 안내
-        </a>
+      <footer className="text-muted-foreground wide:justify-center wide:gap-8 flex justify-between text-[0.8125rem]">
+        {DOCUMENTS.map((title, index) => (
+          <a
+            key={title}
+            href={`https://sites.google.com/view/sigkill-docs-${index + 1}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-foreground flex h-11 items-center transition-colors"
+          >
+            {title}
+          </a>
+        ))}
       </footer>
-    </div>
+    </main>
   );
 }

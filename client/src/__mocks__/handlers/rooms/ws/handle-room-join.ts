@@ -7,7 +7,7 @@ function sendMessage(
   room: ReturnType<typeof ws.link>,
   subscriptionId: string,
   destination: string,
-  data: any,
+  data: unknown,
 ) {
   const responseFrame = `MESSAGE
 destination:${destination}

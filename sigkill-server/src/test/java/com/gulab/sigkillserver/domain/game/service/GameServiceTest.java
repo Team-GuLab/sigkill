@@ -303,6 +303,20 @@ class GameServiceTest {
             assertThrowsCustomExceptionWithCode(call, RoomErrorCode.ROOM_NOT_STARTED.name());
         }
 
+        @Test
+        void 로딩하지_못한_플레이어가_있어도_로딩을_끝낼_수_있다() {
+            // given
+            LoadGameFixture fixture = prepareLoadGameFixture("1564");
+            gameService.loadGame(fixture.host().getUserId(), fixture.game().getGameId());
+
+            // when
+            GameLoadEvent result = gameService.completeLoading(fixture.game().getGameId());
+
+            // then
+            assertThat(result.payload().allLoaded()).isTrue();
+            assertThat(gamePlayerRepository.getByGameId(fixture.game().getGameId())).hasSize(2);
+        }
+
         private LoadGameFixture prepareLoadGameFixture(String roomId) {
             User host = saveUser(roomId + "-host-session", roomId + "-host");
             User guest = saveUser(roomId + "-guest-session", roomId + "-guest");

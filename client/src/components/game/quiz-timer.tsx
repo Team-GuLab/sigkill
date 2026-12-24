@@ -1,74 +1,69 @@
 import { useEffect, useRef, useState } from "react";
 import { useGameQuiz } from "@/store/game-store";
+import { cn } from "@/lib/utils";
 
+const UPDATE_INTERVAL = 100;
+
+/** 색으로 재촉하기 시작하는 남은 시간(ms) */
+const URGENT_MS = 3000;
+
+/**
+ * 남은 시간 게이지
+ * - 게이지는 CSS 애니메이션으로 줄이고 숫자는 DOM에 직접 써서, 색이 바뀔 때만 다시 렌더링한다
+ */
 export default function QuizTimer() {
   const quiz = useGameQuiz();
-  const [remainingMs, setRemainingMs] = useState(0);
-  // 클라이언트 수신 시각을 기준으로 경과 시간을 계산
-  const receivedAtRef = useRef<number>(0);
+  const [isUrgent, setIsUrgent] = useState(false);
+  const labelRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!quiz) return;
 
-    receivedAtRef.current = Date.now();
-
-    const duration = quiz.endTime - quiz.startTime;
-
+    // 기기 시계가 서버와 다를 수 있어 받은 시각부터 잰다
+    const endsAt = Date.now() + quiz.endTime - quiz.startTime;
     const update = () => {
-      const elapsed = Date.now() - receivedAtRef.current;
-      setRemainingMs(Math.max(0, duration - elapsed));
+      const remainingMs = Math.max(0, endsAt - Date.now());
+      setIsUrgent(remainingMs <= URGENT_MS);
+      if (labelRef.current) {
+        labelRef.current.textContent = `${(remainingMs / 1000).toFixed(1)}s`;
+      }
     };
 
     update();
-    const id = setInterval(update, 100);
+    const id = setInterval(update, UPDATE_INTERVAL);
     return () => clearInterval(id);
-  }, [quiz?.quizId]);
+  }, [quiz]);
 
   if (!quiz) return null;
 
-  const totalDuration = quiz.endTime - quiz.startTime;
-  const remainingPercent = Math.min(100, (remainingMs / totalDuration) * 100);
-  const remainingSec = remainingMs / 1000;
-  const displayTime = remainingSec.toFixed(1);
-
-  // 남은 시간에 따른 색상 전환
-  const gaugeGradient =
-    remainingSec <= 3
-      ? "from-red-600 via-red-400 to-red-300"
-      : remainingSec <= 5
-        ? "from-purple-700 via-purple-500 to-purple-300"
-        : "from-blue-700 via-blue-500 to-blue-300";
-
-  const labelColor =
-    remainingSec <= 3
-      ? "text-red-500"
-      : remainingSec <= 5
-        ? "text-purple-500"
-        : "text-blue-500";
+  const animation = {
+    className: "animate-quiz-gauge absolute inset-0",
+    style: { animationDuration: `${quiz.endTime - quiz.startTime}ms` },
+  };
 
   return (
-    <div className="relative h-7 w-full">
-      {/* 배경 트랙 */}
-      <div className="absolute top-1/2 h-4 w-full -translate-y-1/2 overflow-hidden rounded-full bg-gray-200 shadow-inner" />
-
-      {/* 액체 게이지 */}
-      <div
-        className={`absolute top-1/2 left-0 h-4 -translate-y-1/2 overflow-hidden rounded-full bg-gradient-to-r transition-colors duration-300 ${gaugeGradient}`}
-        style={{ width: `${remainingPercent}%` }}
-      >
-        {/* 상단 광택 - 액체 느낌 */}
-        <div className="absolute inset-x-0 top-0 h-2 rounded-full bg-gradient-to-b from-white/40 to-transparent" />
-        {/* 하단 반사 */}
-        <div className="absolute inset-x-1 bottom-0.5 h-1 rounded-full bg-white/10" />
+    // 숫자가 화면 밖으로 잘리지 않게 오른쪽을 비워둔다
+    <div key={quiz.quizId} className="relative mr-9 h-2.5">
+      <div className="bg-muted absolute inset-0 overflow-hidden rounded-full">
+        <div {...animation}>
+          <div
+            className={cn(
+              "h-full rounded-full transition-colors duration-300",
+              isUrgent ? "bg-destructive" : "bg-primary",
+            )}
+          />
+        </div>
       </div>
 
-      {/* 남은 시간 레이블 */}
-      <span
-        className={`absolute top-1/2 -translate-y-1/2 pl-1 text-xs font-bold whitespace-nowrap transition-colors duration-300 ${labelColor}`}
-        style={{ left: `${remainingPercent}%` }}
-      >
-        {displayTime}s
-      </span>
+      <div {...animation}>
+        <span
+          ref={labelRef}
+          className={cn(
+            "absolute top-1/2 left-full -translate-y-1/2 pl-1 text-xs font-bold whitespace-nowrap tabular-nums",
+            isUrgent ? "text-destructive" : "text-muted-foreground",
+          )}
+        />
+      </div>
     </div>
   );
 }

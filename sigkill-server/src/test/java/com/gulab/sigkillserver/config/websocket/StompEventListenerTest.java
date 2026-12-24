@@ -35,7 +35,7 @@ class StompEventListenerTest {
     }
 
     @Test
-    void disconnect_시_플레이어가_있으면_자동_퇴장_이벤트를_브로드캐스트한다() {
+    void disconnect_시_플레이어가_있으면_자동_퇴장을_예약한다() {
         // given
         Long userId = 1L;
         Player player = activePlayer(userId, "1001", "tester");
@@ -47,23 +47,7 @@ class StompEventListenerTest {
         stompEventListener.disconnectHandle(event);
 
         // then
-        verify(roomExitCoordinator).leaveRoomByDisconnect(player);
-    }
-
-    @Test
-    void disconnect_시_호스트_변경_이벤트가_있으면_추가로_브로드캐스트한다() {
-        // given
-        Long userId = 1L;
-        Player leavingPlayer = activePlayer(userId, "1001", "oldHost");
-        when(playerRepository.findById(userId)).thenReturn(Optional.of(leavingPlayer));
-
-        SessionDisconnectEvent event = createDisconnectEvent("session-1", () -> String.valueOf(userId));
-
-        // when
-        stompEventListener.disconnectHandle(event);
-
-        // then
-        verify(roomExitCoordinator).leaveRoomByDisconnect(leavingPlayer);
+        verify(roomExitCoordinator).scheduleLeaveByDisconnect(player);
     }
 
     @Test
@@ -79,7 +63,7 @@ class StompEventListenerTest {
         stompEventListener.disconnectHandle(event);
 
         // then
-        verify(roomExitCoordinator).leaveRoomByDisconnect(pendingPlayer);
+        verify(roomExitCoordinator).scheduleLeaveByDisconnect(pendingPlayer);
     }
 
     @Test
@@ -95,7 +79,7 @@ class StompEventListenerTest {
         stompEventListener.disconnectHandle(event);
 
         // then
-        verify(roomExitCoordinator).leaveRoomByDisconnect(pendingHost);
+        verify(roomExitCoordinator).scheduleLeaveByDisconnect(pendingHost);
     }
 
     @Test
@@ -110,7 +94,7 @@ class StompEventListenerTest {
         stompEventListener.disconnectHandle(event);
 
         // then
-        verify(roomExitCoordinator, never()).leaveRoomByDisconnect(any());
+        verify(roomExitCoordinator, never()).scheduleLeaveByDisconnect(any());
     }
 
     @Test
@@ -123,7 +107,7 @@ class StompEventListenerTest {
 
         // then
         verify(playerRepository, never()).findById(any());
-        verify(roomExitCoordinator, never()).leaveRoomByDisconnect(any());
+        verify(roomExitCoordinator, never()).scheduleLeaveByDisconnect(any());
     }
 
     private SessionDisconnectEvent createDisconnectEvent(String sessionId, Principal principal) {

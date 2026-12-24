@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRooms } from "@/hooks/room/use-rooms";
 import RoomItem from "@/components/room/room-item";
 import RoomListPagination from "./room-list-pagination";
-import { ItemGroup } from "@/ui/item";
+import RoomGrid from "./room-grid";
+import RoomTray from "./room-tray";
 import { EmptyData } from "@/components/common/empty-data";
 import { RefreshCwIcon } from "lucide-react";
 
@@ -12,6 +13,7 @@ const PAGE_SIZE = 6;
 export default function Rooms() {
   const [currentPage, setCurrentPage] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
+  const [isPageLoading, startTransition] = useTransition();
 
   const { data, refetch } = useRooms({
     page: currentPage,
@@ -19,7 +21,8 @@ export default function Rooms() {
   });
 
   const handlePageChange = (page: number) => {
-    setCurrentPage(page);
+    // 다음 페이지를 받는 동안 스켈레톤으로 바뀌지 않고 지금 목록을 유지한다
+    startTransition(() => setCurrentPage(page));
   };
 
   const handleRefresh = () => {
@@ -30,19 +33,23 @@ export default function Rooms() {
   const { totalPages, rooms } = data;
 
   return (
-    <>
-      <section>
-        <ItemGroup className="gap-3">
+    <div className="flex flex-1 flex-col justify-between gap-2">
+      <section
+        aria-busy={isPageLoading}
+        className="wide:my-auto transition-opacity aria-busy:opacity-50"
+      >
+        <RoomGrid>
           {rooms.map(room => (
             <RoomItem key={room.roomId} {...room} />
           ))}
-        </ItemGroup>
+        </RoomGrid>
       </section>
 
       {totalPages === 0 && rooms.length === 0 && (
         <EmptyData
+          image={<RoomTray playerCount={0} className="w-[min(18rem,55vh)]" />}
           title="방이 없습니다"
-          description="현재 생성된 방이 없습니다. 새로운 방을 만들어보세요."
+          description="방을 만들면 봇과 게임할 수 있습니다"
           buttonText="새로고침"
           buttonIcon={
             <span
@@ -56,15 +63,13 @@ export default function Rooms() {
         />
       )}
 
-      {totalPages > 0 && (
-        <div className="mt-8">
-          <RoomListPagination
-            totalPages={totalPages}
-            currentPage={currentPage}
-            handlePageChange={handlePageChange}
-          />
-        </div>
+      {totalPages > 1 && (
+        <RoomListPagination
+          totalPages={totalPages}
+          currentPage={currentPage}
+          handlePageChange={handlePageChange}
+        />
       )}
-    </>
+    </div>
   );
 }

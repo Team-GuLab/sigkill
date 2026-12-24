@@ -1,15 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <link
-      rel="icon"
-      type="image/png"
-      href="/favicon/favicon-96x96.png"
-      sizes="96x96"
-    />
+    <!-- ico에 크기를 적어 두면 SVG를 쓸 수 있는 브라우저는 SVG만 받는다 -->
+    <link rel="icon" href="/favicon/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon/favicon.svg" />
-    <link rel="shortcut icon" href="/favicon/favicon.ico" />
     <link
       rel="apple-touch-icon"
       sizes="180x180"
@@ -17,9 +12,38 @@
     />
     <link rel="manifest" href="/favicon/site.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="SIGKILL" />
-    <link rel="manifest" href="%PUBLIC_URL%/favicon/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/jua-ui.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!-- 직접 담은 글꼴(src/assets/fonts)에 없는 글자만 여기서 받는다 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Jua&display=swap"
+    />
+    <meta name="theme-color" content="#cfe8f8" />
     <title>실시간 개발 퀴즈 서바이벌</title>
+    <meta
+      name="description"
+      content="개발 퀴즈를 풀며 끝까지 살아남는 실시간 서바이벌 게임. 가입 없이 바로 시작하세요."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SIGKILL" />
+    <meta property="og:title" content="SIGKILL - 실시간 개발 퀴즈 서바이벌" />
+    <meta
+      property="og:description"
+      content="개발 퀴즈를 풀며 끝까지 살아남는 실시간 서바이벌 게임. 가입 없이 바로 시작하세요."
+    />
+    <meta
+      property="og:image"
+      content="https://sigkill-quiz.kr/favicon/web-app-manifest-512x512.png"
+    />
   </head>
   <body>
     <div id="root"></div>
