@@ -46,11 +46,12 @@ export default function GameStartButton({
 
   return (
     <Button
-      className="text-md h-full flex-1"
+      size="lg"
+      className="min-w-0 flex-1 px-3"
       onClick={handleGameStart}
       disabled={!canStart || isStarting}
     >
-      <Play className="mr-2 h-4 w-4" />
+      <Play className="fill-current" />
       게임 시작
     </Button>
   );

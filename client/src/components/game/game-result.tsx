@@ -1,0 +1,119 @@
+import { useEffect, useMemo } from "react";
+import { useNavigate } from "react-router";
+import type { GameEnd } from "@/api/game/types";
+import { useArena } from "@/app/provider/arena-provider";
+import ArenaFrame from "@/components/arena/arena-frame";
+import ArenaPage from "@/components/arena/arena-page";
+import SlimeFace from "@/components/common/slime-face";
+import { EMPTY_ARENA } from "@/game3d/types";
+import { cn } from "@/lib/utils";
+import { ROUTE_GENERATORS } from "@/routes/paths";
+import { useGamePlayers, useGameRoomId } from "@/store/game-store";
+import { useUser } from "@/store/user-store";
+import { Button } from "@/ui/button";
+import QuizReview from "./quiz-review";
+
+/** 시상대에 오르는 사람 수. 나머지는 목록으로 보여준다 */
+const PODIUM_SIZE = 3;
+
+interface GameResultProps {
+  gameEnd: GameEnd;
+}
+
+export default function GameResult({ gameEnd }: GameResultProps) {
+  const { scene } = useArena();
+  const players = useGamePlayers();
+  const roomId = useGameRoomId();
+  const myUserId = useUser()?.userId;
+  const navigate = useNavigate();
+
+  const rankings = useMemo(
+    () =>
+      gameEnd.rankings
+        .map(ranking => ({ ...ranking, isMe: ranking.userId === myUserId }))
+        // 동점이 많아 시상대가 모자라면 나를 먼저 올린다
+        .sort((a, b) => a.rank - b.rank || Number(b.isMe) - Number(a.isMe)),
+    [gameEnd, myUserId],
+  );
+
+  useEffect(() => {
+    scene?.sync({
+      ...EMPTY_ARENA,
+      stage: "PODIUM",
+      actors: [],
+      winners: rankings.slice(0, PODIUM_SIZE),
+    });
+  }, [scene, rankings]);
+
+  const handleClickConfirm = () => {
+    navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId ?? ""), { replace: true });
+  };
+
+  return (
+    <ArenaPage className="wide:flex-row wide:gap-4">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <h1 className="font-display flex h-12 items-center text-[1.8125rem]">
+          게임 결과
+        </h1>
+        <ArenaFrame />
+      </div>
+
+      <main
+        className={cn(
+          "animate-in fade-in slide-in-from-bottom-8 shadow-soft wide:m-0 wide:max-h-none wide:w-96 wide:rounded-[1.75rem] pointer-events-auto -mx-4 -mb-5 flex flex-col rounded-t-[1.75rem] bg-white duration-500",
+          // 시상대가 보일 자리를 남긴다
+          scene ? "max-h-[56%]" : "max-h-[90%]",
+        )}
+      >
+        <div className="wide:flex-1 min-h-0 overflow-y-auto px-5 pt-4">
+          <ol>
+            {rankings.map(
+              ({ userId, rank, nickname, score, isMe }, position) => {
+                const isDead =
+                  players.find(player => player.userId === userId)?.status ===
+                  "DEAD";
+
+                return (
+                  <li
+                    key={userId}
+                    className={cn(
+                      "flex h-10 items-center gap-2 text-[0.9375rem]",
+                      // 시상대에 보이는 사람은 스크린리더만 읽는다
+                      scene && position < PODIUM_SIZE && "sr-only",
+                    )}
+                  >
+                    <span className="font-display text-muted-foreground w-4 text-[1.0625rem]">
+                      {rank}
+                    </span>
+                    <SlimeFace
+                      look={scene?.getLook(userId) ?? userId}
+                      isDead={isDead}
+                      className="size-10"
+                    />
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 truncate",
+                        isMe && "text-primary font-bold",
+                      )}
+                    >
+                      {nickname}
+                      {isDead && <span className="sr-only">(탈락)</span>}
+                    </span>
+                    <span className="font-medium">{score}점</span>
+                  </li>
+                );
+              },
+            )}
+          </ol>
+          <QuizReview />
+        </div>
+
+        <div className="px-5 pt-2 pb-5">
+          <Button size="lg" className="w-full" onClick={handleClickConfirm}>
+            확인
+          </Button>
+        </div>
+      </main>
+    </ArenaPage>
+  );
+}

@@ -1,6 +1,5 @@
 import { useParams } from "react-router";
 import { MAX_CAPACITY } from "@/constants/room";
-import ArenaCard from "@/components/arena/arena-card";
 import ArenaPage from "@/components/arena/arena-page";
 import MuteButton from "@/components/game/mute-button";
 import AddBotButton from "@/components/room/add-bot-button";
@@ -29,42 +28,43 @@ export default function WaitingRoom() {
 
   return (
     <ArenaPage>
-      <div className="mx-auto w-full max-w-xl">
-        <ArenaCard>
-          <div className="flex h-6 items-center gap-2">
-            <h1 className="truncate">{roomInfo?.roomTitle}</h1>
-            {me && (
-              <span className="mr-auto text-slate-500">
-                {players.length}/{capacity}
-              </span>
-            )}
-            {isHost && (
-              <AddBotButton
-                roomId={roomId}
-                isFull={players.length >= capacity}
-              />
-            )}
-            {me && <InviteButton roomId={roomId} />}
-            <MuteButton className={me ? undefined : "ml-auto"} />
-          </div>
-        </ArenaCard>
-      </div>
+      <header className="pointer-events-auto flex h-12 items-center gap-3">
+        <LeaveButton roomId={roomId} />
+        <div className="mr-auto min-w-0">
+          <h1 className="font-display truncate text-2xl leading-tight">
+            {roomInfo?.roomTitle}
+          </h1>
+          {me && (
+            <p className="text-muted-foreground text-[0.9375rem] leading-tight font-medium">
+              {players.length}/{capacity}
+            </p>
+          )}
+        </div>
+        <MuteButton />
+      </header>
 
       <LobbyStage players={players} capacity={capacity} />
 
-      <div className="animate-in fade-in slide-in-from-bottom-4 pointer-events-auto mx-auto flex h-12 w-full max-w-xl items-center gap-2 duration-300">
-        <LeaveButton roomId={roomId} />
-        {isHost && (
-          <GameStartButton
-            roomId={roomId}
-            players={players}
-            canStart={isAllGuestsReady}
-          />
-        )}
-        {me && !isHost && (
-          <ReadyButton roomId={roomId} myReadyStatus={me.status === "READY"} />
-        )}
-      </div>
+      {me && (
+        <div className="animate-in fade-in slide-in-from-bottom-4 pointer-events-auto mx-auto flex w-full max-w-xl items-center gap-2 duration-300">
+          {isHost && (
+            <AddBotButton roomId={roomId} isFull={players.length >= capacity} />
+          )}
+          <InviteButton roomId={roomId} />
+          {isHost ? (
+            <GameStartButton
+              roomId={roomId}
+              players={players}
+              canStart={isAllGuestsReady}
+            />
+          ) : (
+            <ReadyButton
+              roomId={roomId}
+              myReadyStatus={me.status === "READY"}
+            />
+          )}
+        </div>
+      )}
     </ArenaPage>
   );
 }

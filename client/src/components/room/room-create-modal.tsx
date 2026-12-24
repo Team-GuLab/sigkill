@@ -1,11 +1,8 @@
-"use client";
-
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   DialogClose,
 } from "@/ui/dialog";
 import { Button } from "@/ui/button";
@@ -54,9 +51,14 @@ export function RoomCreateModal({ open, onOpenChange }: RoomCreateModalProps) {
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle>방 생성</DialogTitle>
           <DialogClose asChild>
-            <button className="rounded-sm opacity-70 transition-opacity hover:opacity-100">
-              <X className="h-4 w-4 text-black" />
-            </button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="닫기"
+              className="-my-2 -mr-3"
+            >
+              <X />
+            </Button>
           </DialogClose>
         </DialogHeader>
 
@@ -74,15 +76,13 @@ export function RoomCreateModal({ open, onOpenChange }: RoomCreateModalProps) {
             />
           </Field>
 
-          <DialogFooter className="flex w-full flex-col gap-2 sm:flex-row sm:justify-stretch">
-            <Button
-              type="submit"
-              className="flex-1"
-              disabled={!roomTitle || isCreatingRoom}
-            >
-              생성하기
-            </Button>
-          </DialogFooter>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={!roomTitle || isCreatingRoom}
+          >
+            생성하기
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

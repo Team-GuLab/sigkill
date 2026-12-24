@@ -2,7 +2,8 @@ import { useState, useTransition } from "react";
 import { useRooms } from "@/hooks/room/use-rooms";
 import RoomItem from "@/components/room/room-item";
 import RoomListPagination from "./room-list-pagination";
-import { ItemGroup } from "@/ui/item";
+import RoomGrid from "./room-grid";
+import RoomTray from "./room-tray";
 import { EmptyData } from "@/components/common/empty-data";
 import { RefreshCwIcon } from "lucide-react";
 
@@ -32,20 +33,21 @@ export default function Rooms() {
   const { totalPages, rooms } = data;
 
   return (
-    <>
+    <div className="flex flex-1 flex-col justify-between gap-2">
       <section
         aria-busy={isPageLoading}
-        className="transition-opacity aria-busy:opacity-50"
+        className="wide:my-auto transition-opacity aria-busy:opacity-50"
       >
-        <ItemGroup className="gap-3">
+        <RoomGrid>
           {rooms.map(room => (
             <RoomItem key={room.roomId} {...room} />
           ))}
-        </ItemGroup>
+        </RoomGrid>
       </section>
 
       {totalPages === 0 && rooms.length === 0 && (
         <EmptyData
+          image={<RoomTray playerCount={0} className="w-[min(18rem,55vh)]" />}
           title="방이 없습니다"
           buttonText="새로고침"
           buttonIcon={
@@ -61,14 +63,12 @@ export default function Rooms() {
       )}
 
       {totalPages > 1 && (
-        <div className="mt-8">
-          <RoomListPagination
-            totalPages={totalPages}
-            currentPage={currentPage}
-            handlePageChange={handlePageChange}
-          />
-        </div>
+        <RoomListPagination
+          totalPages={totalPages}
+          currentPage={currentPage}
+          handlePageChange={handlePageChange}
+        />
       )}
-    </>
+    </div>
   );
 }

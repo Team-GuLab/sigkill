@@ -10,6 +10,7 @@ npm run build      # tsc + vite build
 npm run lint       # ESLint
 npm run test       # Vitest (unit/component tests)
 npm run preview    # Preview production build
+npm run images     # Re-render src/assets from the game models (needs Google Chrome)
 ```
 
 Playwright E2E tests are in `src/__tests__/e2e/`. The command starts the API server (`./gradlew bootTestRun`, Java 21, no Redis) and the dev server by itself, unless `VITE_API_DOMAIN` points to another server:
@@ -54,6 +55,7 @@ src/
 ├── api/           # API functions + WebSocket message handlers + types
 ├── app/config/    # WebSocket client singleton + STOMP subscribe manager
 ├── app/provider/  # TanStack Query provider
+├── assets/        # Images rendered from the game models by scripts/images.ts
 ├── components/    # Feature components (room/, common/)
 ├── constants/     # App-wide constants
 ├── game3d/        # Three.js arena scene (no React/store/server dependency)
@@ -98,6 +100,15 @@ Pages sit on top of the full-screen canvas inside `ArenaPage`, which lets clicks
 - `board.ts` (case, lights), `keycap.ts`, `slime.ts` (body, faces, accessories), `effects.ts` (particles) are models only; `character.ts` owns movement and state; `game-scene.ts` owns the flow and camera.
 - **Traps:** one file per trap in `game3d/traps/`. A `TrapFactory` animates its prop and passes each victim a `Death` pose, so `character.ts` needs no per-trap branch. To add one: add the name to `TRAP_TYPES` (`types.ts`) and register the factory in `traps/index.ts`. Each round uses a different trap: `pickTrap()` shuffles them by `gameId`, so everyone in the game sees the same one.
 - All models are code-built geometry (no model files). Merge same-material parts with `mergeParts()` (`shapes.ts`) to save draw calls.
+
+The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the keyboard and shows the top three on keycap blocks (`podium.ts`). Everyone else is listed next to it. Tied players share a rank and a block height.
+
+### Look
+
+- Theme tokens live in `src/index.css`. Surfaces are white, borderless and lifted by `shadow-soft`; the sky gradient is on `body`. Use `font-display` (Jua) for headings, names and buttons, and the default font for longer text.
+- Buttons come from `ui/button.tsx`: `lg` for the main action, `chip` and `icon` with `variant="secondary"` for the rest.
+- Screens outside the arena show the same characters as images: `SlimeFace` (`look` is the same number the scene uses, see `GameScene.getLook()`) and `RoomTray`. Run `npm run images` after changing `palette.ts`, `slime.ts` or `key-block.ts`.
+- `wide:` targets landscape screens (aspect ratio of at least 8/5), including phones held sideways.
 
 ### Sound
 

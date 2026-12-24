@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import type { Player } from "@/api/room/types";
 import { useArena } from "@/app/provider/arena-provider";
 import ArenaFrame from "@/components/arena/arena-frame";
-import { TRAP_TYPES } from "@/game3d/types";
+import { EMPTY_ARENA } from "@/game3d/types";
 import { useUser } from "@/store/user-store";
 import { cn } from "@/lib/utils";
 import PlayerList from "./player-list";
@@ -21,11 +21,8 @@ export default function LobbyStage({ players, capacity }: LobbyStageProps) {
     // 게임에서 막 돌아와 명단을 받기 전이면 있던 캐릭터를 그대로 둔다
     if (!scene || players.length === 0) return;
     scene.sync({
+      ...EMPTY_ARENA,
       stage: "LOBBY",
-      trap: TRAP_TYPES[0],
-      quizDuration: 0,
-      choices: [],
-      correctChoiceNumber: null,
       actors: players.map(({ userId, nickname, role, status }) => ({
         userId,
         nickname,

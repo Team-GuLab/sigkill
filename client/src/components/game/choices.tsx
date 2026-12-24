@@ -22,17 +22,15 @@ export default function Choices({
   const getChoiceClassName = (number: number) => {
     if (!quizEndAnswer) {
       return selectedChoiceNumber === number
-        ? "border-primary bg-primary hover:bg-primary text-white hover:text-white"
-        : "border-slate-300 border-l-6 border-l-(--zone) bg-slate-50 text-slate-700 hover:border-primary-500 hover:bg-primary-50";
+        ? "bg-primary text-primary-foreground hover:bg-primary"
+        : "border-b-(--zone)";
     }
 
     if (number === quizEndAnswer.correctChoiceNumber) {
-      return "border-green-500 bg-green-50 text-green-700";
+      return "bg-success text-white";
     }
-    if (number === selectedChoiceNumber) {
-      return "border-red-500 bg-red-50 text-red-700";
-    }
-    return "border-slate-200 bg-slate-50 text-slate-400";
+    if (number === selectedChoiceNumber) return "text-destructive";
+    return "text-muted-foreground";
   };
 
   return (
@@ -40,9 +38,9 @@ export default function Choices({
       {quiz?.choices.map(choice => (
         <Button
           key={choice.number}
-          variant="outline"
+          variant="secondary"
           className={cn(
-            "hover:text-secondary relative h-auto min-h-12 border-2 px-3 text-sm font-medium break-keep whitespace-normal",
+            "h-auto min-h-14 rounded-3xl border-b-6 border-transparent px-4 py-1.5 break-keep whitespace-normal",
             getChoiceClassName(choice.number),
           )}
           // 3D 경기장의 구역 색과 맞춘다
@@ -57,12 +55,12 @@ export default function Choices({
           {choice.number}. {choice.text}
           {quizEndAnswer &&
             choice.number === quizEndAnswer.correctChoiceNumber && (
-              <Check size={18} strokeWidth={2.5} className="text-green-600" />
+              <Check strokeWidth={2.5} />
             )}
           {quizEndAnswer &&
             choice.number === selectedChoiceNumber &&
             choice.number !== quizEndAnswer.correctChoiceNumber && (
-              <X size={18} strokeWidth={2.5} className="text-red-600" />
+              <X strokeWidth={2.5} />
             )}
         </Button>
       ))}

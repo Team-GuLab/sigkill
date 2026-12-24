@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useArena } from "@/app/provider/arena-provider";
 
 /** 화면에서 경기장이 들어갈 자리. 크기가 바뀌면 카메라가 따라간다 */
-export default function ArenaFrame({ children }: { children: ReactNode }) {
+export default function ArenaFrame({ children }: { children?: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const { scene } = useArena();
 
@@ -11,8 +11,7 @@ export default function ArenaFrame({ children }: { children: ReactNode }) {
     if (!scene || !element) return;
 
     const measure = () => {
-      const { top, height } = element.getBoundingClientRect();
-      scene.setFrame(top, height);
+      scene.setFrame(element.getBoundingClientRect());
     };
     measure();
     const observer = new ResizeObserver(measure);
