@@ -89,7 +89,7 @@ jobs:
           host: ${{ secrets.PROD_WAS_HOST }}
           username: ${{ secrets.OCI_USER }}
           key: ${{ secrets.OCI_SSH_KEY }}
-          source: dist/
+          source: dist/,client/nginx/static-files.conf
           target: /tmp/sigkill-client/
 
       - name: Swap static files and reload nginx
@@ -107,6 +107,13 @@ jobs:
             sudo mkdir -p "$(dirname "$DEPLOY_DIR")"
             sudo rm -rf "$DEPLOY_DIR"
             sudo mv "$STAGING_DIR" "$DEPLOY_DIR"
+
+            # 서버와 맞지 않는 설정이면 압축과 캐시 없이 배포를 이어간다
+            NGINX_CONF=/etc/nginx/conf.d/sigkill-static-files.conf
+            if ! { sudo install -m 644 /tmp/sigkill-client/client/nginx/static-files.conf "$NGINX_CONF" && sudo nginx -t; }; then
+              echo "::warning::nginx 압축·캐시 설정을 적용하지 못했습니다"
+              sudo rm -f "$NGINX_CONF"
+            fi
             rm -rf /tmp/sigkill-client
 
             sudo nginx -t
