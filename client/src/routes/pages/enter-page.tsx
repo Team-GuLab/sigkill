@@ -1,5 +1,6 @@
 import { AppError } from "@/api/axios";
-import logo from "@/assets/logo.webp";
+import logo from "@/assets/logo.avif";
+import smallLogo from "@/assets/logo-small.avif";
 import { joinRoom } from "@/api/room";
 import { guestLogin } from "@/api/user";
 import { useLogin } from "@/store/user-store";
@@ -50,6 +51,8 @@ export default function EnterPage() {
         <h1 className="animate-in fade-in zoom-in-95 wide:mx-0 wide:h-full wide:flex-[1.3] -mx-10 min-h-0 flex-1 duration-500">
           <img
             src={logo}
+            srcSet={`${smallLogo} 900w, ${logo} 1170w`}
+            sizes="(min-aspect-ratio: 8/5) 84vh, min(100vw + 40px, 488px)"
             alt="SIGKILL"
             width={1170}
             height={1260}

@@ -1,8 +1,9 @@
 /**
  * 게임 모델로 화면에 쓰는 그림(src/assets)을 다시 만든다.
- * palette.ts나 캐릭터 모양을 바꾼 뒤 `npm run images`로 실행한다. Google Chrome이 필요하다.
+ * palette.ts나 캐릭터 모양을 바꾼 뒤 `npm run images`로 실행한다. macOS와 Google Chrome이 필요하다.
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 import { createServer } from "vite";
@@ -29,7 +30,16 @@ try {
   for (const [name, url] of Object.entries(images)) {
     const file = path.join(root, "src/assets", name);
     await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, Buffer.from(url.split(",")[1], "base64"));
+    const image = Buffer.from(url.split(",")[1], "base64");
+    if (!file.endsWith(".avif")) {
+      await writeFile(file, image);
+      continue;
+    }
+    const png = `${file}.png`;
+    await writeFile(png, image);
+    const options = ["-s", "format", "avif", "-s", "formatOptions", "60"];
+    execFileSync("sips", [...options, png, "--out", file], { stdio: "ignore" });
+    await rm(png);
   }
   console.log(`그림 ${Object.keys(images).length}개를 만들었습니다.`);
 } finally {

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "tailwind-scrollbar-hide/v4";
+@import "./assets/fonts/jua.css";
 
 /* 어두운 테마는 없다. 정의를 지우면 dark:가 기기의 다크 모드를 따라간다 */
 @custom-variant dark (&:is(.dark *));

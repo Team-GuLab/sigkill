@@ -10,7 +10,8 @@ npm run build      # tsc + vite build
 npm run lint       # ESLint
 npm run test       # Vitest (unit/component tests)
 npm run preview    # Preview production build
-npm run images     # Re-render src/assets from the game models (needs Google Chrome)
+npm run images     # Re-render src/assets from the game models (needs macOS and Google Chrome)
+npm run fonts      # Rebuild src/assets/fonts from the characters the app uses
 ```
 
 Playwright E2E tests are in `src/__tests__/e2e/`. The command starts the API server (`./gradlew bootTestRun`, Java 21, no Redis) and the dev server by itself, unless `VITE_API_DOMAIN` points to another server:
@@ -31,7 +32,7 @@ npx vitest run src/api/room/test/subscribe-room.test.ts
 
 Vitest runs only `*.test.ts(x)`; `*.spec.ts` belongs to Playwright. PRs that touch `client/` run lint, Vitest and build in `.github/workflows/check-sigkill-client.yml`, so keep `npm run lint` at zero errors.
 
-`nginx/static-files.conf` holds the gzip/cache settings for the web server. Deploys do not apply it; someone with server access must.
+`nginx/static-files.conf` holds the gzip/cache settings for the web server. Each deploy copies it to `/etc/nginx/conf.d/`; if `nginx -t` rejects it, the deploy removes it and continues, so check the response headers after changing it.
 
 ## Architecture
 
@@ -106,6 +107,7 @@ The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the k
 ### Look
 
 - Theme tokens live in `src/index.css`. Surfaces are white, borderless and lifted by `shadow-soft`; the sky gradient is on `body`. Use `font-display` (Jua) for headings, names and buttons, and the default font for longer text.
+- Jua is served from `src/assets/fonts` with only the characters in the UI, nicknames and `quiz.json`; Google Fonts supplies the rest. Run `npm run fonts` after adding UI text or quizzes. Skipping it only costs extra downloads.
 - Buttons come from `ui/button.tsx`: `lg` for the main action, `chip` and `icon` with `variant="secondary"` for the rest.
 - Screens outside the arena show the same characters as images: `SlimeFace` (`look` is the same number the scene uses, see `GameScene.getLook()`) and `RoomTray`. Run `npm run images` after changing `palette.ts`, `slime.ts` or `key-block.ts`.
 - `wide:` targets landscape screens (aspect ratio of at least 8/5), including phones held sideways.

@@ -2,14 +2,9 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <link
-      rel="icon"
-      type="image/png"
-      href="/favicon/favicon-96x96.png"
-      sizes="96x96"
-    />
+    <!-- ico에 크기를 적어 두면 SVG를 쓸 수 있는 브라우저는 SVG만 받는다 -->
+    <link rel="icon" href="/favicon/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon/favicon.svg" />
-    <link rel="shortcut icon" href="/favicon/favicon.ico" />
     <link
       rel="apple-touch-icon"
       sizes="180x180"
@@ -18,6 +13,14 @@
     <link rel="manifest" href="/favicon/site.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="SIGKILL" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/jua-ui.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!-- 직접 담은 글꼴(src/assets/fonts)에 없는 글자만 여기서 받는다 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
