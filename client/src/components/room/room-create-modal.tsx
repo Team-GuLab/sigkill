@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { ROUTE_GENERATORS } from "@/routes/paths";
 import { useNavigate } from "react-router";
 import { useSetRoomInfo } from "@/store/room-store";
+import { useUser } from "@/store/user-store";
 import { X } from "lucide-react";
 
 interface RoomCreateModalProps {
@@ -25,6 +26,7 @@ export function RoomCreateModal({ open, onOpenChange }: RoomCreateModalProps) {
   const [title, setTitle] = useState("");
   const navigate = useNavigate();
   const setRoomInfo = useSetRoomInfo();
+  const defaultTitle = `${useUser()?.nickname ?? "Guest"}의 게임`;
 
   const { mutate: createRoom, isPending: isCreatingRoom } = useCreateRoom({
     onSuccess: ({ room }) => {
@@ -37,12 +39,10 @@ export function RoomCreateModal({ open, onOpenChange }: RoomCreateModalProps) {
     },
   });
 
-  const roomTitle = title.trim();
-
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!roomTitle || isCreatingRoom) return;
-    createRoom({ roomTitle });
+    if (isCreatingRoom) return;
+    createRoom({ roomTitle: title.trim() || defaultTitle });
   };
 
   return (
@@ -69,18 +69,13 @@ export function RoomCreateModal({ open, onOpenChange }: RoomCreateModalProps) {
             </FieldLabel>
             <Input
               id="room-title"
-              placeholder="방 제목"
-              required
+              placeholder={defaultTitle}
               onChange={e => setTitle(e.target.value)}
               autoComplete="off"
             />
           </Field>
 
-          <Button
-            type="submit"
-            size="lg"
-            disabled={!roomTitle || isCreatingRoom}
-          >
+          <Button type="submit" size="lg" disabled={isCreatingRoom}>
             생성하기
           </Button>
         </form>
