@@ -23,6 +23,7 @@ import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -31,6 +32,7 @@ import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
 import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
+import org.springframework.messaging.simp.user.SimpUserRegistry;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
@@ -54,6 +56,9 @@ class RoomLifecycleStompTest {
 
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private SimpUserRegistry userRegistry;
 
     @Test
     void 연결이_끊겨도_5초_안에_다시_연결하면_방에_남는다() throws Exception {
@@ -349,8 +354,12 @@ class RoomLifecycleStompTest {
             sendJson(destination, Map.of("roomId", roomId));
         }
 
+        /**
+         * 끊기 요청은 바로 끝나지만 서버는 조금 뒤에 알아챈다. 다음 요청이 앞지르지 않도록 서버가 알아챌 때까지 기다린다
+         */
         void disconnect() {
             session.disconnect();
+            await().atMost(5, TimeUnit.SECONDS).until(() -> userRegistry.getUser(String.valueOf(userId)) == null);
         }
 
         List<JsonNode> messages(String type) {
