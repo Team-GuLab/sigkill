@@ -214,20 +214,37 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await expect(toasts(page)).toHaveCount(0);
   });
 
-  test("Enter로 방을 만들고, 빈 제목으로는 만들 수 없다", async ({ page }) => {
+  test("Enter로 방을 만든다", async ({ page }) => {
     await login(page);
     await page.getByRole("button", { name: "방 생성" }).click();
     const title = page.getByLabel("방 제목");
-
-    await title.fill("   ");
-    await expect(page.getByRole("button", { name: "생성하기" })).toBeDisabled();
-    await title.press("Enter");
-    await expect(page).toHaveURL(ROUTE_PATHS.ROOM_LIST);
 
     await title.fill("엔터로 만들기");
     await title.press("Enter");
     await expect(page).toHaveURL(/\/waiting-room\//);
   });
+
+  for (const [name, input] of [
+    ["비워 두면", ""],
+    ["공백만 적으면", "   "],
+  ]) {
+    test(`제목을 ${name} 안내된 기본 제목으로 방을 만든다`, async ({
+      page,
+    }) => {
+      await login(page);
+      await page.getByRole("button", { name: "방 생성" }).click();
+      const title = page.getByLabel("방 제목");
+      await expect(title).toHaveAttribute("placeholder", /.+의 게임$/);
+      const defaultTitle = await title.getAttribute("placeholder");
+
+      await title.fill(input);
+      await page.getByRole("button", { name: "생성하기" }).click();
+      await expect(page).toHaveURL(/\/waiting-room\//);
+      await expect(
+        page.getByRole("heading", { name: defaultTitle! }),
+      ).toBeVisible();
+    });
+  }
 
   test("로그인이 만료됐으면 다시 로그인한 뒤 그 방으로 돌아간다", async ({
     page,
