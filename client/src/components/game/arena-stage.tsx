@@ -7,7 +7,8 @@ import {
 } from "react";
 import { useArena } from "@/app/provider/arena-provider";
 import ArenaFrame from "@/components/arena/arena-frame";
-import { type ArenaState, TRAP_TYPES } from "@/game3d/types";
+import { pickTrap } from "@/game3d/traps/pick-trap";
+import type { ArenaState } from "@/game3d/types";
 import { useGameId, useGamePhase, useGamePlayers } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 import Choices from "./choices";
@@ -35,8 +36,7 @@ const useArenaState = (selectedChoiceNumber: number | null): ArenaState => {
 
     return {
       stage: STAGE_BY_PHASE[phase.status],
-      // 한 게임에서는 한 가지 함정만. 게임 ID로 정해 모두가 같은 연출을 본다
-      trap: TRAP_TYPES[(gameId ?? 0) % TRAP_TYPES.length],
+      trap: pickTrap(gameId ?? 0, quiz?.currentQuizIndex ?? 0),
       quizDuration: quiz ? quiz.endTime - quiz.startTime : 0,
       choices: quiz?.choices ?? [],
       correctChoiceNumber: isResult ? phase.answer.correctChoiceNumber : null,

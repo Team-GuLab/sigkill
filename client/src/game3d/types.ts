@@ -25,7 +25,7 @@ export type SceneSound =
 export interface ArenaState {
   /** LOBBY는 대기방. 게임이 시작돼도 같은 캐릭터가 그대로 이어진다 */
   stage: "LOBBY" | "WAITING" | "ANSWERING" | "RESULT" | "FINISHED";
-  /** 이번 게임에서 쓰는 함정 */
+  /** 이번 라운드에서 쓰는 함정 */
   trap: TrapType;
   choices: { number: number; text: string }[];
   /** 문제 하나를 푸는 시간(ms) */
