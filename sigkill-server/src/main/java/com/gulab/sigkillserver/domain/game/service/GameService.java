@@ -1,6 +1,5 @@
 package com.gulab.sigkillserver.domain.game.service;
 
-import static com.gulab.sigkillserver.domain.game.constant.GameConstants.TEST_CATEGORY_ID;
 import static com.gulab.sigkillserver.domain.game.exception.GameErrorCode.GAME_IN_PROGRESS;
 import static com.gulab.sigkillserver.domain.game.exception.GameErrorCode.GAME_NOT_FOUND;
 import static com.gulab.sigkillserver.domain.game.exception.GameErrorCode.GAME_PLAYER_NOT_FOUND;
@@ -36,6 +35,7 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizResult;
 import com.gulab.sigkillserver.domain.game.model.Game;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizCategory;
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoice;
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
@@ -87,13 +87,10 @@ public class GameService {
             // 검증
             validateGameNotInProgress(lockedRoom);
 
-            String quizCategoryId = GameConstants.DEFAULT_CATEGORY_ID;
-            if (lockedRoom.getRoomTitle().startsWith(GameConstants.TEST_ROOM_TITLE_PREFIX)) {
-                quizCategoryId = TEST_CATEGORY_ID;
-            }
-
             // 퀴즈 정보 가져오기
-            List<Long> quizIds = pickQuizIds(lockedRoom, quizCategoryId);
+            boolean isTestRoom = lockedRoom.getRoomTitle().startsWith(GameConstants.TEST_ROOM_TITLE_PREFIX);
+            List<Long> quizIds = pickQuizIds(
+                    lockedRoom, isTestRoom ? Set.of(QuizCategory.TEST) : QuizCategory.PLAYABLE);
 
             // Game 객체 생성
             Game game = Game.create(lockedRoom.getRoomId(), quizIds);
@@ -380,9 +377,9 @@ public class GameService {
     /**
      * 이 방에서 아직 내지 않은 퀴즈를 뽑는다. 남은 퀴즈가 모자라면 기록을 비우고 처음부터 다시 돈다
      */
-    private List<Long> pickQuizIds(Room room, String categoryId) {
+    private List<Long> pickQuizIds(Room room, Set<QuizCategory> categories) {
         Set<Long> askedQuizIds = room.getAskedQuizIds();
-        List<Long> quizIds = quizRepository.findByCategoryId(categoryId, GameConstants.QUIZ_COUNT, askedQuizIds)
+        List<Long> quizIds = quizRepository.findByCategories(categories, GameConstants.QUIZ_COUNT, askedQuizIds)
                 .stream()
                 .map(Quiz::quizId)
                 .toList();

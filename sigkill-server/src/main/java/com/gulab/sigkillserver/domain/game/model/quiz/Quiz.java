@@ -7,7 +7,7 @@ import java.util.List;
  */
 public record Quiz(
         long quizId,
-        String categoryId,
+        QuizCategory category,
         String question,
         String explanation,
         long correctChoiceId,

@@ -1,7 +1,7 @@
 [
   {
     "quizId": 1,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "TCP 3-way 첫 패킷은?",
     "explanation": "연결 요청은 클라이언트의 SYN으로 시작한다.",
     "correctChoiceId": 1,
@@ -28,7 +28,7 @@
   },
   {
     "quizId": 2,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "DNS 기본 포트 번호는?",
     "explanation": "DNS는 기본적으로 53번 포트를 사용한다.",
     "correctChoiceId": 7,
@@ -55,7 +55,7 @@
   },
   {
     "quizId": 3,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "이진 탐색 시간복잡도는?",
     "explanation": "탐색 범위를 절반씩 줄여 O(log n)이다.",
     "correctChoiceId": 10,
@@ -82,7 +82,7 @@
   },
   {
     "quizId": 4,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "스택 구조 특징은?",
     "explanation": "스택은 마지막에 넣은 데이터가 먼저 나온다.",
     "correctChoiceId": 14,
@@ -109,7 +109,7 @@
   },
   {
     "quizId": 5,
-    "categoryId": "CS",
+    "category": "WEB",
     "question": "HTTP의 기본 특성은?",
     "explanation": "HTTP는 기본적으로 무상태다.",
     "correctChoiceId": 18,
@@ -136,7 +136,7 @@
   },
   {
     "quizId": 6,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "스레드의 특징으로 맞는 것은?",
     "explanation": "스레드는 같은 프로세스 주소 공간을 공유한다.",
     "correctChoiceId": 23,
@@ -163,7 +163,7 @@
   },
   {
     "quizId": 7,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "교착상태 필요 조건이 아닌 것은?",
     "explanation": "교착상태는 비선점 조건이 필요하다.",
     "correctChoiceId": 28,
@@ -190,7 +190,7 @@
   },
   {
     "quizId": 8,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "INNER JOIN 결과는?",
     "explanation": "두 테이블에서 조건이 맞는 행만 반환한다.",
     "correctChoiceId": 31,
@@ -217,7 +217,7 @@
   },
   {
     "quizId": 9,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "캐시 hit ratio 뜻은?",
     "explanation": "전체 요청 중 캐시 적중 요청의 비율이다.",
     "correctChoiceId": 34,
@@ -244,7 +244,7 @@
   },
   {
     "quizId": 10,
-    "categoryId": "CS",
+    "category": "PROGRAMMING",
     "question": "가비지 컬렉션의 역할은?",
     "explanation": "더 이상 참조되지 않는 메모리를 회수한다.",
     "correctChoiceId": 38,
@@ -270,7 +270,7 @@
   },
   {
     "quizId": 11,
-    "categoryId": "TEST",
+    "category": "TEST",
     "question": "테스트용 퀴즈 1번입니다.",
     "explanation": "테스트용 정답은 '정답'이다.",
     "correctChoiceId": 41,
@@ -296,7 +296,7 @@
   },
   {
     "quizId": 12,
-    "categoryId": "TEST",
+    "category": "TEST",
     "question": "테스트용 퀴즈 2번입니다.",
     "explanation": "테스트용 정답은 '정답'이다.",
     "correctChoiceId": 45,
@@ -322,7 +322,7 @@
   },
   {
     "quizId": 13,
-    "categoryId": "TEST",
+    "category": "TEST",
     "question": "테스트용 퀴즈 3번입니다.",
     "explanation": "테스트용 정답은 '정답'이다.",
     "correctChoiceId": 49,
@@ -348,7 +348,7 @@
   },
   {
     "quizId": 14,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "운영체제의 핵심 역할은?",
     "explanation": "운영체제는 CPU, 메모리, 입출력 장치 같은 하드웨어 자원을 관리한다.",
     "correctChoiceId": 54,
@@ -374,7 +374,7 @@
   },
   {
     "quizId": 15,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "CPU 할당을 기다리는 프로세스 상태는?",
     "explanation": "READY 상태는 실행 가능하지만 CPU를 아직 배정받지 못한 상태다.",
     "correctChoiceId": 57,
@@ -401,7 +401,7 @@
   },
   {
     "quizId": 16,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "커널 모드에서만 직접 수행할 수 있는 작업은?",
     "explanation": "입출력 장치 제어 같은 특권 명령은 커널 모드에서만 실행할 수 있다.",
     "correctChoiceId": 64,
@@ -427,7 +427,7 @@
   },
   {
     "quizId": 17,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "선점형 스케줄링의 특징은?",
     "explanation": "선점형은 더 높은 우선순위 작업이 오면 실행 중인 프로세스의 CPU를 회수할 수 있다.",
     "correctChoiceId": 67,
@@ -454,7 +454,7 @@
   },
   {
     "quizId": 18,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "페이지 폴트가 발생하는 경우는?",
     "explanation": "참조한 페이지가 현재 물리 메모리에 없으면 페이지 폴트가 발생한다.",
     "correctChoiceId": 72,
@@ -481,7 +481,7 @@
   },
   {
     "quizId": 19,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "가상 메모리의 장점으로 맞는 것은?",
     "explanation": "가상 메모리는 실제 RAM보다 큰 논리 주소 공간을 제공하고 메모리 활용을 돕는다.",
     "correctChoiceId": 74,
@@ -508,7 +508,7 @@
   },
   {
     "quizId": 20,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "문맥 교환 시 주로 저장하는 정보는?",
     "explanation": "다시 실행하려면 레지스터 값과 프로그램 카운터 같은 실행 문맥을 보존해야 한다.",
     "correctChoiceId": 77,
@@ -534,7 +534,7 @@
   },
   {
     "quizId": 21,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "LRU 페이지 교체 방식이 제거하는 페이지는?",
     "explanation": "LRU는 가장 오랫동안 참조되지 않은 페이지를 교체 대상으로 선택한다.",
     "correctChoiceId": 82,
@@ -561,7 +561,7 @@
   },
   {
     "quizId": 22,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "세마포어의 P(wait) 연산 의미는?",
     "explanation": "P 연산은 자원을 획득하려고 시도하고 사용할 수 없으면 대기한다.",
     "correctChoiceId": 87,
@@ -588,7 +588,7 @@
   },
   {
     "quizId": 23,
-    "categoryId": "CS",
+    "category": "OPERATING_SYSTEM",
     "question": "교착상태 회피 알고리즘으로 알려진 것은?",
     "explanation": "은행원 알고리즘은 자원 할당 후에도 안전 상태를 유지하는지 검사해 교착상태를 회피한다.",
     "correctChoiceId": 92,
@@ -615,7 +615,7 @@
   },
   {
     "quizId": 24,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "큐(Queue) 구조의 처리 순서는?",
     "explanation": "큐는 먼저 들어온 데이터가 먼저 나오는 FIFO 구조다.",
     "correctChoiceId": 93,
@@ -642,7 +642,7 @@
   },
   {
     "quizId": 25,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "배열에서 인덱스로 원소에 접근하는 시간복잡도는?",
     "explanation": "배열은 메모리에 연속 저장되므로 인덱스를 통한 임의 접근이 O(1)이다.",
     "correctChoiceId": 98,
@@ -669,7 +669,7 @@
   },
   {
     "quizId": 26,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "연결 리스트가 배열보다 삽입에 유리한 이유는?",
     "explanation": "연결 리스트는 노드 연결만 바꾸면 되므로 대량의 원소 이동이 필요 없다.",
     "correctChoiceId": 103,
@@ -696,7 +696,7 @@
   },
   {
     "quizId": 27,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "해시 테이블의 평균 탐색 시간복잡도는?",
     "explanation": "해시 함수가 잘 동작하면 해시 테이블의 평균 탐색은 O(1)에 가깝다.",
     "correctChoiceId": 108,
@@ -723,7 +723,7 @@
   },
   {
     "quizId": 28,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "최대 힙(Max Heap)의 루트 노드 특징은?",
     "explanation": "최대 힙에서는 부모가 자식보다 크거나 같으므로 루트가 최댓값이다.",
     "correctChoiceId": 110,
@@ -750,7 +750,7 @@
   },
   {
     "quizId": 29,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "이진 탐색 트리를 중위 순회하면 어떤 순서가 되는가?",
     "explanation": "이진 탐색 트리는 중위 순회 시 키가 오름차순으로 방문된다.",
     "correctChoiceId": 113,
@@ -777,7 +777,7 @@
   },
   {
     "quizId": 30,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "간선 수가 적은 희소 그래프에 더 적합한 표현은?",
     "explanation": "희소 그래프는 존재하는 간선만 저장하는 인접 리스트가 공간 효율이 좋다.",
     "correctChoiceId": 119,
@@ -804,7 +804,7 @@
   },
   {
     "quizId": 31,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "Deque 자료구조의 특징은?",
     "explanation": "Deque는 양쪽 끝에서 삽입과 삭제를 모두 지원하는 선형 자료구조다.",
     "correctChoiceId": 124,
@@ -831,7 +831,7 @@
   },
   {
     "quizId": 32,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "원형 큐에서 front와 rear만 같을 때 생기는 문제는?",
     "explanation": "구현 방식에 따라 같은 상태가 공백과 포화를 모두 의미할 수 있어 추가 조건이 필요하다.",
     "correctChoiceId": 126,
@@ -857,7 +857,7 @@
   },
   {
     "quizId": 33,
-    "categoryId": "CS",
+    "category": "DATA_STRUCTURE",
     "question": "Trie 자료구조가 특히 적합한 작업은?",
     "explanation": "Trie는 문자열의 공통 접두사를 공유해 prefix 검색과 자동완성에 적합하다.",
     "correctChoiceId": 129,
@@ -883,7 +883,7 @@
   },
   {
     "quizId": 34,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "CPU 내부에서 연산에 가장 직접적으로 사용되는 저장장치는?",
     "explanation": "레지스터는 CPU 내부에 있어 가장 빠르게 접근되는 저장장치다.",
     "correctChoiceId": 134,
@@ -909,7 +909,7 @@
   },
   {
     "quizId": 35,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "전원이 꺼져도 내용이 유지되는 메모리는?",
     "explanation": "ROM은 비휘발성 메모리라 전원이 꺼져도 저장된 내용이 유지된다.",
     "correctChoiceId": 139,
@@ -936,7 +936,7 @@
   },
   {
     "quizId": 36,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "명령어 사이클의 일반적인 순서는?",
     "explanation": "CPU는 보통 명령어를 가져오고(fetch), 해독한 뒤(decode), 실행(execute)한다.",
     "correctChoiceId": 141,
@@ -963,7 +963,7 @@
   },
   {
     "quizId": 37,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "Little Endian 방식의 설명으로 맞는 것은?",
     "explanation": "Little Endian은 하위 바이트를 더 낮은 메모리 주소에 저장한다.",
     "correctChoiceId": 148,
@@ -990,7 +990,7 @@
   },
   {
     "quizId": 38,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "최근 접근한 데이터를 곧 다시 사용할 가능성이 높다는 지역성은?",
     "explanation": "시간 지역성은 최근 참조한 데이터나 명령어를 가까운 미래에 다시 참조할 가능성이 높다는 성질이다.",
     "correctChoiceId": 150,
@@ -1017,7 +1017,7 @@
   },
   {
     "quizId": 39,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "명령어 파이프라이닝의 주된 목적은?",
     "explanation": "파이프라이닝은 여러 명령어 단계를 겹쳐 수행해 전체 처리량을 높인다.",
     "correctChoiceId": 153,
@@ -1044,7 +1044,7 @@
   },
   {
     "quizId": 40,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "Direct Mapped Cache에서 충돌 미스가 자주 생기는 이유는?",
     "explanation": "여러 메모리 블록이 같은 캐시 라인 하나에만 매핑되면 서로를 계속 밀어내며 충돌 미스가 발생한다.",
     "correctChoiceId": 159,
@@ -1071,7 +1071,7 @@
   },
   {
     "quizId": 41,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "인터럽트가 발생했을 때 CPU가 일반적으로 먼저 하는 일은?",
     "explanation": "현재 작업을 나중에 재개할 수 있도록 실행 문맥을 저장한 뒤 인터럽트 서비스 루틴으로 이동한다.",
     "correctChoiceId": 162,
@@ -1097,7 +1097,7 @@
   },
   {
     "quizId": 42,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "DMA(Direct Memory Access)의 주된 목적은?",
     "explanation": "DMA는 입출력 장치가 CPU의 개입을 최소화하고 메모리와 직접 데이터 전송하도록 돕는다.",
     "correctChoiceId": 168,
@@ -1124,7 +1124,7 @@
   },
   {
     "quizId": 43,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "RISC 아키텍처의 특징으로 가장 적절한 것은?",
     "explanation": "RISC는 단순한 명령어를 빠르게 수행하도록 설계되며 보통 명령어 형식이 비교적 단순하다.",
     "correctChoiceId": 169,
@@ -1151,7 +1151,7 @@
   },
   {
     "quizId": 44,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "DBMS의 주된 역할은?",
     "explanation": "DBMS는 데이터를 저장, 조회, 갱신하고 동시성 및 무결성을 관리한다.",
     "correctChoiceId": 174,
@@ -1177,7 +1177,7 @@
   },
   {
     "quizId": 45,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "PRIMARY KEY 제약 조건의 특징으로 맞는 것은?",
     "explanation": "PRIMARY KEY는 각 행을 유일하게 식별해야 하므로 중복과 NULL을 허용하지 않는다.",
     "correctChoiceId": 179,
@@ -1204,7 +1204,7 @@
   },
   {
     "quizId": 46,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "트랜잭션의 ACID 중 Atomicity 의미는?",
     "explanation": "Atomicity는 트랜잭션이 전부 성공하거나 전부 실패해야 함을 뜻한다.",
     "correctChoiceId": 181,
@@ -1231,7 +1231,7 @@
   },
   {
     "quizId": 47,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "FOREIGN KEY의 주된 목적은?",
     "explanation": "FOREIGN KEY는 테이블 간 참조 관계를 강제해 참조 무결성을 유지한다.",
     "correctChoiceId": 188,
@@ -1257,7 +1257,7 @@
   },
   {
     "quizId": 48,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "정규화의 주된 목적은?",
     "explanation": "정규화는 데이터 중복을 줄이고 삽입, 수정, 삭제 이상 현상을 완화하는 데 목적이 있다.",
     "correctChoiceId": 190,
@@ -1283,7 +1283,7 @@
   },
   {
     "quizId": 49,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "인덱스를 과도하게 생성했을 때 생길 수 있는 단점은?",
     "explanation": "인덱스가 많으면 조회 일부는 빨라질 수 있지만 쓰기 시 인덱스도 함께 갱신해야 해 오버헤드가 커진다.",
     "correctChoiceId": 195,
@@ -1309,7 +1309,7 @@
   },
   {
     "quizId": 50,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "복합 인덱스 (A, B)를 활용하기 쉬운 경우는?",
     "explanation": "복합 인덱스는 A로 먼저 정렬돼 있어 A가 조건에 없으면 범위를 좁히기 어렵다.",
     "correctChoiceId": 197,
@@ -1336,7 +1336,7 @@
   },
   {
     "quizId": 51,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "REPEATABLE READ 격리 수준이 방지하는 현상은?",
     "explanation": "REPEATABLE READ는 같은 행을 두 번 읽었을 때 값이 바뀌는 non-repeatable read를 방지한다.",
     "correctChoiceId": 202,
@@ -1362,7 +1362,7 @@
   },
   {
     "quizId": 52,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "B+Tree 인덱스가 범위 검색에 자주 쓰이는 이유는?",
     "explanation": "B+Tree는 키가 정렬된 상태로 유지되고 리프 노드가 순차 접근에 유리해 범위 검색 효율이 좋다.",
     "correctChoiceId": 208,
@@ -1389,7 +1389,7 @@
   },
   {
     "quizId": 53,
-    "categoryId": "CS",
+    "category": "DATABASE",
     "question": "MVCC의 핵심 아이디어로 가장 적절한 것은?",
     "explanation": "MVCC는 여러 버전의 데이터를 활용해 읽기와 쓰기 충돌을 줄이고 일관된 스냅샷 조회를 돕는다.",
     "correctChoiceId": 209,
@@ -1415,7 +1415,7 @@
   },
   {
     "quizId": 54,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "IP 주소를 이용해 서로 다른 네트워크 사이에서 패킷을 전달하는 장비는?",
     "explanation": "라우터는 목적지 IP를 보고 네트워크 간 패킷 전달 경로를 결정한다.",
     "correctChoiceId": 214,
@@ -1442,7 +1442,7 @@
   },
   {
     "quizId": 55,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "TCP가 제공하는 특성으로 맞는 것은?",
     "explanation": "TCP는 연결 지향이며 순서 보장과 재전송을 통해 신뢰성을 제공한다.",
     "correctChoiceId": 220,
@@ -1469,7 +1469,7 @@
   },
   {
     "quizId": 56,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "OSI 7계층에서 종단 간 프로세스 간 통신을 담당하는 계층은?",
     "explanation": "전송 계층은 포트 번호를 사용해 종단 간 프로세스 통신을 담당한다.",
     "correctChoiceId": 223,
@@ -1496,7 +1496,7 @@
   },
   {
     "quizId": 57,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "같은 LAN에서 IP 주소에 대응하는 MAC 주소를 알아내는 프로토콜은?",
     "explanation": "ARP는 동일 네트워크에서 IP 주소에 해당하는 MAC 주소를 조회할 때 사용된다.",
     "correctChoiceId": 225,
@@ -1523,7 +1523,7 @@
   },
   {
     "quizId": 58,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "NAT(Network Address Translation)를 사용하는 주된 이유는?",
     "explanation": "NAT는 여러 사설 IP 호스트가 적은 수의 공인 IP를 공유하도록 도와 IPv4 주소를 절약한다.",
     "correctChoiceId": 230,
@@ -1549,7 +1549,7 @@
   },
   {
     "quizId": 59,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "서브넷 마스크 255.255.255.0은 CIDR로 무엇에 해당하는가?",
     "explanation": "255.255.255.0은 앞의 24비트가 네트워크 비트인 /24를 의미한다.",
     "correctChoiceId": 235,
@@ -1576,7 +1576,7 @@
   },
   {
     "quizId": 60,
-    "categoryId": "CS",
+    "category": "SECURITY",
     "question": "TLS의 주요 목적은?",
     "explanation": "TLS는 통신 구간의 암호화와 무결성 보호, 상대방 인증을 제공한다.",
     "correctChoiceId": 240,
@@ -1602,7 +1602,7 @@
   },
   {
     "quizId": 61,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "라우팅 프로토콜 중 자율 시스템(AS) 사이의 경로 교환에 주로 사용되는 것은?",
     "explanation": "BGP는 인터넷에서 AS 간 라우팅 정보를 교환하는 대표적인 외부 게이트웨이 프로토콜이다.",
     "correctChoiceId": 241,
@@ -1628,7 +1628,7 @@
   },
   {
     "quizId": 62,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "TCP의 혼잡 제어에서 일반적으로 패킷 손실 신호로 간주하는 것은?",
     "explanation": "TCP는 주로 타임아웃이나 중복 ACK를 혼잡 징후로 보고 전송 속도를 줄인다.",
     "correctChoiceId": 246,
@@ -1654,7 +1654,7 @@
   },
   {
     "quizId": 63,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "HTTP/1.1의 keep-alive가 주는 이점으로 가장 적절한 것은?",
     "explanation": "지속 연결을 사용하면 요청마다 새 TCP 연결을 맺는 비용을 줄여 지연과 오버헤드를 낮출 수 있다.",
     "correctChoiceId": 251,
@@ -1681,7 +1681,7 @@
   },
   {
     "quizId": 64,
-    "categoryId": "CS",
+    "category": "PROGRAMMING",
     "question": "프로그램의 오류를 찾아 고치는 일은?",
     "explanation": "오류(버그)를 찾아 고치는 일을 디버깅이라고 한다.",
     "correctChoiceId": 254,
@@ -1708,7 +1708,7 @@
   },
   {
     "quizId": 65,
-    "categoryId": "CS",
+    "category": "WEB",
     "question": "웹에서 404 오류가 뜻하는 것은?",
     "explanation": "404는 요청한 페이지나 파일을 서버에서 찾을 수 없다는 뜻이다.",
     "correctChoiceId": 259,
@@ -1735,7 +1735,7 @@
   },
   {
     "quizId": 66,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "1바이트는 몇 비트인가?",
     "explanation": "1바이트는 8비트이며 256가지 값을 나타낼 수 있다.",
     "correctChoiceId": 261,
@@ -1762,7 +1762,7 @@
   },
   {
     "quizId": 67,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "컴퓨터의 두뇌라고 불리는 부품은?",
     "explanation": "CPU는 명령어를 해석하고 계산을 수행하는 중앙 처리 장치다.",
     "correctChoiceId": 268,
@@ -1789,7 +1789,7 @@
   },
   {
     "quizId": 68,
-    "categoryId": "CS",
+    "category": "WEB",
     "question": "웹 페이지의 구조를 만드는 언어는?",
     "explanation": "HTML은 제목, 문단, 링크 같은 웹 페이지의 구조를 나타낸다.",
     "correctChoiceId": 270,
@@ -1816,7 +1816,7 @@
   },
   {
     "quizId": 69,
-    "categoryId": "CS",
+    "category": "WEB",
     "question": "웹 페이지의 색과 배치를 꾸미는 언어는?",
     "explanation": "CSS는 HTML로 만든 구조에 색, 크기, 배치 같은 모양을 입힌다.",
     "correctChoiceId": 273,
@@ -1843,7 +1843,7 @@
   },
   {
     "quizId": 70,
-    "categoryId": "CS",
+    "category": "DEV_PRACTICE",
     "question": "Git을 쓰는 주된 이유는?",
     "explanation": "Git은 코드가 언제 어떻게 바뀌었는지 기록해 되돌리거나 함께 작업할 수 있게 한다.",
     "correctChoiceId": 279,
@@ -1869,7 +1869,7 @@
   },
   {
     "quizId": 71,
-    "categoryId": "CS",
+    "category": "SECURITY",
     "question": "HTTPS의 S가 뜻하는 것은?",
     "explanation": "S는 Secure의 약자다. HTTPS는 주고받는 내용을 암호화한다.",
     "correctChoiceId": 284,
@@ -1896,7 +1896,7 @@
   },
   {
     "quizId": 72,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "이진수 10을 십진수로 바꾸면?",
     "explanation": "이진수 10은 2가 한 개, 1이 0개이므로 2다.",
     "correctChoiceId": 286,
@@ -1923,7 +1923,7 @@
   },
   {
     "quizId": 73,
-    "categoryId": "CS",
+    "category": "WEB",
     "question": "사용자가 보는 화면을 주로 만드는 개발자는?",
     "explanation": "프론트엔드 개발자는 사용자가 보고 누르는 화면을 만든다.",
     "correctChoiceId": 289,
@@ -1950,7 +1950,7 @@
   },
   {
     "quizId": 74,
-    "categoryId": "CS",
+    "category": "DEV_PRACTICE",
     "question": "소스 코드를 공개해 누구나 쓰고 고칠 수 있게 한 소프트웨어는?",
     "explanation": "오픈소스는 공개된 라이선스에 따라 코드를 보고, 쓰고, 고칠 수 있다.",
     "correctChoiceId": 295,
@@ -1977,7 +1977,7 @@
   },
   {
     "quizId": 75,
-    "categoryId": "CS",
+    "category": "ARCHITECTURE",
     "question": "전원을 끄면 내용이 사라지는 것은?",
     "explanation": "RAM은 전원이 있는 동안에만 내용을 유지하는 휘발성 메모리다.",
     "correctChoiceId": 300,
@@ -2004,7 +2004,7 @@
   },
   {
     "quizId": 76,
-    "categoryId": "CS",
+    "category": "PROGRAMMING",
     "question": "프로그램에서 값을 담아 두는 이름 붙은 공간은?",
     "explanation": "변수에 값을 담아 두면 이름으로 꺼내 쓰거나 바꿀 수 있다.",
     "correctChoiceId": 302,
@@ -2031,7 +2031,7 @@
   },
   {
     "quizId": 77,
-    "categoryId": "CS",
+    "category": "PROGRAMMING",
     "question": "코드에서 같은 작업을 여러 번 실행할 때 쓰는 문법은?",
     "explanation": "for, while 같은 반복문으로 같은 작업을 여러 번 실행한다.",
     "correctChoiceId": 305,
@@ -2058,7 +2058,7 @@
   },
   {
     "quizId": 78,
-    "categoryId": "CS",
+    "category": "NETWORK",
     "question": "인터넷에서 기기를 구분하는 숫자로 된 주소는?",
     "explanation": "IP 주소는 192.0.2.1처럼 숫자로 기기를 구분한다.",
     "correctChoiceId": 311,
@@ -2080,6 +2080,3363 @@
       {
         "choiceId": 312,
         "text": "파일 경로"
+      }
+    ]
+  },
+  {
+    "quizId": 79,
+    "category": "OPERATING_SYSTEM",
+    "question": "여러 프로그램을 번갈아 실행해 동시에 도는 듯 보이게 하는 것은?",
+    "explanation": "코어가 하나여도 작업을 아주 짧게 나눠 번갈아 실행하면 동시에 도는 것처럼 보인다.",
+    "correctChoiceId": 315,
+    "confusingChoiceId": 314,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 313,
+        "text": "멀티터치"
+      },
+      {
+        "choiceId": 314,
+        "text": "멀티부팅"
+      },
+      {
+        "choiceId": 315,
+        "text": "멀티태스킹"
+      },
+      {
+        "choiceId": 316,
+        "text": "멀티캐스트"
+      }
+    ]
+  },
+  {
+    "quizId": 80,
+    "category": "OPERATING_SYSTEM",
+    "question": "다음 중 운영체제가 아닌 것은?",
+    "explanation": "엑셀은 운영체제 위에서 실행되는 응용 프로그램이다. 안드로이드는 휴대폰의 운영체제다.",
+    "correctChoiceId": 320,
+    "confusingChoiceId": 317,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 317,
+        "text": "안드로이드"
+      },
+      {
+        "choiceId": 318,
+        "text": "리눅스"
+      },
+      {
+        "choiceId": 319,
+        "text": "macOS"
+      },
+      {
+        "choiceId": 320,
+        "text": "엑셀"
+      }
+    ]
+  },
+  {
+    "quizId": 81,
+    "category": "OPERATING_SYSTEM",
+    "question": "윈도우 작업 관리자에서 할 수 있는 일은?",
+    "explanation": "실행 중인 프로그램과 각각이 쓰는 CPU, 메모리도 볼 수 있다.",
+    "correctChoiceId": 322,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 321,
+        "text": "삭제한 파일 되살리기"
+      },
+      {
+        "choiceId": 322,
+        "text": "멈춘 프로그램 강제 종료"
+      },
+      {
+        "choiceId": 323,
+        "text": "인터넷 회선 속도 높이기"
+      },
+      {
+        "choiceId": 324,
+        "text": "윈도우를 새 버전으로 올리기"
+      }
+    ]
+  },
+  {
+    "quizId": 82,
+    "category": "OPERATING_SYSTEM",
+    "question": "실행 중인 프로그램을 운영체제에서 부르는 말은?",
+    "explanation": "프로그램은 저장된 파일이고, 메모리에 올라와 실행되면 프로세스가 된다. 스레드는 그 안의 실행 흐름이다.",
+    "correctChoiceId": 327,
+    "confusingChoiceId": 328,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 325,
+        "text": "파일 시스템"
+      },
+      {
+        "choiceId": 326,
+        "text": "커널"
+      },
+      {
+        "choiceId": 327,
+        "text": "프로세스"
+      },
+      {
+        "choiceId": 328,
+        "text": "스레드"
+      }
+    ]
+  },
+  {
+    "quizId": 83,
+    "category": "OPERATING_SYSTEM",
+    "question": "리눅스에서 파일 권한을 바꾸는 명령어는?",
+    "explanation": "chmod는 읽기, 쓰기, 실행 권한을 바꾸고 chown은 파일의 소유자를 바꾼다.",
+    "correctChoiceId": 330,
+    "confusingChoiceId": 331,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 329,
+        "text": "grep"
+      },
+      {
+        "choiceId": 330,
+        "text": "chmod"
+      },
+      {
+        "choiceId": 331,
+        "text": "chown"
+      },
+      {
+        "choiceId": 332,
+        "text": "ls"
+      }
+    ]
+  },
+  {
+    "quizId": 84,
+    "category": "OPERATING_SYSTEM",
+    "question": "여러 스레드가 동시에 실행하면 안 되는 코드 영역은?",
+    "explanation": "뮤텍스 같은 잠금으로 한 번에 한 스레드만 들어가게 한다.",
+    "correctChoiceId": 335,
+    "confusingChoiceId": 336,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 333,
+        "text": "커널 영역"
+      },
+      {
+        "choiceId": 334,
+        "text": "스택 영역"
+      },
+      {
+        "choiceId": 335,
+        "text": "임계 구역"
+      },
+      {
+        "choiceId": 336,
+        "text": "공유 메모리"
+      }
+    ]
+  },
+  {
+    "quizId": 85,
+    "category": "OPERATING_SYSTEM",
+    "question": "우선순위가 낮은 작업이 계속 CPU를 받지 못하는 현상은?",
+    "explanation": "오래 기다린 작업의 우선순위를 차츰 높이는 에이징으로 막을 수 있다.",
+    "correctChoiceId": 340,
+    "confusingChoiceId": 337,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 337,
+        "text": "교착상태"
+      },
+      {
+        "choiceId": 338,
+        "text": "페이지 폴트"
+      },
+      {
+        "choiceId": 339,
+        "text": "스래싱"
+      },
+      {
+        "choiceId": 340,
+        "text": "기아 상태"
+      }
+    ]
+  },
+  {
+    "quizId": 86,
+    "category": "OPERATING_SYSTEM",
+    "question": "페이지 교체가 너무 잦아 실제 작업을 거의 못 하는 현상은?",
+    "explanation": "프로세스마다 필요한 만큼의 메모리를 받지 못하면 페이지를 넣고 빼는 데 시간을 다 쓴다.",
+    "correctChoiceId": 342,
+    "confusingChoiceId": 344,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 341,
+        "text": "교착상태"
+      },
+      {
+        "choiceId": 342,
+        "text": "스래싱"
+      },
+      {
+        "choiceId": 343,
+        "text": "기아 상태"
+      },
+      {
+        "choiceId": 344,
+        "text": "단편화"
+      }
+    ]
+  },
+  {
+    "quizId": 87,
+    "category": "DATA_STRUCTURE",
+    "question": "문제를 해결하는 단계적인 절차를 뜻하는 말은?",
+    "explanation": "요리법처럼 순서대로 따라 하면 답이 나오는 절차다. 프로토콜은 통신할 때 지키는 약속이다.",
+    "correctChoiceId": 347,
+    "confusingChoiceId": 345,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 345,
+        "text": "프로토콜"
+      },
+      {
+        "choiceId": 346,
+        "text": "인터페이스"
+      },
+      {
+        "choiceId": 347,
+        "text": "알고리즘"
+      },
+      {
+        "choiceId": 348,
+        "text": "데이터베이스"
+      }
+    ]
+  },
+  {
+    "quizId": 88,
+    "category": "DATA_STRUCTURE",
+    "question": "가나다순 전화번호부에서 이름을 가장 빨리 찾는 방법은?",
+    "explanation": "정렬된 자료에서 절반씩 버려 나가는 이진 탐색이다. 천 명이어도 열 번이면 찾는다.",
+    "correctChoiceId": 352,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 349,
+        "text": "첫 장부터 차례로 넘기기"
+      },
+      {
+        "choiceId": 350,
+        "text": "아무 데나 계속 펴 보기"
+      },
+      {
+        "choiceId": 351,
+        "text": "마지막 장부터 거꾸로 넘기기"
+      },
+      {
+        "choiceId": 352,
+        "text": "중간을 펴서 절반씩 좁히기"
+      }
+    ]
+  },
+  {
+    "quizId": 89,
+    "category": "DATA_STRUCTURE",
+    "question": "자기 자신을 다시 호출하는 함수는?",
+    "explanation": "큰 문제를 같은 모양의 작은 문제로 나눌 때 쓴다. 멈추는 조건이 꼭 있어야 한다.",
+    "correctChoiceId": 354,
+    "confusingChoiceId": 355,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 353,
+        "text": "순수 함수"
+      },
+      {
+        "choiceId": 354,
+        "text": "재귀 함수"
+      },
+      {
+        "choiceId": 355,
+        "text": "콜백 함수"
+      },
+      {
+        "choiceId": 356,
+        "text": "익명 함수"
+      }
+    ]
+  },
+  {
+    "quizId": 90,
+    "category": "DATA_STRUCTURE",
+    "question": "트리에서 부모가 없는 맨 위 노드는?",
+    "explanation": "반대로 자식이 없는 맨 끝 노드를 리프 노드라고 한다.",
+    "correctChoiceId": 360,
+    "confusingChoiceId": 358,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 357,
+        "text": "자식 노드"
+      },
+      {
+        "choiceId": 358,
+        "text": "리프 노드"
+      },
+      {
+        "choiceId": 359,
+        "text": "형제 노드"
+      },
+      {
+        "choiceId": 360,
+        "text": "루트 노드"
+      }
+    ]
+  },
+  {
+    "quizId": 91,
+    "category": "DATA_STRUCTURE",
+    "question": "평균 시간복잡도가 O(n log n)인 정렬은?",
+    "explanation": "나머지 셋은 평균 O(n²)이다. 퀵 정렬도 기준값을 잘못 고르면 O(n²)까지 느려진다.",
+    "correctChoiceId": 363,
+    "confusingChoiceId": 364,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 361,
+        "text": "선택 정렬"
+      },
+      {
+        "choiceId": 362,
+        "text": "버블 정렬"
+      },
+      {
+        "choiceId": 363,
+        "text": "퀵 정렬"
+      },
+      {
+        "choiceId": 364,
+        "text": "삽입 정렬"
+      }
+    ]
+  },
+  {
+    "quizId": 92,
+    "category": "DATA_STRUCTURE",
+    "question": "그래프에서 가까운 정점부터 차례로 방문하는 탐색은?",
+    "explanation": "BFS는 큐를 써서 가까운 순서로 퍼져 나간다. DFS는 한 길을 끝까지 간 뒤 돌아온다.",
+    "correctChoiceId": 367,
+    "confusingChoiceId": 365,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 365,
+        "text": "DFS"
+      },
+      {
+        "choiceId": 366,
+        "text": "중위 순회"
+      },
+      {
+        "choiceId": 367,
+        "text": "BFS"
+      },
+      {
+        "choiceId": 368,
+        "text": "이진 탐색"
+      }
+    ]
+  },
+  {
+    "quizId": 93,
+    "category": "DATA_STRUCTURE",
+    "question": "해시 충돌이 난 원소들을 연결 리스트로 잇는 방식은?",
+    "explanation": "개방 주소법은 목록을 잇는 대신 테이블의 다른 빈칸을 찾아 넣는다.",
+    "correctChoiceId": 372,
+    "confusingChoiceId": 369,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 369,
+        "text": "개방 주소법"
+      },
+      {
+        "choiceId": 370,
+        "text": "리해싱"
+      },
+      {
+        "choiceId": 371,
+        "text": "이중 해싱"
+      },
+      {
+        "choiceId": 372,
+        "text": "체이닝"
+      }
+    ]
+  },
+  {
+    "quizId": 94,
+    "category": "DATA_STRUCTURE",
+    "question": "다익스트라 알고리즘이 올바른 답을 보장하지 못하는 그래프는?",
+    "explanation": "이미 확정한 최단 거리가 음수 간선 때문에 더 줄어들 수 있다. 이때는 벨만-포드를 쓴다.",
+    "correctChoiceId": 373,
+    "confusingChoiceId": 375,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 373,
+        "text": "음수 간선이 있는 그래프"
+      },
+      {
+        "choiceId": 374,
+        "text": "방향이 있는 그래프"
+      },
+      {
+        "choiceId": 375,
+        "text": "사이클이 있는 그래프"
+      },
+      {
+        "choiceId": 376,
+        "text": "가중치가 모두 같은 그래프"
+      }
+    ]
+  },
+  {
+    "quizId": 95,
+    "category": "ARCHITECTURE",
+    "question": "1GB는 대략 몇 MB인가?",
+    "explanation": "십진 기준으로는 1,000MB, 이진 기준으로는 1,024MB다. 어느 쪽이든 약 1,000배다.",
+    "correctChoiceId": 377,
+    "confusingChoiceId": 379,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 377,
+        "text": "약 1,000MB"
+      },
+      {
+        "choiceId": 378,
+        "text": "약 100만 MB"
+      },
+      {
+        "choiceId": 379,
+        "text": "약 100MB"
+      },
+      {
+        "choiceId": 380,
+        "text": "약 10MB"
+      }
+    ]
+  },
+  {
+    "quizId": 96,
+    "category": "ARCHITECTURE",
+    "question": "게임 화면처럼 그래픽 계산을 주로 맡는 부품은?",
+    "explanation": "단순한 계산 수천 개를 한꺼번에 처리하는 데 강해 AI 학습에도 많이 쓰인다.",
+    "correctChoiceId": 382,
+    "confusingChoiceId": 383,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 381,
+        "text": "랜카드"
+      },
+      {
+        "choiceId": 382,
+        "text": "GPU"
+      },
+      {
+        "choiceId": 383,
+        "text": "CPU"
+      },
+      {
+        "choiceId": 384,
+        "text": "SSD"
+      }
+    ]
+  },
+  {
+    "quizId": 97,
+    "category": "ARCHITECTURE",
+    "question": "하드디스크보다 SSD가 빠른 주된 이유는?",
+    "explanation": "하드디스크는 원판을 돌리고 바늘을 옮겨 읽지만, SSD는 반도체에서 전기 신호로 바로 읽는다.",
+    "correctChoiceId": 386,
+    "confusingChoiceId": 385,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 385,
+        "text": "CPU 안에 들어 있어서"
+      },
+      {
+        "choiceId": 386,
+        "text": "움직이는 부품이 없어서"
+      },
+      {
+        "choiceId": 387,
+        "text": "전기를 더 많이 써서"
+      },
+      {
+        "choiceId": 388,
+        "text": "저장 용량이 더 커서"
+      }
+    ]
+  },
+  {
+    "quizId": 98,
+    "category": "ARCHITECTURE",
+    "question": "16진수 FF를 십진수로 바꾸면?",
+    "explanation": "F는 15이므로 15×16+15=255다. 1바이트로 나타낼 수 있는 가장 큰 수라 색상 코드에도 쓰인다.",
+    "correctChoiceId": 392,
+    "confusingChoiceId": 390,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 389,
+        "text": "100"
+      },
+      {
+        "choiceId": 390,
+        "text": "256"
+      },
+      {
+        "choiceId": 391,
+        "text": "1515"
+      },
+      {
+        "choiceId": 392,
+        "text": "255"
+      }
+    ]
+  },
+  {
+    "quizId": 99,
+    "category": "ARCHITECTURE",
+    "question": "컴퓨터에서 0.1 + 0.2가 정확히 0.3이 아닌 이유는?",
+    "explanation": "0.1을 이진수로 쓰면 끝없이 반복돼 가까운 값으로 저장한다. 그래서 돈 계산에는 정수나 십진 자료형을 쓴다.",
+    "correctChoiceId": 393,
+    "confusingChoiceId": 395,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 393,
+        "text": "이진수로 딱 맞게 표현할 수 없어서"
+      },
+      {
+        "choiceId": 394,
+        "text": "CPU가 계산을 확률적으로 처리해서"
+      },
+      {
+        "choiceId": 395,
+        "text": "덧셈 회로가 소수점 아래를 버려서"
+      },
+      {
+        "choiceId": 396,
+        "text": "소수를 정수로 바꿔 저장하기 때문에"
+      }
+    ]
+  },
+  {
+    "quizId": 100,
+    "category": "DATABASE",
+    "question": "많은 데이터를 체계적으로 모아 관리하는 저장소는?",
+    "explanation": "회원, 주문, 게시글처럼 서비스가 기억해야 하는 정보는 대부분 데이터베이스에 있다.",
+    "correctChoiceId": 398,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 397,
+        "text": "브라우저"
+      },
+      {
+        "choiceId": 398,
+        "text": "데이터베이스"
+      },
+      {
+        "choiceId": 399,
+        "text": "라우터"
+      },
+      {
+        "choiceId": 400,
+        "text": "컴파일러"
+      }
+    ]
+  },
+  {
+    "quizId": 101,
+    "category": "DATABASE",
+    "question": "회원 표에서 한 사람의 정보 전체에 해당하는 것은?",
+    "explanation": "행은 데이터 한 건이고, 열은 이름이나 나이 같은 항목이다.",
+    "correctChoiceId": 404,
+    "confusingChoiceId": 402,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 401,
+        "text": "표의 색인"
+      },
+      {
+        "choiceId": 402,
+        "text": "열(세로줄)"
+      },
+      {
+        "choiceId": 403,
+        "text": "표의 제목"
+      },
+      {
+        "choiceId": 404,
+        "text": "행(가로줄)"
+      }
+    ]
+  },
+  {
+    "quizId": 102,
+    "category": "DATABASE",
+    "question": "데이터베이스에서 데이터를 찾거나 바꿀 때 쓰는 대표 언어는?",
+    "explanation": "JSON은 데이터를 적는 형식이고, SQL은 데이터를 다루라고 요청하는 언어다.",
+    "correctChoiceId": 406,
+    "confusingChoiceId": 408,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 405,
+        "text": "HTML"
+      },
+      {
+        "choiceId": 406,
+        "text": "SQL"
+      },
+      {
+        "choiceId": 407,
+        "text": "CSS"
+      },
+      {
+        "choiceId": 408,
+        "text": "JSON"
+      }
+    ]
+  },
+  {
+    "quizId": 103,
+    "category": "DATABASE",
+    "question": "SQL에서 데이터를 조회하는 명령은?",
+    "explanation": "나머지 셋은 차례로 데이터를 추가, 수정, 삭제한다.",
+    "correctChoiceId": 410,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 409,
+        "text": "UPDATE"
+      },
+      {
+        "choiceId": 410,
+        "text": "SELECT"
+      },
+      {
+        "choiceId": 411,
+        "text": "INSERT"
+      },
+      {
+        "choiceId": 412,
+        "text": "DELETE"
+      }
+    ]
+  },
+  {
+    "quizId": 104,
+    "category": "DATABASE",
+    "question": "SQL에서 조회 결과를 정렬할 때 쓰는 절은?",
+    "explanation": "ORDER BY가 없으면 결과의 순서는 보장되지 않는다. GROUP BY는 같은 값끼리 묶는다.",
+    "correctChoiceId": 416,
+    "confusingChoiceId": 414,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 413,
+        "text": "HAVING"
+      },
+      {
+        "choiceId": 414,
+        "text": "GROUP BY"
+      },
+      {
+        "choiceId": 415,
+        "text": "WHERE"
+      },
+      {
+        "choiceId": 416,
+        "text": "ORDER BY"
+      }
+    ]
+  },
+  {
+    "quizId": 105,
+    "category": "DATABASE",
+    "question": "SQL에서 NULL이 뜻하는 것은?",
+    "explanation": "NULL은 어떤 값과도 같지 않아 = NULL이 아니라 IS NULL로 비교한다.",
+    "correctChoiceId": 417,
+    "confusingChoiceId": 418,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 417,
+        "text": "값이 없거나 알 수 없음"
+      },
+      {
+        "choiceId": 418,
+        "text": "길이가 0인 빈 문자열"
+      },
+      {
+        "choiceId": 419,
+        "text": "형식이 잘못된 값"
+      },
+      {
+        "choiceId": 420,
+        "text": "숫자 0과 같은 값"
+      }
+    ]
+  },
+  {
+    "quizId": 106,
+    "category": "DATABASE",
+    "question": "WHERE 없이 DELETE FROM users를 실행하면?",
+    "explanation": "행만 지워지고 빈 테이블은 남는다. 테이블까지 없애는 명령은 DROP TABLE이다.",
+    "correctChoiceId": 421,
+    "confusingChoiceId": 422,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 421,
+        "text": "모든 행이 삭제된다"
+      },
+      {
+        "choiceId": 422,
+        "text": "테이블 자체가 사라진다"
+      },
+      {
+        "choiceId": 423,
+        "text": "문법 오류로 실패한다"
+      },
+      {
+        "choiceId": 424,
+        "text": "첫 번째 행만 삭제된다"
+      }
+    ]
+  },
+  {
+    "quizId": 107,
+    "category": "DATABASE",
+    "question": "GROUP BY로 묶은 그룹에 조건을 거는 SQL 절은?",
+    "explanation": "WHERE는 묶기 전의 행을 거르고, HAVING은 묶은 뒤의 그룹을 거른다.",
+    "correctChoiceId": 428,
+    "confusingChoiceId": 426,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 425,
+        "text": "ORDER BY"
+      },
+      {
+        "choiceId": 426,
+        "text": "WHERE"
+      },
+      {
+        "choiceId": 427,
+        "text": "LIMIT"
+      },
+      {
+        "choiceId": 428,
+        "text": "HAVING"
+      }
+    ]
+  },
+  {
+    "quizId": 108,
+    "category": "DATABASE",
+    "question": "목록을 조회한 뒤 항목마다 쿼리를 또 보내는 문제는?",
+    "explanation": "목록 1번에 항목 수 N번이 더해져 느려진다. 조인하거나 한꺼번에 조회해 줄인다.",
+    "correctChoiceId": 430,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 429,
+        "text": "팬텀 리드"
+      },
+      {
+        "choiceId": 430,
+        "text": "N+1 문제"
+      },
+      {
+        "choiceId": 431,
+        "text": "더티 리드"
+      },
+      {
+        "choiceId": 432,
+        "text": "데드락"
+      }
+    ]
+  },
+  {
+    "quizId": 109,
+    "category": "NETWORK",
+    "question": "집에서 쓰는 인터넷 공유기의 주된 역할은?",
+    "explanation": "통신사에서 받은 주소 하나를 휴대폰, 노트북, TV가 나눠 쓴다.",
+    "correctChoiceId": 436,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 433,
+        "text": "바이러스를 모두 찾아서 치료해 준다"
+      },
+      {
+        "choiceId": 434,
+        "text": "인터넷 요금을 자동으로 낮춰 준다"
+      },
+      {
+        "choiceId": 435,
+        "text": "컴퓨터 파일을 자동으로 백업한다"
+      },
+      {
+        "choiceId": 436,
+        "text": "여러 기기가 인터넷을 함께 쓰게 한다"
+      }
+    ]
+  },
+  {
+    "quizId": 110,
+    "category": "NETWORK",
+    "question": "example.com처럼 사람이 읽기 쉬운 인터넷 주소는?",
+    "explanation": "컴퓨터는 숫자로 된 IP 주소로 통신하므로 도메인 이름을 IP 주소로 바꿔 접속한다.",
+    "correctChoiceId": 437,
+    "confusingChoiceId": 439,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 437,
+        "text": "도메인 이름"
+      },
+      {
+        "choiceId": 438,
+        "text": "MAC 주소"
+      },
+      {
+        "choiceId": 439,
+        "text": "IP 주소"
+      },
+      {
+        "choiceId": 440,
+        "text": "이메일 주소"
+      }
+    ]
+  },
+  {
+    "quizId": 111,
+    "category": "NETWORK",
+    "question": "도메인 이름을 IP 주소로 바꿔 주는 시스템은?",
+    "explanation": "인터넷의 전화번호부와 같다. DNS에 장애가 나면 서버가 멀쩡해도 이름으로 접속할 수 없다.",
+    "correctChoiceId": 443,
+    "confusingChoiceId": 442,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 441,
+        "text": "VPN"
+      },
+      {
+        "choiceId": 442,
+        "text": "DHCP"
+      },
+      {
+        "choiceId": 443,
+        "text": "DNS"
+      },
+      {
+        "choiceId": 444,
+        "text": "FTP"
+      }
+    ]
+  },
+  {
+    "quizId": 112,
+    "category": "NETWORK",
+    "question": "HTTPS의 기본 포트 번호는?",
+    "explanation": "80은 암호화하지 않는 HTTP, 22는 SSH의 기본 포트다.",
+    "correctChoiceId": 447,
+    "confusingChoiceId": 445,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 445,
+        "text": "80"
+      },
+      {
+        "choiceId": 446,
+        "text": "8080"
+      },
+      {
+        "choiceId": 447,
+        "text": "443"
+      },
+      {
+        "choiceId": 448,
+        "text": "22"
+      }
+    ]
+  },
+  {
+    "quizId": 113,
+    "category": "NETWORK",
+    "question": "기기에 IP 주소를 자동으로 할당하는 프로토콜은?",
+    "explanation": "와이파이에 연결하면 따로 설정하지 않아도 주소를 받는 것이 DHCP 덕분이다.",
+    "correctChoiceId": 451,
+    "confusingChoiceId": 449,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 449,
+        "text": "DNS"
+      },
+      {
+        "choiceId": 450,
+        "text": "SMTP"
+      },
+      {
+        "choiceId": 451,
+        "text": "DHCP"
+      },
+      {
+        "choiceId": 452,
+        "text": "HTTP"
+      }
+    ]
+  },
+  {
+    "quizId": 114,
+    "category": "NETWORK",
+    "question": "실시간 게임이나 통화에 UDP를 자주 쓰는 이유는?",
+    "explanation": "조금 전 소리나 위치를 뒤늦게 다시 받는 것보다 지금 것을 바로 받는 편이 낫다.",
+    "correctChoiceId": 455,
+    "confusingChoiceId": 454,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 453,
+        "text": "데이터가 빠짐없이 도착해서"
+      },
+      {
+        "choiceId": 454,
+        "text": "보낸 순서대로 도착하도록 보장해서"
+      },
+      {
+        "choiceId": 455,
+        "text": "재전송을 기다리지 않아 빨라서"
+      },
+      {
+        "choiceId": 456,
+        "text": "내용을 자동으로 암호화해서"
+      }
+    ]
+  },
+  {
+    "quizId": 115,
+    "category": "NETWORK",
+    "question": "ping 명령이 상대의 응답을 확인할 때 쓰는 프로토콜은?",
+    "explanation": "ICMP는 포트 번호 없이 네트워크 상태를 알린다. 그래서 웹 서버가 죽어도 ping은 응답할 수 있다.",
+    "correctChoiceId": 457,
+    "confusingChoiceId": 459,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 457,
+        "text": "ICMP"
+      },
+      {
+        "choiceId": 458,
+        "text": "ARP"
+      },
+      {
+        "choiceId": 459,
+        "text": "TCP"
+      },
+      {
+        "choiceId": 460,
+        "text": "HTTP"
+      }
+    ]
+  },
+  {
+    "quizId": 116,
+    "category": "NETWORK",
+    "question": "TCP 연결을 정상적으로 끊는 과정을 흔히 부르는 말은?",
+    "explanation": "양쪽이 각자 보낼 데이터가 끝났음을 알리고 확인받는다. 3-way는 연결을 맺는 과정이다.",
+    "correctChoiceId": 464,
+    "confusingChoiceId": 462,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 461,
+        "text": "slow start"
+      },
+      {
+        "choiceId": 462,
+        "text": "3-way handshake"
+      },
+      {
+        "choiceId": 463,
+        "text": "keep-alive"
+      },
+      {
+        "choiceId": 464,
+        "text": "4-way handshake"
+      }
+    ]
+  },
+  {
+    "quizId": 117,
+    "category": "SECURITY",
+    "question": "가장 안전한 비밀번호는?",
+    "explanation": "한 곳에서 비밀번호가 유출되면 공격자는 다른 사이트에도 똑같이 넣어 본다.",
+    "correctChoiceId": 465,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 465,
+        "text": "길고 사이트마다 다른 비밀번호"
+      },
+      {
+        "choiceId": 466,
+        "text": "외우기 쉬운 생일로 만든 비밀번호"
+      },
+      {
+        "choiceId": 467,
+        "text": "모든 사이트에서 똑같은 비밀번호"
+      },
+      {
+        "choiceId": 468,
+        "text": "키보드 순서대로 누른 비밀번호"
+      }
+    ]
+  },
+  {
+    "quizId": 118,
+    "category": "SECURITY",
+    "question": "가짜 은행 사이트로 유도해 개인정보를 빼내는 수법은?",
+    "explanation": "주소가 비슷해 보여도 한 글자가 다른 경우가 많다. 링크 대신 직접 주소를 입력하는 것이 안전하다.",
+    "correctChoiceId": 469,
+    "confusingChoiceId": 472,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 469,
+        "text": "피싱"
+      },
+      {
+        "choiceId": 470,
+        "text": "디도스"
+      },
+      {
+        "choiceId": 471,
+        "text": "랜섬웨어"
+      },
+      {
+        "choiceId": 472,
+        "text": "스팸"
+      }
+    ]
+  },
+  {
+    "quizId": 119,
+    "category": "SECURITY",
+    "question": "파일을 잠가 놓고 돈을 요구하는 악성 프로그램은?",
+    "explanation": "랜섬(ransom)은 몸값이라는 뜻이다. 돈을 내도 풀린다는 보장이 없어 평소의 백업이 중요하다.",
+    "correctChoiceId": 473,
+    "confusingChoiceId": 475,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 473,
+        "text": "랜섬웨어"
+      },
+      {
+        "choiceId": 474,
+        "text": "애드웨어"
+      },
+      {
+        "choiceId": 475,
+        "text": "스파이웨어"
+      },
+      {
+        "choiceId": 476,
+        "text": "펌웨어"
+      }
+    ]
+  },
+  {
+    "quizId": 120,
+    "category": "SECURITY",
+    "question": "비밀번호에 더해 휴대폰으로 한 번 더 확인하는 방식은?",
+    "explanation": "비밀번호가 유출돼도 휴대폰이 없으면 로그인할 수 없다.",
+    "correctChoiceId": 479,
+    "confusingChoiceId": 480,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 477,
+        "text": "익명 로그인"
+      },
+      {
+        "choiceId": 478,
+        "text": "자동 로그인"
+      },
+      {
+        "choiceId": 479,
+        "text": "2단계 인증"
+      },
+      {
+        "choiceId": 480,
+        "text": "간편 로그인"
+      }
+    ]
+  },
+  {
+    "quizId": 121,
+    "category": "SECURITY",
+    "question": "허용하지 않은 네트워크 접속을 막는 것은?",
+    "explanation": "방화벽은 오가는 통신을 규칙에 따라 막고, 백신은 기기 안의 악성 코드를 찾는다.",
+    "correctChoiceId": 483,
+    "confusingChoiceId": 484,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 481,
+        "text": "압축 프로그램"
+      },
+      {
+        "choiceId": 482,
+        "text": "공유 폴더"
+      },
+      {
+        "choiceId": 483,
+        "text": "방화벽"
+      },
+      {
+        "choiceId": 484,
+        "text": "백신"
+      }
+    ]
+  },
+  {
+    "quizId": 122,
+    "category": "SECURITY",
+    "question": "사용자가 본인이 맞는지 확인하는 절차는?",
+    "explanation": "인증은 누구인지 확인하고, 인가는 무엇을 할 수 있는지 확인한다.",
+    "correctChoiceId": 487,
+    "confusingChoiceId": 488,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 485,
+        "text": "감사"
+      },
+      {
+        "choiceId": 486,
+        "text": "암호화"
+      },
+      {
+        "choiceId": 487,
+        "text": "인증"
+      },
+      {
+        "choiceId": 488,
+        "text": "인가"
+      }
+    ]
+  },
+  {
+    "quizId": 123,
+    "category": "SECURITY",
+    "question": "많은 기기로 요청을 쏟아부어 서비스를 마비시키는 공격은?",
+    "explanation": "첫 D는 분산(Distributed)이다. 여러 곳에서 오므로 주소 하나를 막아서는 멈추지 않는다.",
+    "correctChoiceId": 489,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 489,
+        "text": "DDoS"
+      },
+      {
+        "choiceId": 490,
+        "text": "스니핑"
+      },
+      {
+        "choiceId": 491,
+        "text": "피싱"
+      },
+      {
+        "choiceId": 492,
+        "text": "SQL 인젝션"
+      }
+    ]
+  },
+  {
+    "quizId": 124,
+    "category": "SECURITY",
+    "question": "비밀번호를 데이터베이스에 저장하는 올바른 방법은?",
+    "explanation": "해시는 되돌릴 수 없어 유출돼도 원래 비밀번호를 알기 어렵다. 솔트는 같은 비밀번호도 다른 값으로 만든다.",
+    "correctChoiceId": 496,
+    "confusingChoiceId": 494,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 493,
+        "text": "그대로 저장하고 접근 제한"
+      },
+      {
+        "choiceId": 494,
+        "text": "암호화한 뒤 키와 함께 저장"
+      },
+      {
+        "choiceId": 495,
+        "text": "Base64로 바꿔서 저장"
+      },
+      {
+        "choiceId": 496,
+        "text": "솔트를 더해 해시로 저장"
+      }
+    ]
+  },
+  {
+    "quizId": 125,
+    "category": "SECURITY",
+    "question": "암호화와 복호화에 같은 키를 쓰는 방식은?",
+    "explanation": "빠르지만 키를 안전하게 나눠 갖기 어렵다. 그래서 HTTPS는 공개키 방식으로 키를 정한 뒤 대칭키로 통신한다.",
+    "correctChoiceId": 497,
+    "confusingChoiceId": 498,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 497,
+        "text": "대칭키 암호화"
+      },
+      {
+        "choiceId": 498,
+        "text": "공개키 암호화"
+      },
+      {
+        "choiceId": 499,
+        "text": "해시 함수"
+      },
+      {
+        "choiceId": 500,
+        "text": "전자 서명"
+      }
+    ]
+  },
+  {
+    "quizId": 126,
+    "category": "SECURITY",
+    "question": "입력값에 쿼리문을 끼워 넣어 DB를 조작하는 공격은?",
+    "explanation": "입력값을 그대로 이어 붙여 쿼리를 만들면 로그인을 우회하거나 데이터를 통째로 빼낼 수 있다.",
+    "correctChoiceId": 502,
+    "confusingChoiceId": 504,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 501,
+        "text": "DDoS"
+      },
+      {
+        "choiceId": 502,
+        "text": "SQL 인젝션"
+      },
+      {
+        "choiceId": 503,
+        "text": "CSRF"
+      },
+      {
+        "choiceId": 504,
+        "text": "XSS"
+      }
+    ]
+  },
+  {
+    "quizId": 127,
+    "category": "SECURITY",
+    "question": "암호학적 해시 함수의 특징은?",
+    "explanation": "같은 입력은 늘 같은 결과를 내고 결과의 길이도 일정하다. 키로 되돌리는 것은 암호화다.",
+    "correctChoiceId": 505,
+    "confusingChoiceId": 506,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 505,
+        "text": "결과로 원래 값을 알아내기 어렵다"
+      },
+      {
+        "choiceId": 506,
+        "text": "키가 있으면 원래 값으로 되돌린다"
+      },
+      {
+        "choiceId": 507,
+        "text": "입력이 같아도 결과가 매번 달라진다"
+      },
+      {
+        "choiceId": 508,
+        "text": "입력이 길수록 결과도 계속 길어진다"
+      }
+    ]
+  },
+  {
+    "quizId": 128,
+    "category": "SECURITY",
+    "question": "웹 페이지에 악성 스크립트를 심어 실행시키는 공격은?",
+    "explanation": "사용자가 쓴 글을 그대로 HTML에 넣으면 생긴다. 출력할 때 특수 문자를 바꿔 막는다.",
+    "correctChoiceId": 509,
+    "confusingChoiceId": 511,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 509,
+        "text": "XSS"
+      },
+      {
+        "choiceId": 510,
+        "text": "SQL 인젝션"
+      },
+      {
+        "choiceId": 511,
+        "text": "CSRF"
+      },
+      {
+        "choiceId": 512,
+        "text": "DDoS"
+      }
+    ]
+  },
+  {
+    "quizId": 129,
+    "category": "SECURITY",
+    "question": "로그인한 사용자가 원치 않는 요청을 보내게 하는 공격은?",
+    "explanation": "브라우저가 쿠키를 자동으로 붙이는 점을 노린다. CSRF 토큰이나 SameSite 쿠키로 막는다.",
+    "correctChoiceId": 516,
+    "confusingChoiceId": 515,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 513,
+        "text": "무차별 대입"
+      },
+      {
+        "choiceId": 514,
+        "text": "스니핑"
+      },
+      {
+        "choiceId": 515,
+        "text": "XSS"
+      },
+      {
+        "choiceId": 516,
+        "text": "CSRF"
+      }
+    ]
+  },
+  {
+    "quizId": 130,
+    "category": "SECURITY",
+    "question": "SQL 인젝션을 막는 기본적인 방법은?",
+    "explanation": "쿼리의 구조와 값을 따로 보내면 입력값이 명령으로 해석되지 않는다.",
+    "correctChoiceId": 520,
+    "confusingChoiceId": 518,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 517,
+        "text": "비밀번호를 길게 만들기"
+      },
+      {
+        "choiceId": 518,
+        "text": "HTTPS로 통신하기"
+      },
+      {
+        "choiceId": 519,
+        "text": "데이터베이스를 자주 백업"
+      },
+      {
+        "choiceId": 520,
+        "text": "값을 파라미터로 바인딩"
+      }
+    ]
+  },
+  {
+    "quizId": 131,
+    "category": "SECURITY",
+    "question": "공개키로 암호화한 데이터를 풀 수 있는 키는?",
+    "explanation": "공개키는 누구에게나 알려도 된다. 개인키를 가진 사람만 내용을 볼 수 있다.",
+    "correctChoiceId": 522,
+    "confusingChoiceId": 524,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 521,
+        "text": "아무 대칭키"
+      },
+      {
+        "choiceId": 522,
+        "text": "짝이 되는 개인키"
+      },
+      {
+        "choiceId": 523,
+        "text": "서버의 세션 ID"
+      },
+      {
+        "choiceId": 524,
+        "text": "암호화에 쓴 공개키"
+      }
+    ]
+  },
+  {
+    "quizId": 132,
+    "category": "SECURITY",
+    "question": "통신 중간에 끼어들어 내용을 엿보거나 바꾸는 공격은?",
+    "explanation": "공용 와이파이에서 일어나기 쉽다. HTTPS는 인증서로 상대가 진짜인지 확인해 막는다.",
+    "correctChoiceId": 528,
+    "confusingChoiceId": 527,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 525,
+        "text": "무차별 대입 공격"
+      },
+      {
+        "choiceId": 526,
+        "text": "버퍼 오버플로 공격"
+      },
+      {
+        "choiceId": 527,
+        "text": "재전송 공격"
+      },
+      {
+        "choiceId": 528,
+        "text": "중간자 공격"
+      }
+    ]
+  },
+  {
+    "quizId": 133,
+    "category": "SECURITY",
+    "question": "서명만 한 JWT에 비밀번호를 담으면 안 되는 이유는?",
+    "explanation": "서명은 내용이 바뀌지 않았음을 보장할 뿐 숨기지는 않는다. 페이로드는 Base64URL로 적혀 있다.",
+    "correctChoiceId": 532,
+    "confusingChoiceId": 530,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 529,
+        "text": "숫자만 저장할 수 있는 영역이라서"
+      },
+      {
+        "choiceId": 530,
+        "text": "서명하면 내용이 사라지기 때문에"
+      },
+      {
+        "choiceId": 531,
+        "text": "브라우저가 토큰을 저장하지 못해서"
+      },
+      {
+        "choiceId": 532,
+        "text": "누구나 디코딩해 읽을 수 있어서"
+      }
+    ]
+  },
+  {
+    "quizId": 134,
+    "category": "SECURITY",
+    "question": "로그인 직후 세션 ID를 새로 발급해 막는 공격은?",
+    "explanation": "공격자가 미리 심어 둔 세션 ID로 로그인하게 만드는 공격이다. ID를 바꾸면 알고 있던 값이 쓸모없어진다.",
+    "correctChoiceId": 536,
+    "confusingChoiceId": 535,
+    "difficulty": 5,
+    "choices": [
+      {
+        "choiceId": 533,
+        "text": "SQL 인젝션"
+      },
+      {
+        "choiceId": 534,
+        "text": "DDoS"
+      },
+      {
+        "choiceId": 535,
+        "text": "CSRF"
+      },
+      {
+        "choiceId": 536,
+        "text": "세션 고정"
+      }
+    ]
+  },
+  {
+    "quizId": 135,
+    "category": "WEB",
+    "question": "크롬, 사파리, 엣지는 어떤 프로그램인가?",
+    "explanation": "브라우저는 웹 페이지를 여는 프로그램이고, 구글 같은 검색 엔진은 그 안에서 여는 사이트다.",
+    "correctChoiceId": 540,
+    "confusingChoiceId": 538,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 537,
+        "text": "운영체제"
+      },
+      {
+        "choiceId": 538,
+        "text": "검색 엔진"
+      },
+      {
+        "choiceId": 539,
+        "text": "백신"
+      },
+      {
+        "choiceId": 540,
+        "text": "웹 브라우저"
+      }
+    ]
+  },
+  {
+    "quizId": 136,
+    "category": "WEB",
+    "question": "웹 페이지에 움직임과 상호작용을 더하는 대표 언어는?",
+    "explanation": "이름은 비슷하지만 Java와 JavaScript는 서로 다른 언어다.",
+    "correctChoiceId": 541,
+    "confusingChoiceId": 544,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 541,
+        "text": "JavaScript"
+      },
+      {
+        "choiceId": 542,
+        "text": "SQL"
+      },
+      {
+        "choiceId": 543,
+        "text": "HTML"
+      },
+      {
+        "choiceId": 544,
+        "text": "Java"
+      }
+    ]
+  },
+  {
+    "quizId": 137,
+    "category": "WEB",
+    "question": "사이트가 로그인 상태 등을 기억하려고 브라우저에 두는 데이터는?",
+    "explanation": "쿠키를 지우면 여러 사이트에서 로그아웃되는 이유다.",
+    "correctChoiceId": 545,
+    "confusingChoiceId": 546,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 545,
+        "text": "쿠키"
+      },
+      {
+        "choiceId": 546,
+        "text": "북마크"
+      },
+      {
+        "choiceId": 547,
+        "text": "도메인"
+      },
+      {
+        "choiceId": 548,
+        "text": "팝업"
+      }
+    ]
+  },
+  {
+    "quizId": 138,
+    "category": "WEB",
+    "question": "화면 크기에 맞춰 배치가 바뀌는 웹 디자인은?",
+    "explanation": "주소 하나로 PC와 휴대폰을 모두 지원할 수 있다.",
+    "correctChoiceId": 551,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 549,
+        "text": "다크 모드"
+      },
+      {
+        "choiceId": 550,
+        "text": "무한 스크롤"
+      },
+      {
+        "choiceId": 551,
+        "text": "반응형 웹"
+      },
+      {
+        "choiceId": 552,
+        "text": "팝업 창"
+      }
+    ]
+  },
+  {
+    "quizId": 139,
+    "category": "WEB",
+    "question": "HTTP 상태 코드 200의 의미는?",
+    "explanation": "2로 시작하면 성공, 4는 클라이언트 오류, 5는 서버 오류다. 새로 만들었을 때는 201이다.",
+    "correctChoiceId": 553,
+    "confusingChoiceId": 555,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 553,
+        "text": "요청 성공"
+      },
+      {
+        "choiceId": 554,
+        "text": "서버 내부 오류"
+      },
+      {
+        "choiceId": 555,
+        "text": "새 자원 생성됨"
+      },
+      {
+        "choiceId": 556,
+        "text": "접근 권한 없음"
+      }
+    ]
+  },
+  {
+    "quizId": 140,
+    "category": "WEB",
+    "question": "데이터를 조회할 때 주로 쓰는 HTTP 메서드는?",
+    "explanation": "GET은 서버의 상태를 바꾸지 않아야 한다. 그래서 브라우저가 결과를 캐시할 수 있다.",
+    "correctChoiceId": 558,
+    "confusingChoiceId": 559,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 557,
+        "text": "PUT"
+      },
+      {
+        "choiceId": 558,
+        "text": "GET"
+      },
+      {
+        "choiceId": 559,
+        "text": "POST"
+      },
+      {
+        "choiceId": 560,
+        "text": "DELETE"
+      }
+    ]
+  },
+  {
+    "quizId": 141,
+    "category": "WEB",
+    "question": "{\"name\": \"kim\"}처럼 생긴 데이터 형식은?",
+    "explanation": "이름과 값을 짝지어 적는다. XML은 같은 내용을 <name>kim</name>처럼 태그로 적는다.",
+    "correctChoiceId": 563,
+    "confusingChoiceId": 564,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 561,
+        "text": "CSV"
+      },
+      {
+        "choiceId": 562,
+        "text": "HTML"
+      },
+      {
+        "choiceId": 563,
+        "text": "JSON"
+      },
+      {
+        "choiceId": 564,
+        "text": "XML"
+      }
+    ]
+  },
+  {
+    "quizId": 142,
+    "category": "WEB",
+    "question": "CSS에서 요소의 안쪽 여백을 정하는 속성은?",
+    "explanation": "테두리를 기준으로 안쪽은 padding, 바깥쪽은 margin이다.",
+    "correctChoiceId": 566,
+    "confusingChoiceId": 567,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 565,
+        "text": "gap"
+      },
+      {
+        "choiceId": 566,
+        "text": "padding"
+      },
+      {
+        "choiceId": 567,
+        "text": "margin"
+      },
+      {
+        "choiceId": 568,
+        "text": "border"
+      }
+    ]
+  },
+  {
+    "quizId": 143,
+    "category": "WEB",
+    "question": "로그인은 했지만 권한이 없을 때 알맞은 상태 코드는?",
+    "explanation": "401은 누구인지 확인되지 않았을 때, 403은 확인됐지만 허용되지 않을 때 쓴다.",
+    "correctChoiceId": 572,
+    "confusingChoiceId": 570,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 569,
+        "text": "404"
+      },
+      {
+        "choiceId": 570,
+        "text": "401"
+      },
+      {
+        "choiceId": 571,
+        "text": "500"
+      },
+      {
+        "choiceId": 572,
+        "text": "403"
+      }
+    ]
+  },
+  {
+    "quizId": 144,
+    "category": "WEB",
+    "question": "브라우저가 HTML을 읽어 만드는 트리 구조는?",
+    "explanation": "JavaScript는 DOM을 바꿔 화면을 고친다.",
+    "correctChoiceId": 574,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 573,
+        "text": "API"
+      },
+      {
+        "choiceId": 574,
+        "text": "DOM"
+      },
+      {
+        "choiceId": 575,
+        "text": "JSON"
+      },
+      {
+        "choiceId": 576,
+        "text": "CDN"
+      }
+    ]
+  },
+  {
+    "quizId": 145,
+    "category": "WEB",
+    "question": "이미지 같은 파일을 사용자와 가까운 서버에서 보내 주는 것은?",
+    "explanation": "거리가 가까울수록 빨리 도착하고, 원래 서버의 부담도 줄어든다.",
+    "correctChoiceId": 578,
+    "confusingChoiceId": 577,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 577,
+        "text": "DNS"
+      },
+      {
+        "choiceId": 578,
+        "text": "CDN"
+      },
+      {
+        "choiceId": 579,
+        "text": "DOM"
+      },
+      {
+        "choiceId": 580,
+        "text": "VPN"
+      }
+    ]
+  },
+  {
+    "quizId": 146,
+    "category": "WEB",
+    "question": "다른 출처의 응답을 읽도록 서버가 허용하는 규칙은?",
+    "explanation": "브라우저는 기본적으로 다른 출처의 응답을 스크립트가 읽지 못하게 막는다. CORS 헤더가 예외를 연다.",
+    "correctChoiceId": 581,
+    "confusingChoiceId": 582,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 581,
+        "text": "CORS"
+      },
+      {
+        "choiceId": 582,
+        "text": "CSRF"
+      },
+      {
+        "choiceId": 583,
+        "text": "DNS"
+      },
+      {
+        "choiceId": 584,
+        "text": "CDN"
+      }
+    ]
+  },
+  {
+    "quizId": 147,
+    "category": "WEB",
+    "question": "PUT처럼 여러 번 요청해도 서버의 상태가 같은 성질은?",
+    "explanation": "응답이 끊겨 다시 보내도 안전하다. POST는 다시 보내면 주문이 두 번 들어갈 수 있다.",
+    "correctChoiceId": 586,
+    "confusingChoiceId": 588,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 585,
+        "text": "원자성"
+      },
+      {
+        "choiceId": 586,
+        "text": "멱등성"
+      },
+      {
+        "choiceId": 587,
+        "text": "일관성"
+      },
+      {
+        "choiceId": 588,
+        "text": "무상태성"
+      }
+    ]
+  },
+  {
+    "quizId": 148,
+    "category": "WEB",
+    "question": "연결 하나로 서버와 브라우저가 양방향 통신하는 것은?",
+    "explanation": "채팅이나 실시간 게임에 쓴다. SSE는 서버에서 브라우저로만 보낸다.",
+    "correctChoiceId": 590,
+    "confusingChoiceId": 589,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 589,
+        "text": "SSE"
+      },
+      {
+        "choiceId": 590,
+        "text": "웹소켓"
+      },
+      {
+        "choiceId": 591,
+        "text": "DNS"
+      },
+      {
+        "choiceId": 592,
+        "text": "SMTP"
+      }
+    ]
+  },
+  {
+    "quizId": 149,
+    "category": "WEB",
+    "question": "HTTP/2가 HTTP/1.1보다 빠른 주된 이유는?",
+    "explanation": "HTTP/1.1은 한 연결에서 앞의 응답이 끝나야 다음 응답을 받는다. UDP 기반의 QUIC을 쓰는 것은 HTTP/3이다.",
+    "correctChoiceId": 595,
+    "confusingChoiceId": 596,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 593,
+        "text": "서버가 응답 내용을 절반만 전송"
+      },
+      {
+        "choiceId": 594,
+        "text": "요청마다 새로운 연결을 맺어 따로 처리"
+      },
+      {
+        "choiceId": 595,
+        "text": "한 연결에서 여러 요청을 동시에 처리"
+      },
+      {
+        "choiceId": 596,
+        "text": "TCP 대신 UDP로 데이터를 전송"
+      }
+    ]
+  },
+  {
+    "quizId": 150,
+    "category": "PROGRAMMING",
+    "question": "조건에 따라 다른 코드를 실행할 때 쓰는 문법은?",
+    "explanation": "if와 else가 대표적이다. \"비가 오면 우산을 챙긴다\"를 코드로 옮긴 것과 같다.",
+    "correctChoiceId": 599,
+    "confusingChoiceId": 600,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 597,
+        "text": "주석"
+      },
+      {
+        "choiceId": 598,
+        "text": "변수"
+      },
+      {
+        "choiceId": 599,
+        "text": "조건문"
+      },
+      {
+        "choiceId": 600,
+        "text": "반복문"
+      }
+    ]
+  },
+  {
+    "quizId": 151,
+    "category": "PROGRAMMING",
+    "question": "코드에 설명을 남기지만 실행되지 않는 부분은?",
+    "explanation": "왜 이렇게 했는지 적어 두면 나중에 코드를 읽는 사람에게 도움이 된다.",
+    "correctChoiceId": 602,
+    "confusingChoiceId": 601,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 601,
+        "text": "문자열"
+      },
+      {
+        "choiceId": 602,
+        "text": "주석"
+      },
+      {
+        "choiceId": 603,
+        "text": "함수"
+      },
+      {
+        "choiceId": 604,
+        "text": "변수"
+      }
+    ]
+  },
+  {
+    "quizId": 152,
+    "category": "PROGRAMMING",
+    "question": "자주 쓰는 코드를 묶어 이름으로 불러 쓰는 것은?",
+    "explanation": "한 번 만들어 두면 여러 곳에서 부를 수 있고, 고칠 때도 한 곳만 고치면 된다.",
+    "correctChoiceId": 608,
+    "confusingChoiceId": 607,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 605,
+        "text": "조건문"
+      },
+      {
+        "choiceId": 606,
+        "text": "주석"
+      },
+      {
+        "choiceId": 607,
+        "text": "변수"
+      },
+      {
+        "choiceId": 608,
+        "text": "함수"
+      }
+    ]
+  },
+  {
+    "quizId": 153,
+    "category": "PROGRAMMING",
+    "question": "C, Java, Python에서 배열이나 리스트의 첫 번째 번호는?",
+    "explanation": "번호는 시작점에서 떨어진 거리다. 첫 원소는 시작점에 있으므로 0이다.",
+    "correctChoiceId": 611,
+    "confusingChoiceId": 610,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 609,
+        "text": "10"
+      },
+      {
+        "choiceId": 610,
+        "text": "1"
+      },
+      {
+        "choiceId": 611,
+        "text": "0"
+      },
+      {
+        "choiceId": 612,
+        "text": "-1"
+      }
+    ]
+  },
+  {
+    "quizId": 154,
+    "category": "PROGRAMMING",
+    "question": "참과 거짓 두 값만 가지는 자료형은?",
+    "explanation": "19세기 수학자 조지 불의 이름에서 왔다.",
+    "correctChoiceId": 613,
+    "confusingChoiceId": 614,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 613,
+        "text": "불리언"
+      },
+      {
+        "choiceId": 614,
+        "text": "정수"
+      },
+      {
+        "choiceId": 615,
+        "text": "문자열"
+      },
+      {
+        "choiceId": 616,
+        "text": "배열"
+      }
+    ]
+  },
+  {
+    "quizId": 155,
+    "category": "PROGRAMMING",
+    "question": "소스 코드를 기계어 등으로 한꺼번에 번역하는 프로그램은?",
+    "explanation": "인터프리터는 미리 번역해 두지 않고 코드를 읽어 가며 실행한다.",
+    "correctChoiceId": 619,
+    "confusingChoiceId": 617,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 617,
+        "text": "인터프리터"
+      },
+      {
+        "choiceId": 618,
+        "text": "에디터"
+      },
+      {
+        "choiceId": 619,
+        "text": "컴파일러"
+      },
+      {
+        "choiceId": 620,
+        "text": "디버거"
+      }
+    ]
+  },
+  {
+    "quizId": 156,
+    "category": "PROGRAMMING",
+    "question": "나머지 연산 10 % 3의 결과는?",
+    "explanation": "10을 3으로 나누면 몫은 3, 나머지는 1이다. 짝수인지 볼 때도 % 2를 쓴다.",
+    "correctChoiceId": 624,
+    "confusingChoiceId": 622,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 621,
+        "text": "0"
+      },
+      {
+        "choiceId": 622,
+        "text": "3"
+      },
+      {
+        "choiceId": 623,
+        "text": "3.33"
+      },
+      {
+        "choiceId": 624,
+        "text": "1"
+      }
+    ]
+  },
+  {
+    "quizId": 157,
+    "category": "PROGRAMMING",
+    "question": "부모 클래스의 기능을 자식 클래스가 물려받는 것은?",
+    "explanation": "코드를 재사용할 수 있지만 부모가 바뀌면 자식도 영향을 받아 신중히 쓴다.",
+    "correctChoiceId": 626,
+    "confusingChoiceId": 628,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 625,
+        "text": "캡슐화"
+      },
+      {
+        "choiceId": 626,
+        "text": "상속"
+      },
+      {
+        "choiceId": 627,
+        "text": "추상화"
+      },
+      {
+        "choiceId": 628,
+        "text": "다형성"
+      }
+    ]
+  },
+  {
+    "quizId": 158,
+    "category": "PROGRAMMING",
+    "question": "멈추는 조건이 없는 재귀 함수에서 흔히 나는 오류는?",
+    "explanation": "함수를 부를 때마다 돌아올 위치가 스택에 쌓여 결국 넘친다.",
+    "correctChoiceId": 630,
+    "confusingChoiceId": 629,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 629,
+        "text": "메모리 누수"
+      },
+      {
+        "choiceId": 630,
+        "text": "스택 오버플로"
+      },
+      {
+        "choiceId": 631,
+        "text": "문법 오류"
+      },
+      {
+        "choiceId": 632,
+        "text": "0으로 나누기"
+      }
+    ]
+  },
+  {
+    "quizId": 159,
+    "category": "PROGRAMMING",
+    "question": "내부 데이터를 숨기고 정해진 방법으로만 다루게 하는 것은?",
+    "explanation": "잔액을 직접 바꾸지 못하고 입금과 출금으로만 바꾸게 하는 것과 같다.",
+    "correctChoiceId": 633,
+    "confusingChoiceId": 634,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 633,
+        "text": "캡슐화"
+      },
+      {
+        "choiceId": 634,
+        "text": "추상화"
+      },
+      {
+        "choiceId": 635,
+        "text": "상속"
+      },
+      {
+        "choiceId": 636,
+        "text": "다형성"
+      }
+    ]
+  },
+  {
+    "quizId": 160,
+    "category": "PROGRAMMING",
+    "question": "부모 클래스의 메서드를 자식이 다시 정의하는 것은?",
+    "explanation": "오버로딩은 이름은 같고 매개변수가 다른 메서드를 여러 개 두는 것이다.",
+    "correctChoiceId": 640,
+    "confusingChoiceId": 637,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 637,
+        "text": "오버로딩"
+      },
+      {
+        "choiceId": 638,
+        "text": "직렬화"
+      },
+      {
+        "choiceId": 639,
+        "text": "캡슐화"
+      },
+      {
+        "choiceId": 640,
+        "text": "오버라이딩"
+      }
+    ]
+  },
+  {
+    "quizId": 161,
+    "category": "PROGRAMMING",
+    "question": "인스턴스를 하나만 만들어 공유하는 디자인 패턴은?",
+    "explanation": "설정이나 연결 관리에 쓰지만, 전역 상태가 생겨 테스트가 어려워질 수 있다.",
+    "correctChoiceId": 642,
+    "confusingChoiceId": 641,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 641,
+        "text": "팩토리 메서드"
+      },
+      {
+        "choiceId": 642,
+        "text": "싱글톤"
+      },
+      {
+        "choiceId": 643,
+        "text": "옵저버"
+      },
+      {
+        "choiceId": 644,
+        "text": "전략"
+      }
+    ]
+  },
+  {
+    "quizId": 162,
+    "category": "PROGRAMMING",
+    "question": "부수 효과 없이 같은 입력에 늘 같은 출력을 내는 함수는?",
+    "explanation": "입력과 출력만 보면 되므로 테스트하기 쉽고 결과를 저장해 다시 쓸 수 있다.",
+    "correctChoiceId": 647,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 645,
+        "text": "콜백 함수"
+      },
+      {
+        "choiceId": 646,
+        "text": "재귀 함수"
+      },
+      {
+        "choiceId": 647,
+        "text": "순수 함수"
+      },
+      {
+        "choiceId": 648,
+        "text": "비동기 함수"
+      }
+    ]
+  },
+  {
+    "quizId": 163,
+    "category": "PROGRAMMING",
+    "question": "스레드의 실행 순서에 따라 결과가 달라지는 문제는?",
+    "explanation": "두 스레드가 같은 값을 읽고 각자 1을 더하면 1만 늘 수 있다. 교착상태는 서로 기다리며 멈추는 것이다.",
+    "correctChoiceId": 651,
+    "confusingChoiceId": 650,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 649,
+        "text": "메모리 누수"
+      },
+      {
+        "choiceId": 650,
+        "text": "교착상태"
+      },
+      {
+        "choiceId": 651,
+        "text": "경쟁 상태"
+      },
+      {
+        "choiceId": 652,
+        "text": "기아 상태"
+      }
+    ]
+  },
+  {
+    "quizId": 164,
+    "category": "PROGRAMMING",
+    "question": "객체지향 원칙 SOLID에서 S가 뜻하는 것은?",
+    "explanation": "Single Responsibility의 S다. 클래스를 바꿀 이유가 하나뿐이어야 한다는 뜻이다.",
+    "correctChoiceId": 654,
+    "confusingChoiceId": 655,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 653,
+        "text": "개방-폐쇄 원칙"
+      },
+      {
+        "choiceId": 654,
+        "text": "단일 책임 원칙"
+      },
+      {
+        "choiceId": 655,
+        "text": "인터페이스 분리 원칙"
+      },
+      {
+        "choiceId": 656,
+        "text": "의존관계 역전 원칙"
+      }
+    ]
+  },
+  {
+    "quizId": 165,
+    "category": "PROGRAMMING",
+    "question": "클로저(closure)의 설명으로 맞는 것은?",
+    "explanation": "바깥 함수가 끝난 뒤에도 그 안의 변수를 쓸 수 있다. 인자로 전달되는 함수는 콜백이다.",
+    "correctChoiceId": 659,
+    "confusingChoiceId": 660,
+    "difficulty": 5,
+    "choices": [
+      {
+        "choiceId": 657,
+        "text": "여러 스레드에서 동시에 실행되는 함수"
+      },
+      {
+        "choiceId": 658,
+        "text": "매개변수를 하나도 받지 않는 함수"
+      },
+      {
+        "choiceId": 659,
+        "text": "선언된 환경의 변수를 기억하는 함수"
+      },
+      {
+        "choiceId": 660,
+        "text": "다른 함수에 인자로 전달되는 함수"
+      }
+    ]
+  },
+  {
+    "quizId": 166,
+    "category": "DEV_PRACTICE",
+    "question": "코드 저장소를 올려 함께 개발하는 대표적인 서비스는?",
+    "explanation": "Git은 변경 이력을 관리하는 도구이고, GitHub는 그 저장소를 인터넷에 두는 서비스다.",
+    "correctChoiceId": 664,
+    "confusingChoiceId": 662,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 661,
+        "text": "Photoshop"
+      },
+      {
+        "choiceId": 662,
+        "text": "Git"
+      },
+      {
+        "choiceId": 663,
+        "text": "Excel"
+      },
+      {
+        "choiceId": 664,
+        "text": "GitHub"
+      }
+    ]
+  },
+  {
+    "quizId": 167,
+    "category": "DEV_PRACTICE",
+    "question": "완성한 프로그램을 사용자가 쓸 수 있게 내놓는 일은?",
+    "explanation": "앱 스토어에 올리거나 서버에 새 버전을 적용하는 일이 모두 배포다.",
+    "correctChoiceId": 665,
+    "confusingChoiceId": 668,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 665,
+        "text": "배포"
+      },
+      {
+        "choiceId": 666,
+        "text": "백업"
+      },
+      {
+        "choiceId": 667,
+        "text": "디버깅"
+      },
+      {
+        "choiceId": 668,
+        "text": "컴파일"
+      }
+    ]
+  },
+  {
+    "quizId": 168,
+    "category": "DEV_PRACTICE",
+    "question": "프로그램에 있는 오류를 흔히 부르는 말은?",
+    "explanation": "1947년 컴퓨터에 낀 나방을 기록한 일화로 유명하다. 패치는 버그를 고치는 수정본이다.",
+    "correctChoiceId": 671,
+    "confusingChoiceId": 669,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 669,
+        "text": "패치"
+      },
+      {
+        "choiceId": 670,
+        "text": "백신"
+      },
+      {
+        "choiceId": 671,
+        "text": "버그"
+      },
+      {
+        "choiceId": 672,
+        "text": "쿠키"
+      }
+    ]
+  },
+  {
+    "quizId": 169,
+    "category": "DEV_PRACTICE",
+    "question": "다른 프로그램의 기능을 쓸 수 있게 정해 둔 약속은?",
+    "explanation": "날씨 앱은 기상 정보를 직접 재지 않고 API로 받아 온다. GUI는 사람이 보고 누르는 화면이다.",
+    "correctChoiceId": 676,
+    "confusingChoiceId": 673,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 673,
+        "text": "GUI"
+      },
+      {
+        "choiceId": 674,
+        "text": "URL"
+      },
+      {
+        "choiceId": 675,
+        "text": "PDF"
+      },
+      {
+        "choiceId": 676,
+        "text": "API"
+      }
+    ]
+  },
+  {
+    "quizId": 170,
+    "category": "DEV_PRACTICE",
+    "question": "Git에서 변경 내용을 로컬 저장소에 기록하는 명령은?",
+    "explanation": "commit은 내 컴퓨터에만 기록한다. 다른 사람에게 보이려면 push해야 한다.",
+    "correctChoiceId": 678,
+    "confusingChoiceId": 680,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 677,
+        "text": "clone"
+      },
+      {
+        "choiceId": 678,
+        "text": "commit"
+      },
+      {
+        "choiceId": 679,
+        "text": "fetch"
+      },
+      {
+        "choiceId": 680,
+        "text": "push"
+      }
+    ]
+  },
+  {
+    "quizId": 171,
+    "category": "DEV_PRACTICE",
+    "question": "Git에서 로컬 커밋을 원격 저장소로 올리는 명령은?",
+    "explanation": "pull은 반대로 원격 저장소의 변경을 가져와 합친다.",
+    "correctChoiceId": 683,
+    "confusingChoiceId": 684,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 681,
+        "text": "commit"
+      },
+      {
+        "choiceId": 682,
+        "text": "clone"
+      },
+      {
+        "choiceId": 683,
+        "text": "push"
+      },
+      {
+        "choiceId": 684,
+        "text": "pull"
+      }
+    ]
+  },
+  {
+    "quizId": 172,
+    "category": "DEV_PRACTICE",
+    "question": "Git에서 원래 코드와 나눠 따로 작업하는 갈래는?",
+    "explanation": "기능마다 브랜치를 나누면 덜 끝난 코드가 다른 사람의 작업에 섞이지 않는다.",
+    "correctChoiceId": 686,
+    "confusingChoiceId": 688,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 685,
+        "text": "태그"
+      },
+      {
+        "choiceId": 686,
+        "text": "브랜치"
+      },
+      {
+        "choiceId": 687,
+        "text": "스태시"
+      },
+      {
+        "choiceId": 688,
+        "text": "커밋"
+      }
+    ]
+  },
+  {
+    "quizId": 173,
+    "category": "DEV_PRACTICE",
+    "question": "다른 개발자가 내 코드를 읽고 의견을 주는 활동은?",
+    "explanation": "버그를 찾을 뿐 아니라 팀이 코드를 함께 이해하게 된다.",
+    "correctChoiceId": 689,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 689,
+        "text": "코드 리뷰"
+      },
+      {
+        "choiceId": 690,
+        "text": "코드 배포"
+      },
+      {
+        "choiceId": 691,
+        "text": "단위 테스트"
+      },
+      {
+        "choiceId": 692,
+        "text": "코드 난독화"
+      }
+    ]
+  },
+  {
+    "quizId": 174,
+    "category": "DEV_PRACTICE",
+    "question": "두 브랜치가 같은 줄을 다르게 고쳐 합칠 때 생기는 것은?",
+    "explanation": "Git이 어느 쪽이 맞는지 알 수 없어 사람이 골라야 한다. 자주 합칠수록 충돌이 작아진다.",
+    "correctChoiceId": 695,
+    "confusingChoiceId": 696,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 693,
+        "text": "교착상태"
+      },
+      {
+        "choiceId": 694,
+        "text": "빌드 캐시"
+      },
+      {
+        "choiceId": 695,
+        "text": "병합 충돌"
+      },
+      {
+        "choiceId": 696,
+        "text": "경쟁 상태"
+      }
+    ]
+  },
+  {
+    "quizId": 175,
+    "category": "DEV_PRACTICE",
+    "question": "동작은 그대로 두고 코드 구조를 개선하는 일은?",
+    "explanation": "동작이 그대로인지 확인할 테스트가 있으면 안심하고 할 수 있다.",
+    "correctChoiceId": 697,
+    "confusingChoiceId": 698,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 697,
+        "text": "리팩터링"
+      },
+      {
+        "choiceId": 698,
+        "text": "디버깅"
+      },
+      {
+        "choiceId": 699,
+        "text": "롤백"
+      },
+      {
+        "choiceId": 700,
+        "text": "마이그레이션"
+      }
+    ]
+  },
+  {
+    "quizId": 176,
+    "category": "DEV_PRACTICE",
+    "question": "함수처럼 작은 부분만 따로 확인하는 테스트는?",
+    "explanation": "빠르고 어디가 틀렸는지 찾기 쉽다. 통합 테스트는 여러 부분을 연결해 확인한다.",
+    "correctChoiceId": 702,
+    "confusingChoiceId": 704,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 701,
+        "text": "인수 테스트"
+      },
+      {
+        "choiceId": 702,
+        "text": "단위 테스트"
+      },
+      {
+        "choiceId": 703,
+        "text": "부하 테스트"
+      },
+      {
+        "choiceId": 704,
+        "text": "통합 테스트"
+      }
+    ]
+  },
+  {
+    "quizId": 177,
+    "category": "DEV_PRACTICE",
+    "question": "배포한 뒤 문제가 생겨 이전 버전으로 되돌리는 일은?",
+    "explanation": "핫픽스는 되돌리지 않고 급히 고친 버전을 내보내는 것이다.",
+    "correctChoiceId": 708,
+    "confusingChoiceId": 707,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 705,
+        "text": "롤아웃"
+      },
+      {
+        "choiceId": 706,
+        "text": "백업"
+      },
+      {
+        "choiceId": 707,
+        "text": "핫픽스"
+      },
+      {
+        "choiceId": 708,
+        "text": "롤백"
+      }
+    ]
+  },
+  {
+    "quizId": 178,
+    "category": "DEV_PRACTICE",
+    "question": "앱을 실행 환경과 함께 컨테이너로 묶는 도구는?",
+    "explanation": "\"제 컴퓨터에서는 되는데요\"라는 문제를 줄여 준다.",
+    "correctChoiceId": 712,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 709,
+        "text": "Git"
+      },
+      {
+        "choiceId": 710,
+        "text": "Jira"
+      },
+      {
+        "choiceId": 711,
+        "text": "Slack"
+      },
+      {
+        "choiceId": 712,
+        "text": "Docker"
+      }
+    ]
+  },
+  {
+    "quizId": 179,
+    "category": "DEV_PRACTICE",
+    "question": "코드를 합칠 때마다 자동으로 빌드하고 테스트하는 것은?",
+    "explanation": "Continuous Integration(지속적 통합)의 약자다. 문제를 합친 직후에 알 수 있다.",
+    "correctChoiceId": 714,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 713,
+        "text": "ORM"
+      },
+      {
+        "choiceId": 714,
+        "text": "CI"
+      },
+      {
+        "choiceId": 715,
+        "text": "IDE"
+      },
+      {
+        "choiceId": 716,
+        "text": "CDN"
+      }
+    ]
+  },
+  {
+    "quizId": 180,
+    "category": "DEV_PRACTICE",
+    "question": "컨테이너가 가상 머신보다 가벼운 이유는?",
+    "explanation": "가상 머신은 저마다 운영체제를 통째로 띄우지만 컨테이너는 격리된 프로세스에 가깝다.",
+    "correctChoiceId": 720,
+    "confusingChoiceId": 719,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 717,
+        "text": "하드웨어를 새로 만들어서"
+      },
+      {
+        "choiceId": 718,
+        "text": "메모리를 전혀 쓰지 않아서"
+      },
+      {
+        "choiceId": 719,
+        "text": "운영체제를 통째로 담아서"
+      },
+      {
+        "choiceId": 720,
+        "text": "호스트의 커널을 공유해서"
+      }
+    ]
+  },
+  {
+    "quizId": 181,
+    "category": "DEV_PRACTICE",
+    "question": "TDD에서 기능을 만들 때 가장 먼저 하는 일은?",
+    "explanation": "실패하는 테스트를 쓰고, 통과할 만큼만 구현한 뒤, 코드를 정리한다.",
+    "correctChoiceId": 724,
+    "confusingChoiceId": 721,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 721,
+        "text": "동작하는 코드 작성"
+      },
+      {
+        "choiceId": 722,
+        "text": "운영 서버에 배포"
+      },
+      {
+        "choiceId": 723,
+        "text": "중복된 코드 정리하기"
+      },
+      {
+        "choiceId": 724,
+        "text": "실패하는 테스트 작성"
+      }
+    ]
+  },
+  {
+    "quizId": 182,
+    "category": "DEV_PRACTICE",
+    "question": "새 버전을 소수의 사용자에게 먼저 내보내 살피는 배포는?",
+    "explanation": "탄광의 위험을 먼저 알리던 카나리아에서 왔다. 블루-그린은 두 환경을 두고 한 번에 바꾼다.",
+    "correctChoiceId": 727,
+    "confusingChoiceId": 728,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 725,
+        "text": "재생성 배포"
+      },
+      {
+        "choiceId": 726,
+        "text": "야간 배포"
+      },
+      {
+        "choiceId": 727,
+        "text": "카나리 배포"
+      },
+      {
+        "choiceId": 728,
+        "text": "블루-그린 배포"
+      }
+    ]
+  },
+  {
+    "quizId": 183,
+    "category": "DEV_PRACTICE",
+    "question": "Git rebase의 설명으로 맞는 것은?",
+    "explanation": "이력이 한 줄로 깔끔해지지만 커밋이 새로 만들어진다. 그래서 남과 공유한 브랜치에는 조심해서 쓴다.",
+    "correctChoiceId": 732,
+    "confusingChoiceId": 730,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 729,
+        "text": "원격 저장소를 새로 만들어 올린다"
+      },
+      {
+        "choiceId": 730,
+        "text": "병합 커밋을 만들어 두 이력을 묶는다"
+      },
+      {
+        "choiceId": 731,
+        "text": "작업 중인 파일을 임시로 보관한다"
+      },
+      {
+        "choiceId": 732,
+        "text": "커밋을 다른 지점 위에 다시 쌓는다"
+      }
+    ]
+  },
+  {
+    "quizId": 184,
+    "category": "AI",
+    "question": "대화형 AI에게 입력하는 지시나 질문은?",
+    "explanation": "원하는 형식과 배경을 함께 알려 주면 더 알맞은 답을 얻는다.",
+    "correctChoiceId": 736,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 733,
+        "text": "쿠키"
+      },
+      {
+        "choiceId": 734,
+        "text": "팝업"
+      },
+      {
+        "choiceId": 735,
+        "text": "펌웨어"
+      },
+      {
+        "choiceId": 736,
+        "text": "프롬프트"
+      }
+    ]
+  },
+  {
+    "quizId": 185,
+    "category": "AI",
+    "question": "AI가 사실이 아닌 내용을 그럴듯하게 말하는 현상은?",
+    "explanation": "언어 모델은 사실을 찾아보는 것이 아니라 이어질 말을 예측하므로 틀린 말도 자연스럽게 한다.",
+    "correctChoiceId": 738,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 737,
+        "text": "해킹"
+      },
+      {
+        "choiceId": 738,
+        "text": "환각"
+      },
+      {
+        "choiceId": 739,
+        "text": "버퍼링"
+      },
+      {
+        "choiceId": 740,
+        "text": "랙"
+      }
+    ]
+  },
+  {
+    "quizId": 186,
+    "category": "AI",
+    "question": "ChatGPT 같은 대화형 AI의 바탕이 되는 기술은?",
+    "explanation": "많은 글을 학습해 다음에 올 말을 예측한다. 영어 약자로 LLM이라고 한다.",
+    "correctChoiceId": 741,
+    "confusingChoiceId": 743,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 741,
+        "text": "대규모 언어 모델"
+      },
+      {
+        "choiceId": 742,
+        "text": "가상 현실"
+      },
+      {
+        "choiceId": 743,
+        "text": "키워드 검색 엔진"
+      },
+      {
+        "choiceId": 744,
+        "text": "블록체인 네트워크"
+      }
+    ]
+  },
+  {
+    "quizId": 187,
+    "category": "AI",
+    "question": "데이터에서 스스로 규칙을 찾아 배우는 기술은?",
+    "explanation": "사람이 규칙을 하나하나 적는 대신 많은 예시를 보여 준다.",
+    "correctChoiceId": 745,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 745,
+        "text": "머신러닝"
+      },
+      {
+        "choiceId": 746,
+        "text": "증강 현실"
+      },
+      {
+        "choiceId": 747,
+        "text": "클라우드"
+      },
+      {
+        "choiceId": 748,
+        "text": "블록체인"
+      }
+    ]
+  },
+  {
+    "quizId": 188,
+    "category": "AI",
+    "question": "사진 속 물체가 고양이인지 알아보는 기술은?",
+    "explanation": "휴대폰의 얼굴 잠금 해제와 사진 앨범의 인물 분류에도 쓰인다.",
+    "correctChoiceId": 750,
+    "confusingChoiceId": 752,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 749,
+        "text": "음성 합성"
+      },
+      {
+        "choiceId": 750,
+        "text": "이미지 인식"
+      },
+      {
+        "choiceId": 751,
+        "text": "기계 번역"
+      },
+      {
+        "choiceId": 752,
+        "text": "이미지 압축"
+      }
+    ]
+  },
+  {
+    "quizId": 189,
+    "category": "AI",
+    "question": "정답이 붙은 데이터로 학습하는 방식은?",
+    "explanation": "고양이 사진에 \"고양이\"라고 적어 가르치는 식이다. 정답을 붙이는 데 사람의 손이 많이 든다.",
+    "correctChoiceId": 755,
+    "confusingChoiceId": 754,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 753,
+        "text": "강화 학습"
+      },
+      {
+        "choiceId": 754,
+        "text": "비지도 학습"
+      },
+      {
+        "choiceId": 755,
+        "text": "지도 학습"
+      },
+      {
+        "choiceId": 756,
+        "text": "자율 학습"
+      }
+    ]
+  },
+  {
+    "quizId": 190,
+    "category": "AI",
+    "question": "보상을 받으며 시행착오로 배우는 방식은?",
+    "explanation": "바둑 AI 알파고가 스스로 대국하며 실력을 키운 방식이다.",
+    "correctChoiceId": 758,
+    "confusingChoiceId": 759,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 757,
+        "text": "비지도 학습"
+      },
+      {
+        "choiceId": 758,
+        "text": "강화 학습"
+      },
+      {
+        "choiceId": 759,
+        "text": "지도 학습"
+      },
+      {
+        "choiceId": 760,
+        "text": "주입식 학습"
+      }
+    ]
+  },
+  {
+    "quizId": 191,
+    "category": "AI",
+    "question": "언어 모델이 글을 처리할 때 나누는 단위는?",
+    "explanation": "단어보다 작을 수도 있다. AI 서비스의 요금과 입력 한도도 보통 토큰 수로 정한다.",
+    "correctChoiceId": 762,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 761,
+        "text": "패킷"
+      },
+      {
+        "choiceId": 762,
+        "text": "토큰"
+      },
+      {
+        "choiceId": 763,
+        "text": "프레임"
+      },
+      {
+        "choiceId": 764,
+        "text": "픽셀"
+      }
+    ]
+  },
+  {
+    "quizId": 192,
+    "category": "AI",
+    "question": "메일이 스팸인지 아닌지 가리는 것은 어떤 문제인가?",
+    "explanation": "정해진 답 중 하나를 고르면 분류, 숫자를 예측하면 회귀다.",
+    "correctChoiceId": 765,
+    "confusingChoiceId": 768,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 765,
+        "text": "분류"
+      },
+      {
+        "choiceId": 766,
+        "text": "생성"
+      },
+      {
+        "choiceId": 767,
+        "text": "군집화"
+      },
+      {
+        "choiceId": 768,
+        "text": "회귀"
+      }
+    ]
+  },
+  {
+    "quizId": 193,
+    "category": "AI",
+    "question": "사람의 뇌에 있는 뉴런의 연결에서 착안한 모델은?",
+    "explanation": "신경망의 층을 깊게 쌓아 학습하는 것이 딥러닝이다. 유전 알고리즘은 진화에서 착안했다.",
+    "correctChoiceId": 772,
+    "confusingChoiceId": 770,
+    "difficulty": 1,
+    "choices": [
+      {
+        "choiceId": 769,
+        "text": "결정 트리"
+      },
+      {
+        "choiceId": 770,
+        "text": "유전 알고리즘"
+      },
+      {
+        "choiceId": 771,
+        "text": "선형 회귀"
+      },
+      {
+        "choiceId": 772,
+        "text": "인공 신경망"
+      }
+    ]
+  },
+  {
+    "quizId": 194,
+    "category": "AI",
+    "question": "학습 데이터는 잘 맞히지만 새 데이터에서는 틀리는 현상은?",
+    "explanation": "기출문제의 답만 외운 것과 같다. 데이터를 늘리거나 모델을 단순하게 해 줄인다.",
+    "correctChoiceId": 774,
+    "confusingChoiceId": 776,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 773,
+        "text": "환각"
+      },
+      {
+        "choiceId": 774,
+        "text": "과적합"
+      },
+      {
+        "choiceId": 775,
+        "text": "기울기 소실"
+      },
+      {
+        "choiceId": 776,
+        "text": "과소적합"
+      }
+    ]
+  },
+  {
+    "quizId": 195,
+    "category": "AI",
+    "question": "집값처럼 연속된 숫자를 예측하는 문제는?",
+    "explanation": "집을 \"비쌈\"과 \"쌈\"으로 나누면 분류, 가격을 맞히면 회귀다.",
+    "correctChoiceId": 779,
+    "confusingChoiceId": 777,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 777,
+        "text": "분류"
+      },
+      {
+        "choiceId": 778,
+        "text": "군집화"
+      },
+      {
+        "choiceId": 779,
+        "text": "회귀"
+      },
+      {
+        "choiceId": 780,
+        "text": "강화 학습"
+      }
+    ]
+  },
+  {
+    "quizId": 196,
+    "category": "AI",
+    "question": "정답 없이 비슷한 데이터끼리 묶는 방법은?",
+    "explanation": "취향이 비슷한 고객을 나눌 때 쓴다. 분류는 미리 정한 답이 있다는 점이 다르다.",
+    "correctChoiceId": 782,
+    "confusingChoiceId": 783,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 781,
+        "text": "회귀"
+      },
+      {
+        "choiceId": 782,
+        "text": "군집화"
+      },
+      {
+        "choiceId": 783,
+        "text": "분류"
+      },
+      {
+        "choiceId": 784,
+        "text": "강화 학습"
+      }
+    ]
+  },
+  {
+    "quizId": 197,
+    "category": "AI",
+    "question": "학습에 쓰지 않은 데이터로 모델을 평가하는 이유는?",
+    "explanation": "이미 본 문제로 시험을 보면 외운 것인지 이해한 것인지 알 수 없다.",
+    "correctChoiceId": 787,
+    "confusingChoiceId": 785,
+    "difficulty": 2,
+    "choices": [
+      {
+        "choiceId": 785,
+        "text": "학습할 데이터를 더 늘리려고"
+      },
+      {
+        "choiceId": 786,
+        "text": "모델이 차지하는 용량을 줄이려고"
+      },
+      {
+        "choiceId": 787,
+        "text": "새 데이터에도 통하는지 보려고"
+      },
+      {
+        "choiceId": 788,
+        "text": "학습을 더 빠르게 끝내려고"
+      }
+    ]
+  },
+  {
+    "quizId": 198,
+    "category": "AI",
+    "question": "이미지 처리에 널리 쓰이는 합성곱 신경망의 약자는?",
+    "explanation": "작은 필터로 사진을 훑으며 선이나 무늬 같은 특징을 찾는다. RNN은 순서가 있는 데이터에 쓰였다.",
+    "correctChoiceId": 789,
+    "confusingChoiceId": 791,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 789,
+        "text": "CNN"
+      },
+      {
+        "choiceId": 790,
+        "text": "GAN"
+      },
+      {
+        "choiceId": 791,
+        "text": "RNN"
+      },
+      {
+        "choiceId": 792,
+        "text": "LLM"
+      }
+    ]
+  },
+  {
+    "quizId": 199,
+    "category": "AI",
+    "question": "관련 문서를 찾아 LLM의 답변에 활용하는 기법은?",
+    "explanation": "모델을 다시 학습시키지 않고도 최신 정보나 사내 문서로 답하게 할 수 있다.",
+    "correctChoiceId": 793,
+    "confusingChoiceId": 796,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 793,
+        "text": "RAG"
+      },
+      {
+        "choiceId": 794,
+        "text": "양자화"
+      },
+      {
+        "choiceId": 795,
+        "text": "드롭아웃"
+      },
+      {
+        "choiceId": 796,
+        "text": "파인튜닝"
+      }
+    ]
+  },
+  {
+    "quizId": 200,
+    "category": "AI",
+    "question": "단어나 이미지를 의미가 담긴 숫자 벡터로 바꾼 것은?",
+    "explanation": "뜻이 비슷할수록 벡터도 가깝다. 추천과 의미 검색에 쓰인다.",
+    "correctChoiceId": 800,
+    "confusingChoiceId": 798,
+    "difficulty": 3,
+    "choices": [
+      {
+        "choiceId": 797,
+        "text": "레이블"
+      },
+      {
+        "choiceId": 798,
+        "text": "토큰"
+      },
+      {
+        "choiceId": 799,
+        "text": "프롬프트"
+      },
+      {
+        "choiceId": 800,
+        "text": "임베딩"
+      }
+    ]
+  },
+  {
+    "quizId": 201,
+    "category": "AI",
+    "question": "오차가 줄어드는 방향으로 가중치를 조금씩 옮기는 방법은?",
+    "explanation": "안개 낀 산에서 발밑의 내리막을 따라 내려가는 것과 같다. 역전파는 그 기울기를 계산하는 방법이다.",
+    "correctChoiceId": 804,
+    "confusingChoiceId": 803,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 801,
+        "text": "k-평균"
+      },
+      {
+        "choiceId": 802,
+        "text": "드롭아웃"
+      },
+      {
+        "choiceId": 803,
+        "text": "역전파"
+      },
+      {
+        "choiceId": 804,
+        "text": "경사 하강법"
+      }
+    ]
+  },
+  {
+    "quizId": 202,
+    "category": "AI",
+    "question": "실제 환자를 놓치지 않는 것이 중요할 때 먼저 볼 지표는?",
+    "explanation": "재현율은 실제 환자 중 찾아낸 비율이고, 정밀도는 환자라고 한 사람 중 진짜 환자의 비율이다.",
+    "correctChoiceId": 806,
+    "confusingChoiceId": 805,
+    "difficulty": 4,
+    "choices": [
+      {
+        "choiceId": 805,
+        "text": "정밀도"
+      },
+      {
+        "choiceId": 806,
+        "text": "재현율"
+      },
+      {
+        "choiceId": 807,
+        "text": "학습률"
+      },
+      {
+        "choiceId": 808,
+        "text": "처리량"
+      }
+    ]
+  },
+  {
+    "quizId": 203,
+    "category": "AI",
+    "question": "트랜스포머가 단어 사이의 관련성을 계산하는 방식은?",
+    "explanation": "문장의 모든 단어를 한꺼번에 비교해 멀리 떨어진 단어의 관계도 잡아내고, 병렬 계산에도 유리하다.",
+    "correctChoiceId": 809,
+    "confusingChoiceId": 811,
+    "difficulty": 5,
+    "choices": [
+      {
+        "choiceId": 809,
+        "text": "어텐션"
+      },
+      {
+        "choiceId": 810,
+        "text": "합성곱"
+      },
+      {
+        "choiceId": 811,
+        "text": "순환 구조"
+      },
+      {
+        "choiceId": 812,
+        "text": "풀링"
       }
     ]
   }

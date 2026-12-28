@@ -20,6 +20,7 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndPayload;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndReason;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizCategory;
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
@@ -394,7 +395,7 @@ class BotOrchestratorTest {
          * 이미 낸 퀴즈로 표시해 게임에 나오지 않게 한다
          */
         private void excludeQuizzesWithoutConfusingChoice(String roomId) {
-            List<Long> quizIds = quizRepository.findByCategoryId("CS", Integer.MAX_VALUE, Set.of()).stream()
+            List<Long> quizIds = quizRepository.findByCategories(QuizCategory.PLAYABLE, Integer.MAX_VALUE, Set.of()).stream()
                     .filter(quiz -> quiz.confusingChoiceId() == null)
                     .map(Quiz::quizId)
                     .toList();
