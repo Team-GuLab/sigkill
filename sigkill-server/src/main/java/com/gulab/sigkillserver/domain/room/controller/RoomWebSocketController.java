@@ -2,6 +2,7 @@ package com.gulab.sigkillserver.domain.room.controller;
 
 import com.gulab.sigkillserver.domain.bot.service.BotOrchestrator;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
+import com.gulab.sigkillserver.domain.game.service.GameService;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.PlayerKickCommand;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.PlayerMoveCommand;
@@ -17,6 +18,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
 
 @Controller
@@ -25,6 +27,7 @@ import org.springframework.stereotype.Controller;
 public class RoomWebSocketController {
 
     private final RoomService roomService;
+    private final GameService gameService;
     private final RoomLockManager roomLockManager;
     private final PendingRoomJoinOrchestrator pendingRoomJoinOrchestrator;
     private final RoomExitCoordinator roomExitCoordinator;
@@ -32,14 +35,19 @@ public class RoomWebSocketController {
     private final SimpMessagingTemplate messagingTemplate;
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    /**
+     * @return 하던 게임이 있는 사람에게만 보내는 게임 시작 정보. 연결이 끊겼다 돌아와도 이어서 하게 한다
+     */
     @MessageMapping("/room/snapshot")
-    public void roomSnapshot(@Valid @Payload RoomIdCommand request, Principal principal) {
+    @SendToUser(destinations = "/queue/room", broadcast = false)
+    public GameStartEvent roomSnapshot(@Valid @Payload RoomIdCommand request, Principal principal) {
         Long userId = Long.parseLong(principal.getName());
 
         roomLockManager.runWithLock(request.roomId(), () ->
                 broadcast(request.roomId(), roomService.snapshot(request.roomId(), userId)));
 
         log.debug("방 스냅샷 브로드캐스트 완료 - roomId: {}, userId: {}", request.roomId(), userId);
+        return gameService.findOngoingGame(request.roomId(), userId).orElse(null);
     }
 
     @MessageMapping("/room/join")

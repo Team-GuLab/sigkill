@@ -193,6 +193,41 @@ class RoomLifecycleStompTest {
     }
 
     @Test
+    void 게임_중에_끊겼다_돌아오면_같은_판에서_풀던_문제를_이어서_푼다() throws Exception {
+        // given
+        Client host = new Client();
+        Client guest = new Client();
+        String roomId = startGame(host, guest);
+        host.loadGame();
+        guest.loadGame();
+        JsonNode quizStart = guest.waitForMessage("QUIZ_START");
+
+        // when
+        guest.disconnect();
+        guest.received.clear();
+        guest.enter(roomId);
+        guest.loadGame();
+
+        // then
+        JsonNode resumed = guest.waitForMessage("QUIZ_START");
+        JsonNode quiz = resumed.path("payload").path("quiz");
+        JsonNode originalQuiz = quizStart.path("payload").path("quiz");
+        assertThat(resumed.path("gameId")).isEqualTo(quizStart.path("gameId"));
+        assertThat(quiz.path("quizId")).isEqualTo(originalQuiz.path("quizId"));
+        assertThat(quiz.path("choices")).isEqualTo(originalQuiz.path("choices"));
+        assertThat(quiz.path("endTime")).isEqualTo(originalQuiz.path("endTime"));
+        assertThat(quiz.path("startTime").asLong()).isGreaterThan(originalQuiz.path("startTime").asLong());
+
+        guest.sendJson("/app/game/submit", Map.of("gameId", resumed.path("gameId").asLong(),
+                "quizId", quiz.path("quizId").asLong(), "choiceNumber", 2));
+        host.waitForMessage("CHOICE_SUBMIT");
+        guest.waitForMessage("QUIZ_END");
+        // 돌아온 사람에게만 보내고 남아 있던 사람의 화면은 건드리지 않는다
+        assertThat(host.count("GAME_START")).isEqualTo(1);
+        assertThat(host.count("QUIZ_START")).isEqualTo(1);
+    }
+
+    @Test
     void 시작하자마자_한_명이_나가도_첫_문제가_나온다() throws Exception {
         // given
         Client host = new Client();
@@ -364,6 +399,7 @@ class RoomLifecycleStompTest {
         void enter(String roomId) throws Exception {
             session = connect();
             subscribe("/user/queue/errors");
+            subscribe("/user/queue/room");
             subscribe("/topic/room/" + roomId);
             send("/app/room/join", roomId);
             send("/app/room/snapshot", roomId);
@@ -372,6 +408,7 @@ class RoomLifecycleStompTest {
         void loadGame() throws Exception {
             long gameId = waitForMessage("GAME_START").path("gameId").asLong();
             subscribe("/topic/game/" + gameId);
+            subscribe("/user/queue/game");
             sendJson("/app/game/load", Map.of("gameId", gameId));
         }
 

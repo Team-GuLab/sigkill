@@ -150,6 +150,8 @@ docker compose up --build
   - 현재 해당 방 멤버가 아닌 사용자(미참가/다른 방 참가)
 - 사용자 큐는 허용 목록만 구독 가능:
   - `/user/queue/errors`
+  - `/user/queue/room`
+  - `/user/queue/game`
   - `/user/queue/pong`
 
 ### 5) 게임 타이머 전용 TaskScheduler

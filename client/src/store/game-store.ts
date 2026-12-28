@@ -34,6 +34,8 @@ export type GamePhase =
       answer: QuizAnswer;
       playerChoices: PlayerChoices;
       playerResults: GamePlayer[];
+      /** 이번 문제에서 탈락한 사람 */
+      newlyDeadIds: number[];
     }
   | { status: "GAME_OVER"; gameEnd: GameEnd };
 
@@ -73,7 +75,8 @@ function reduce(state: State, event: GameEvent): Partial<State> {
 
     case "QUIZ_START": {
       const { status } = state.phase;
-      if (status !== "WAITING_QUIZ" && status !== "QUIZ_RESULT") return {};
+      // 게임 도중에 돌아오면 로딩 신호 없이 바로 문제를 받는다
+      if (status === "IDLE" || status === "GAME_OVER") return {};
       return {
         phase: {
           status: "QUIZ_ACTIVE",
@@ -101,9 +104,14 @@ function reduce(state: State, event: GameEvent): Partial<State> {
       const { quiz, playerChoices } = state.phase;
       const { answer, playerResults } = event;
       const record = { quiz, answer, playerChoices, playerResults };
+      const survivors = state.players.filter(p => p.status === "ALIVE");
+      const newlyDeadIds = playerResults
+        .filter(({ status }) => status === "DEAD")
+        .map(({ userId }) => userId)
+        .filter(id => survivors.some(({ userId }) => userId === id));
       return {
         quizRecords: [...state.quizRecords, record],
-        phase: { status: "QUIZ_RESULT", ...record },
+        phase: { status: "QUIZ_RESULT", ...record, newlyDeadIds },
       };
     }
 

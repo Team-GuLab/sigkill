@@ -85,7 +85,7 @@ class RoomEventOrderTest {
             cleanupService, messagingTemplate, taskScheduler
     );
     private final RoomWebSocketController controller = new RoomWebSocketController(
-            roomService, roomLockManager, pendingRoomJoinOrchestrator, roomExitCoordinator, botOrchestrator,
+            roomService, gameService, roomLockManager, pendingRoomJoinOrchestrator, roomExitCoordinator, botOrchestrator,
             messagingTemplate, mock(ApplicationEventPublisher.class)
     );
 

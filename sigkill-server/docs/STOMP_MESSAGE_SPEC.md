@@ -33,7 +33,7 @@
     - `/topic/game/{gameId}`는 다음 조건에서 구독 가능
         - 해당 `gameId`가 속한 방의 현재 멤버인 사용자
         - 위 조건을 만족하지 않으면 구독 불가
-    - 사용자 큐 구독 허용 대상: `/user/queue/errors`, `/user/queue/pong`
+    - 사용자 큐 구독 허용 대상: `/user/queue/errors`, `/user/queue/room`, `/user/queue/game`, `/user/queue/pong`
 
 ## 4. 공통 DTO
 
@@ -268,7 +268,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   단, 새 방장 후보가 pending(입장 확정 전) 상태면 `HOST_CHANGED`는 즉시 전송되지 않고, 이후 `confirmJoin` 시점의 `PLAYER_JOIN`에서 `HOST` 역할로 관찰된다.
 - 마지막 1명이 퇴장하면 방이 삭제되며 `HOST_CHANGED`는 전송되지 않는다.
 - 클라이언트가 명시적으로 `leave`를 보내지 않고 연결이 끊기면 서버는 5초를 기다린다. 그 안에 다시 연결하면(새로고침, 네트워크 전환, 다른 탭) 방에 남고, 아니면 자동 퇴장 처리 후 동일 이벤트를 브로드캐스트한다.
-- 게임 중에는 `leave`가 `CANNOT_LEAVE_DURING_GAME`으로 실패하고, 연결이 끊겨도 방에 남는다. 게임이 끝날 때까지 돌아오지 않으면 자동 퇴장 처리한다.
+- 게임 중에는 `leave`가 `CANNOT_LEAVE_DURING_GAME`으로 실패하고, 연결이 끊겨도 방에 남아 하던 게임으로 돌아올 수 있다(6.1). 게임이 끝날 때까지 돌아오지 않으면 자동 퇴장 처리한다.
 - 연결을 끊고 떠난 사용자가 REST로 다른 방을 만들거나 입장하면, 게임 중이라도 이전 방에서 바로 자동 퇴장 처리한다. 진행 중인 게임에서는 탈락한다.
 - `PENDING` 플레이어는 room topic의 공개 멤버가 아니므로, 명시 퇴장/자동 퇴장/timeout 정리 어느 경우에도 `PLAYER_LEFT`나 `HOST_CHANGED`를 브로드캐스트하지 않는다.
 - 마지막 사람이 나가고 waiting room에 봇만 남으면 방은 내부적으로 closing 상태로 전환되며 새 입장은 `ROOM_CLOSING`으로 거부된다.
@@ -480,6 +480,12 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 
 - `GAME_START.payload.players[*]`는 `QuizEndPlayerInfo` 스키마를 사용한다.
 - 게임 시작 시점에는 모든 플레이어가 `status=ALIVE`, `quizResult=NONE`, `score=0`으로 내려간다.
+
+게임 도중에 돌아온 경우 (새로고침, 연결 끊김):
+
+1. 다시 연결해 `/app/room/snapshot`을 보내면, 하던 게임이 있는 사람에게만 `/user/queue/room`으로 `GAME_START`를 다시 보낸다. `status`, `score`, `currentQuizIndex`는 지금 값이다.
+2. `/topic/game/{gameId}`와 `/user/queue/game`을 구독한 뒤 `/app/game/load`를 보내면, 풀고 있는 퀴즈가 있을 때 `/user/queue/game`으로 `QUIZ_START`를 다시 보낸다. `startTime`은 다시 보낸 시각, `endTime`은 원래 값이라 남은 시간만큼만 풀 수 있다.
+3. 퀴즈와 퀴즈 사이였다면 아무것도 보내지 않으며, 다음 `QUIZ_START`부터 함께 푼다.
 
 ### 6.2 게임 로딩 완료 동기화
 

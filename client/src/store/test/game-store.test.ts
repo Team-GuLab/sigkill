@@ -67,6 +67,26 @@ describe("게임 상태 전이", () => {
     expect(play(QUIZ_END, GAME_END).status).toBe("GAME_OVER");
   });
 
+  it("게임 도중에 돌아오면 로딩 신호 없이 바로 문제를 푼다", () => {
+    expect(play(START, QUIZ_1).status).toBe("QUIZ_ACTIVE");
+  });
+
+  it("이번 문제에서 탈락한 사람만 새로 탈락한 사람으로 본다", () => {
+    const dead: GamePlayer = { ...ME, status: "DEAD", quizResult: "WRONG" };
+    const end: GameEvent = {
+      type: "QUIZ_END",
+      answer: { correctChoiceNumber: 1, explanation: "해설" },
+      playerResults: [dead],
+    };
+
+    expect(play(START, LOADED, QUIZ_1, end)).toMatchObject({
+      newlyDeadIds: [1],
+    });
+    expect(
+      play({ type: "PLAYER_STATUS_UPDATED", players: [dead] }, QUIZ_2, end),
+    ).toMatchObject({ newlyDeadIds: [] });
+  });
+
   it("모두 로딩되기 전에는 문제를 기다리지 않는다", () => {
     const phase = play(START, { type: "GAME_LOADED", allLoaded: false });
 
@@ -92,7 +112,6 @@ describe("게임 상태 전이", () => {
   });
 
   it.each([
-    ["로딩 중에 온 문제", [START], QUIZ_1],
     ["문제가 없을 때 온 답", [START, LOADED], SUBMIT],
     ["문제가 없을 때 온 결과", [START, LOADED], QUIZ_END],
     ["결과가 나온 뒤에 온 답", [START, LOADED, QUIZ_1, QUIZ_END], SUBMIT],

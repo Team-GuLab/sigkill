@@ -23,7 +23,7 @@ describe("대기방 웹소켓 구독 테스트", () => {
     );
   });
 
-  it("subscribeManager의 unsubscribe 함수를 반환해야 한다", () => {
+  it("반환한 함수를 부르면 방과 나에게 오는 구독을 모두 해제해야 한다", () => {
     // Arrange
     const mockUnsubscribe = vi.fn();
     vi.mocked(SubscribeManager.subscribeManager).mockReturnValue(
@@ -34,7 +34,8 @@ describe("대기방 웹소켓 구독 테스트", () => {
     const unsubscribe = subscribeRoom(roomId, mockOnMessage);
 
     // Assert
-    expect(unsubscribe).toBe(mockUnsubscribe);
+    unsubscribe();
+    expect(mockUnsubscribe).toHaveBeenCalledTimes(2);
   });
 
   it("구독 콜백이 호출되면 onMessage가 수신한 데이터와 함께 실행되어야 한다", () => {
