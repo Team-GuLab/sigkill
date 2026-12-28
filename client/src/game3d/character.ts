@@ -98,7 +98,7 @@ const GHOST_GEOMETRY = createGhostGeometry();
 const GHOST_DETAILS = createGhostDetails();
 const GHOST_OPACITY = 0.78;
 /** 생존자의 화면을 가리지 않도록 옅어진 유령 */
-const FADED_OPACITY = 0.14;
+const FADED_OPACITY = 0.4;
 const GHOST_MATERIAL = new MeshStandardMaterial({
   color: "#f5f8ff",
   roughness: 0.8,
