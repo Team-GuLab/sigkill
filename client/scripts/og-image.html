@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- 공유 미리보기 그림(public/og-image.jpg)의 원본. render-images.mjs가 찍는다 -->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/assets/fonts/jua.css" />
+    <style>
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        margin: 0;
+        overflow: hidden;
+        color: #2e364d;
+        background: linear-gradient(#bfe0f6, #f4f8fa);
+        font-family: Jua, sans-serif;
+      }
+      img {
+        position: absolute;
+        left: -8px;
+        top: -88px;
+        width: 720px;
+      }
+      /* 메신저가 위아래나 양옆을 잘라도 글자가 남도록 가운데 높이에 둔다 */
+      div {
+        position: absolute;
+        left: 716px;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 22px;
+        height: 100%;
+      }
+      p {
+        margin: 0;
+        font-size: 44px;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      strong {
+        font-size: 92px;
+        font-weight: 400;
+        line-height: 1.08;
+        white-space: nowrap;
+      }
+      span {
+        align-self: flex-start;
+        padding: 14px 30px 12px;
+        border-radius: 99px;
+        color: #fff;
+        background: #3f6fc4;
+        font-size: 34px;
+      }
+    </style>
+  </head>
+  <body>
+    <img src="/src/assets/logo.avif" alt="" />
+    <div>
+      <p>개발 퀴즈 서바이벌</p>
+      <strong>틀리면<br />바로 탈락!</strong>
+      <span>가입 없이 바로 시작</span>
+    </div>
+  </body>
+</html>

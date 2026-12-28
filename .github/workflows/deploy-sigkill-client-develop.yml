@@ -55,6 +55,7 @@ jobs:
         working-directory: client
         env:
           VITE_WS_URL: ${{ secrets.VITE_WS_URL_DEV }}
+          VITE_APP_DOMAIN: https://dev.sigkill-quiz.kr
         run: pnpm build
 
       # 4) Upload build artifact for deploy job

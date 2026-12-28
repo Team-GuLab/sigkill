@@ -1,5 +1,5 @@
 /**
- * 게임 모델로 화면에 쓰는 그림(src/assets)을 다시 만든다.
+ * 게임 모델로 화면에 쓰는 그림(src/assets)과 공유 미리보기 그림(public/og-image.jpg)을 다시 만든다.
  * palette.ts나 캐릭터 모양을 바꾼 뒤 `npm run images`로 실행한다. macOS와 Google Chrome이 필요하다.
  */
 import { execFileSync } from "node:child_process";
@@ -41,6 +41,11 @@ try {
     execFileSync("sips", [...options, png, "--out", file], { stdio: "ignore" });
     await rm(png);
   }
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.goto(new URL("/scripts/og-image.html", page.url()).href);
+  await page.evaluate(() => document.fonts.ready);
+  const ogImage = path.join(root, "public/og-image.jpg");
+  await page.screenshot({ path: ogImage, type: "jpeg", quality: 88 });
   console.log(`그림 ${Object.keys(images).length}개를 만들었습니다.`);
 } finally {
   await browser.close();

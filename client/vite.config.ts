@@ -4,6 +4,9 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 
+// index.html의 공유 미리보기 그림 주소. 개발 서버는 배포할 때 자기 주소를 넣는다
+process.env.VITE_APP_DOMAIN ??= "https://sigkill-quiz.kr";
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
