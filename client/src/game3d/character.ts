@@ -270,7 +270,7 @@ export class Character {
     this.fallElapsed = null;
     this.group.visible = true;
     this.slime.group.visible = false;
-    this.mine.visible = false;
+    this.mine.visible = this.isMe;
     this.contact.visible = false;
     this.ghost.visible = true;
     this.ghost.scale.setScalar(1);

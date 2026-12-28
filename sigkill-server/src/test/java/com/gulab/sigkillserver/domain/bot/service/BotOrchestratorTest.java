@@ -128,7 +128,7 @@ class BotOrchestratorTest {
     }
 
     private User createReadyBot(String roomId) {
-        User botUser = botUserService.createBotUser();
+        User botUser = botUserService.createBotUser(Set.of());
         roomService.joinRoom(roomId, botUser.getUserId());
         roomService.confirmJoin(roomId, botUser.getUserId());
         roomService.readyPlayer(roomId, botUser.getUserId());
@@ -142,6 +142,24 @@ class BotOrchestratorTest {
 
     @Nested
     class AddBotTests {
+
+        @Test
+        void 봇은_같은_방에서_이미_쓰는_색을_피한다() {
+            // given
+            User host = createGuestUser("host-session", "호스트");
+            String roomId = createActiveRoom(host);
+
+            // when
+            for (int i = 0; i < 5; i++) {
+                botOrchestrator.addBot(roomId, host.getUserId());
+            }
+
+            // then
+            assertThat(playerRepository.findAllByRoomId(roomId))
+                    .hasSize(6)
+                    .extracting(player -> player.getLook().color())
+                    .doesNotHaveDuplicates();
+        }
 
         @Test
         void app_room_bot_호출시_PLAYER_JOIN후_지연된_PLAYER_READY를_브로드캐스트한다() {

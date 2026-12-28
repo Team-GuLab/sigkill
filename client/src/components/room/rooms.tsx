@@ -31,22 +31,12 @@ export default function Rooms() {
   };
 
   const { totalPages, rooms } = data;
-  const isEmpty = totalPages === 0 && rooms.length === 0;
+  // 들어갈 수 있는 방이 앞에 오므로, 첫 쪽에 없으면 어디에도 없다
+  const hasNoOpenRoom = currentPage === 0 && !rooms.some(room => room.canJoin);
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-2">
-      <section
-        aria-busy={isPageLoading}
-        className="wide:my-auto transition-opacity aria-busy:opacity-50"
-      >
-        <RoomGrid>
-          {rooms.map(room => (
-            <RoomItem key={room.roomId} {...room} />
-          ))}
-        </RoomGrid>
-      </section>
-
-      {isEmpty && (
+      {hasNoOpenRoom && (
         <EmptyData
           image={
             <RoomTray
@@ -54,7 +44,7 @@ export default function Rooms() {
               className="wide:w-[min(18rem,133cqh-8rem)] w-[min(18rem,60cqh)]"
             />
           }
-          title="방이 없습니다"
+          title="지금 들어갈 수 있는 방이 없어요"
           buttonText="새로고침"
           buttonIcon={
             <span
@@ -66,6 +56,24 @@ export default function Rooms() {
           }
           onButtonClick={handleRefresh}
         />
+      )}
+
+      {rooms.length > 0 && (
+        <section
+          aria-busy={isPageLoading}
+          className="wide:my-auto transition-opacity aria-busy:opacity-50"
+        >
+          {hasNoOpenRoom && (
+            <h2 className="font-display text-muted-foreground wide:text-center mb-2 text-lg">
+              진행 중인 방
+            </h2>
+          )}
+          <RoomGrid>
+            {rooms.map(room => (
+              <RoomItem key={room.roomId} {...room} />
+            ))}
+          </RoomGrid>
+        </section>
       )}
 
       {totalPages > 1 && (

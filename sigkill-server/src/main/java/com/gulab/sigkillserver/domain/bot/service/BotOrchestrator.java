@@ -24,11 +24,14 @@ import com.gulab.sigkillserver.domain.room.model.Room;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
+import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -78,7 +81,10 @@ public class BotOrchestrator {
             Player requester = playerRepository.getInRoomOrThrow(requesterId, roomId);
             validateBotAddRequest(room, requester);
 
-            User botUser = botUserService.createBotUser();
+            Set<Look.Color> usedColors = playerRepository.findAllByRoomId(roomId).stream()
+                    .map(player -> player.getLook().color())
+                    .collect(Collectors.toSet());
+            User botUser = botUserService.createBotUser(usedColors);
             PlayerJoinEvent playerJoinEvent;
 
             try {

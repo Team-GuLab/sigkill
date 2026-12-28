@@ -459,8 +459,9 @@ export class GameScene {
       ]
         .filter(Boolean)
         .join("");
-      // 문제를 푸는 동안에는 이름이 선지를 가리므로 숨긴다
-      if (stage === "ANSWERING") html = "";
+      // 문제를 푸는 동안에는 이름이 선지를 가리므로 숨기고, 정답을 볼 때는 내 이름만 띄운다
+      if (stage === "ANSWERING" || (stage === "RESULT" && !actor.isMe))
+        html = "";
       if (player.labelHtml !== html) {
         player.labelHtml = html;
         label.innerHTML = html;

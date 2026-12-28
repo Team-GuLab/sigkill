@@ -1,6 +1,9 @@
 package com.gulab.sigkillserver.domain.user.model;
 
 import jakarta.validation.constraints.NotNull;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -23,12 +26,19 @@ public record Look(@NotNull Color color, @NotNull Accessory accessory) {
      * 사람은 봇 전용이 아닌 장신구 중 하나를, 봇은 안테나를 단다
      */
     public static Look random(UserRole role) {
+        return random(role, Set.of());
+    }
+
+    /**
+     * @param usedColors 같은 방에서 이미 쓰는 색. 방 정원보다 색이 많아 늘 남는 색이 있다
+     */
+    public static Look random(UserRole role, Set<Color> usedColors) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        Color color = Color.values()[random.nextInt(Color.values().length)];
+        List<Color> colors = Arrays.stream(Color.values()).filter(color -> !usedColors.contains(color)).toList();
         Accessory accessory = role == UserRole.BOT
                 ? Accessory.ANTENNA
                 : Accessory.values()[random.nextInt(Accessory.ANTENNA.ordinal())];
-        return new Look(color, accessory);
+        return new Look(colors.get(random.nextInt(colors.size())), accessory);
     }
 
     public boolean usesBotAccessory() {

@@ -13,7 +13,12 @@ export type KeyTone = "NEUTRAL" | "SELECTED" | "CORRECT" | "WRONG";
 
 const FONT = `"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
 const PIXELS_PER_UNIT = 180;
-const TEXT_AREA_HEIGHT = 190;
+const TEXT_AREA_HEIGHT = 215;
+/** 색을 구분하기 어려워도 알 수 있게, 캐릭터에 가리지 않는 선지 앞에 붙이는 표시 */
+const MARKS: Partial<Record<KeyTone, string>> = {
+  CORRECT: "✓\u00a0",
+  WRONG: "×\u00a0",
+};
 
 // 옆면을 비스듬히 깎은 만큼 윗면이 작다
 const TOP_WIDTH = KEY_WIDTH - 0.46;
@@ -156,31 +161,11 @@ export class Keycap {
 
     paintCap(context, cap, skirt, tone === "NEUTRAL" ? "30" : "70");
 
-    context.strokeStyle = tone === "SELECTED" ? MINE : mark;
-    context.lineCap = "round";
-    context.lineJoin = "round";
     if (tone === "SELECTED") {
+      context.strokeStyle = MINE;
       context.lineWidth = 14;
       context.beginPath();
       context.roundRect(20, 20, width - 40, height - 40, 56);
-      context.stroke();
-    } else if (tone !== "NEUTRAL") {
-      // 색을 구분하기 어려워도 알 수 있도록 모양으로도 표시한다
-      const lines =
-        tone === "CORRECT"
-          ? [[-140, 86, -108, 118, -52, 52]]
-          : [
-              [-124, 54, -60, 118],
-              [-60, 54, -124, 118],
-            ];
-      context.lineWidth = 20;
-      context.beginPath();
-      for (const line of lines) {
-        for (let i = 0; i < line.length; i += 2) {
-          if (i === 0) context.moveTo(width + line[i], line[i + 1]);
-          else context.lineTo(width + line[i], line[i + 1]);
-        }
-      }
       context.stroke();
     }
 
@@ -191,14 +176,22 @@ export class Keycap {
     context.textAlign = "left";
     context.fillText(String(this.zone), 48, 42);
 
-    // 선지는 아래쪽 영역에 들어갈 때까지 글자를 줄인다 (긴 선지는 세 줄)
-    let fontSize = 90;
+    // 단어가 잘리지 않고 아래쪽 영역에 들어갈 때까지 글자를 줄인다 (긴 선지는 세 줄)
+    const label = `${MARKS[tone] ?? ""}${text}`;
+    const maxWidth = width - 80;
+    const isTooLong = (word: string) =>
+      context.measureText(word).width > maxWidth;
+    let fontSize = 108;
     let lines: string[];
     do {
       fontSize -= 6;
       context.font = `800 ${fontSize}px ${FONT}`;
-      lines = wrapText(context, text, width - 90);
-    } while (lines.length * fontSize > TEXT_AREA_HEIGHT && fontSize > 36);
+      lines = wrapText(context, label, maxWidth);
+    } while (
+      fontSize > 36 &&
+      (lines.length * fontSize > TEXT_AREA_HEIGHT ||
+        label.split(" ").some(isTooLong))
+    );
 
     context.fillStyle = CAP_TEXT;
     context.textAlign = "center";
@@ -206,7 +199,7 @@ export class Keycap {
     const lineHeight = fontSize * 1.15;
     lines.forEach((line, index) => {
       const offset = (index - (lines.length - 1) / 2) * lineHeight;
-      context.fillText(line, width / 2, height - 128 + offset);
+      context.fillText(line, width / 2, height - 138 + offset);
     });
 
     this.texture.needsUpdate = true;
