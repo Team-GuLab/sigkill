@@ -10,13 +10,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class QuizChoiceNumberMappingMemoryRepositoryTest {
+class QuizChoiceNumberMappingRepositoryTest {
 
     private QuizChoiceNumberMappingRepository repository;
 
     @BeforeEach
     void setUp() {
-        repository = new QuizChoiceNumberMappingMemoryRepository();
+        repository = new QuizChoiceNumberMappingRepository();
     }
 
     @Nested

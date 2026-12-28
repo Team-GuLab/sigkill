@@ -1,32 +1,52 @@
 package com.gulab.sigkillserver.domain.room.repository;
 
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NOT_FOUND;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_ID_ALREADY_EXISTS;
+
+import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.room.model.Room;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.stereotype.Repository;
 
-public interface RoomRepository {
+@Repository
+public class RoomRepository {
 
-    Room save(Room room);
+    private final Map<String, Room> store = new ConcurrentHashMap<>();
 
-    Optional<Room> findById(String roomId);
+    public Room save(Room room) {
+        Room existing = store.putIfAbsent(room.getRoomId(), room);
+        if (existing != null) {
+            throw new CustomException(ROOM_ID_ALREADY_EXISTS);
+        }
+        return room;
+    }
 
-    List<Room> findAll();
+    public Optional<Room> findById(String roomId) {
+        return Optional.ofNullable(store.get(roomId));
+    }
 
-    /**
-     * 전체 방 개수 조회
-     *
-     * @return 전체 방 개수
-     */
-    long count();
+    public Room getOrThrow(String roomId) {
+        return findById(roomId).orElseThrow(() -> new CustomException(ROOM_NOT_FOUND));
+    }
 
-    void deleteById(String roomId);
+    public List<Room> findAll() {
+        return new java.util.ArrayList<>(store.values());
+    }
 
-    boolean existsById(String roomId);
+    public long count() {
+        return store.size();
+    }
 
-    /**
-     * 모든 방 데이터 정리
-     *
-     * @return 삭제된 방 수
-     */
-    int clear();
+    public void deleteById(String roomId) {
+        store.remove(roomId);
+    }
+
+    public int clear() {
+        int removedCount = store.size();
+        store.clear();
+        return removedCount;
+    }
 }

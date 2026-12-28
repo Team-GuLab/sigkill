@@ -1,12 +1,6 @@
 package com.gulab.sigkillserver.domain.bot.service;
 
-import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MAX_ROOM_NUMBER;
-import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MIN_ROOM_NUMBER;
-import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ANY_ROOM;
-import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ROOM;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.CANNOT_CREATE_BOT;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NOT_FOUND;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NUMBER_ERROR;
 
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.ChoiceSubmitEvent;
@@ -79,11 +73,9 @@ public class BotOrchestrator {
     private final TaskScheduler botTaskScheduler;
 
     public void addBot(String roomId, Long requesterId) {
-        validateRoomId(roomId);
-
         Long botUserId = roomLockManager.executeWithLock(roomId, () -> {
-            Room room = getRoomOrThrow(roomId);
-            Player requester = getPlayerInRoomOrThrow(requesterId, roomId);
+            Room room = roomRepository.getOrThrow(roomId);
+            Player requester = playerRepository.getInRoomOrThrow(requesterId, roomId);
             validateBotAddRequest(room, requester);
 
             User botUser = botUserService.createBotUser();
@@ -104,7 +96,7 @@ public class BotOrchestrator {
 
         scheduleAfterDelay(
                 () -> processBotReady(roomId, botUserId),
-                randomDelay(MIN_READY_DELAY_MILLIS, MAX_READY_DELAY_MILLIS)
+                randomBetween(MIN_READY_DELAY_MILLIS, MAX_READY_DELAY_MILLIS)
         );
     }
 
@@ -116,7 +108,7 @@ public class BotOrchestrator {
                     .filter(botUserService::isBotUser)
                     .forEach(botUserId -> scheduleAfterDelay(
                             () -> processBotLoad(event, botUserId),
-                            randomDelay(MIN_LOAD_DELAY_MILLIS, MAX_LOAD_DELAY_MILLIS)
+                            randomBetween(MIN_LOAD_DELAY_MILLIS, MAX_LOAD_DELAY_MILLIS)
                     ));
         } catch (RuntimeException e) {
             log.warn("bot.game-start hook failed - roomId={}, gameId={}, message={}",
@@ -144,7 +136,7 @@ public class BotOrchestrator {
 
             botUserIds.forEach(botUserId -> scheduleAt(
                     () -> processBotSubmit(event, botUserId),
-                    randomEpochMillis(earliestSubmitAt, latestSubmitAt)
+                    randomBetween(earliestSubmitAt, latestSubmitAt)
             ));
         } catch (RuntimeException e) {
             log.warn("bot.quiz-start hook failed - roomId={}, gameId={}, quizId={}, message={}",
@@ -163,7 +155,7 @@ public class BotOrchestrator {
             if (hasHumanPlayers(event.roomId())) {
                 botPlayers.forEach(botPlayer -> scheduleAfterDelay(
                         () -> processBotReady(event.roomId(), botPlayer.getUserId()),
-                        randomDelay(MIN_POST_GAME_DELAY_MILLIS, MAX_POST_GAME_DELAY_MILLIS)
+                        randomBetween(MIN_POST_GAME_DELAY_MILLIS, MAX_POST_GAME_DELAY_MILLIS)
                 ));
                 return;
             }
@@ -241,10 +233,7 @@ public class BotOrchestrator {
     }
 
     private int findChoiceNumber(QuizChoiceNumberMapping numberMapping, long choiceId) {
-        return numberMapping.getNumberToChoiceId().entrySet().stream()
-                .filter(entry -> entry.getValue().equals(choiceId))
-                .map(Map.Entry::getKey)
-                .findFirst()
+        return numberMapping.findNumberByChoiceId(choiceId)
                 .orElseThrow(() -> new IllegalStateException("choice number must exist"));
     }
 
@@ -258,22 +247,15 @@ public class BotOrchestrator {
             case 2 -> 60;
             case 3 -> 50;
             case 4 -> 40;
-            case 5 -> 30;
             default -> 30;
         };
     }
 
     private void validateBotAddRequest(Room room, Player requester) {
-        if (!room.getHostId().equals(requester.getUserId())) {
-            throw new CustomException(CANNOT_CREATE_BOT);
-        }
-        if (room.isClosing()) {
-            throw new CustomException(CANNOT_CREATE_BOT);
-        }
-        if (room.isInGame()) {
-            throw new CustomException(CANNOT_CREATE_BOT);
-        }
-        if (playerRepository.countByRoomId(room.getRoomId()) >= room.getCapacity()) {
+        if (!room.getHostId().equals(requester.getUserId())
+                || room.isClosing()
+                || room.isInGame()
+                || playerRepository.countByRoomId(room.getRoomId()) >= room.getCapacity()) {
             throw new CustomException(CANNOT_CREATE_BOT);
         }
     }
@@ -289,32 +271,6 @@ public class BotOrchestrator {
         } finally {
             botUserService.deleteBotUser(botUserId);
         }
-    }
-
-    private Room getRoomOrThrow(String roomId) {
-        return roomRepository.findById(roomId)
-                .orElseThrow(() -> new CustomException(ROOM_NOT_FOUND));
-    }
-
-    private void validateRoomId(String roomId) {
-        int roomIdInt;
-        try {
-            roomIdInt = Integer.parseInt(roomId);
-        } catch (NumberFormatException e) {
-            throw new CustomException(ROOM_NUMBER_ERROR);
-        }
-        if (roomIdInt < MIN_ROOM_NUMBER || roomIdInt > MAX_ROOM_NUMBER) {
-            throw new CustomException(ROOM_NUMBER_ERROR);
-        }
-    }
-
-    private Player getPlayerInRoomOrThrow(Long userId, String roomId) {
-        Player player = playerRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(PLAYER_NOT_IN_ANY_ROOM));
-        if (!player.getRoomId().equals(roomId)) {
-            throw new CustomException(PLAYER_NOT_IN_ROOM);
-        }
-        return player;
     }
 
     private boolean hasHumanPlayers(String roomId) {
@@ -336,14 +292,7 @@ public class BotOrchestrator {
         botTaskScheduler.schedule(task, Instant.ofEpochMilli(targetEpochMillis));
     }
 
-    private long randomDelay(long minDelayMillis, long maxDelayMillis) {
-        return ThreadLocalRandom.current().nextLong(minDelayMillis, maxDelayMillis + 1);
-    }
-
-    private long randomEpochMillis(long minEpochMillis, long maxEpochMillis) {
-        if (minEpochMillis == maxEpochMillis) {
-            return minEpochMillis;
-        }
-        return ThreadLocalRandom.current().nextLong(minEpochMillis, maxEpochMillis + 1);
+    private long randomBetween(long minMillis, long maxMillis) {
+        return ThreadLocalRandom.current().nextLong(minMillis, maxMillis + 1);
     }
 }

@@ -102,7 +102,7 @@ jobs:
           target: /home/${{ env.SSH_USER }}/sigkill-server-deploy
           strip_components: 3
 
-      - name: Deploy app and Redis to dev
+      - name: Deploy app to dev
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ env.DEV_HOST }}

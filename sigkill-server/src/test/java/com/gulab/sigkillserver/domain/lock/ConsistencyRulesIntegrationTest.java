@@ -14,13 +14,9 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.event.QuizStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizEndPlayerInfo;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizResult;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
-import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMemoryRepository;
+import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameService;
@@ -31,13 +27,10 @@ import com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode;
 import com.gulab.sigkillserver.domain.room.exception.RoomErrorCode;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.model.Room;
-import com.gulab.sigkillserver.domain.room.repository.PlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
-import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
 import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
-import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import com.gulab.sigkillserver.domain.user.service.UserService;
 import jakarta.servlet.http.HttpSession;
@@ -90,13 +83,13 @@ class ConsistencyRulesIntegrationTest {
 
     @BeforeEach
     void initObjects() {
-        userRepository = new UserMemoryRepository();
-        gameRepository = new GameMemoryRepository();
-        quizRepository = new QuizMemoryRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json"));
-        playerRepository = new PlayerMemoryRepository();
-        roomRepository = new RoomMemoryRepository();
-        quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingMemoryRepository();
-        gamePlayerRepository = new GamePlayerMemoryRepository();
+        userRepository = new UserRepository();
+        gameRepository = new GameRepository();
+        quizRepository = new QuizRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json"));
+        playerRepository = new PlayerRepository();
+        roomRepository = new RoomRepository();
+        quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingRepository();
+        gamePlayerRepository = new GamePlayerRepository();
         gameEventBuilder = new GameEventBuilder();
         roomLockManager = new RoomLockManager();
 

@@ -1,22 +1,43 @@
 package com.gulab.sigkillserver.domain.game.repository;
 
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.stereotype.Repository;
 
-public interface QuizChoiceNumberMappingRepository {
+@Repository
+public class QuizChoiceNumberMappingRepository {
 
-    QuizChoiceNumberMapping save(QuizChoiceNumberMapping quizChoiceNumberMapping);
+    private final Map<MappingKey, QuizChoiceNumberMapping> store = new ConcurrentHashMap<>();
 
-    Optional<QuizChoiceNumberMapping> findByGameIdAndQuizId(long gameId, long quizId);
+    public QuizChoiceNumberMapping save(QuizChoiceNumberMapping quizChoiceNumberMapping) {
+        MappingKey key = MappingKey.of(quizChoiceNumberMapping.getGameId(), quizChoiceNumberMapping.getQuizId());
+        store.put(key, quizChoiceNumberMapping);
+        return quizChoiceNumberMapping;
+    }
 
-    void deleteByGameIdAndQuizId(long gameId, long quizId);
+    public Optional<QuizChoiceNumberMapping> findByGameIdAndQuizId(long gameId, long quizId) {
+        return Optional.ofNullable(store.get(MappingKey.of(gameId, quizId)));
+    }
 
-    void deleteByGameId(long gameId);
+    public void deleteByGameIdAndQuizId(long gameId, long quizId) {
+        store.remove(MappingKey.of(gameId, quizId));
+    }
 
-    /**
-     * 모든 선택지 번호 매핑 데이터 정리
-     *
-     * @return 삭제된 매핑 수
-     */
-    int clear();
+    public void deleteByGameId(long gameId) {
+        store.keySet().removeIf(key -> key.gameId() == gameId);
+    }
+
+    public int clear() {
+        int removedCount = store.size();
+        store.clear();
+        return removedCount;
+    }
+
+    private record MappingKey(long gameId, long quizId) {
+        private static MappingKey of(long gameId, long quizId) {
+            return new MappingKey(gameId, quizId);
+        }
+    }
 }

@@ -11,12 +11,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gulab.sigkillserver.domain.bot.service.BotOrchestrator;
 import com.gulab.sigkillserver.domain.bot.service.BotUserService;
 import com.gulab.sigkillserver.domain.bot.service.WaitingBotRoomCleanupService;
-import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
+import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameFlowOrchestrator;
@@ -26,16 +23,13 @@ import com.gulab.sigkillserver.domain.room.controller.RoomWebSocketController;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.RoomIdCommand;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.HostChangedEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerLeftEvent;
-import com.gulab.sigkillserver.domain.room.repository.PlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
-import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.room.service.PendingRoomJoinOrchestrator;
 import com.gulab.sigkillserver.domain.room.service.RoomExitCoordinator;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
-import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.security.Principal;
 import java.time.Instant;
@@ -62,20 +56,20 @@ class RoomEventOrderTest {
 
     private static final long OVERTAKE_WAIT_MILLIS = 200;
 
-    private final UserRepository userRepository = new UserMemoryRepository();
-    private final PlayerRepository playerRepository = new PlayerMemoryRepository();
-    private final RoomRepository roomRepository = new RoomMemoryRepository();
+    private final UserRepository userRepository = new UserRepository();
+    private final PlayerRepository playerRepository = new PlayerRepository();
+    private final RoomRepository roomRepository = new RoomRepository();
     private final QuizRepository quizRepository =
-            new QuizMemoryRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json"));
-    private final QuizChoiceNumberMappingRepository mappingRepository = new QuizChoiceNumberMappingMemoryRepository();
-    private final GamePlayerRepository gamePlayerRepository = new GamePlayerMemoryRepository();
+            new QuizRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json"));
+    private final QuizChoiceNumberMappingRepository mappingRepository = new QuizChoiceNumberMappingRepository();
+    private final GamePlayerRepository gamePlayerRepository = new GamePlayerRepository();
     private final RoomLockManager roomLockManager = new RoomLockManager();
     private final SimpMessagingTemplate messagingTemplate = mock(SimpMessagingTemplate.class);
     private final TaskScheduler taskScheduler = mock(TaskScheduler.class);
     private final WaitingBotRoomCleanupService cleanupService = mock(WaitingBotRoomCleanupService.class);
     private final BotUserService botUserService = new BotUserService(userRepository);
     private final GameService gameService = new GameService(
-            userRepository, new GameMemoryRepository(), quizRepository, playerRepository, roomRepository,
+            userRepository, new GameRepository(), quizRepository, playerRepository, roomRepository,
             mappingRepository, gamePlayerRepository, new GameEventBuilder(),
             roomLockManager
     );

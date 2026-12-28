@@ -6,14 +6,13 @@ import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MIN_CAP
 import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MIN_PLAYERS_TO_START;
 
 import com.gulab.sigkillserver.common.exception.CustomErrorCode;
-import com.gulab.sigkillserver.common.exception.CustomErrorCodeInterface;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
 @Getter
 @AllArgsConstructor
-public enum RoomErrorCode implements CustomErrorCodeInterface {
+public enum RoomErrorCode implements CustomErrorCode {
     ROOM_CAPACITY_INVALID(String.format("방 인원 수는 %d명 이상 %d명 이하여야 합니다", MIN_CAPACITY, MAX_CAPACITY),
             HttpStatus.BAD_REQUEST),
     ROOM_TITLE_INVALID(String.format("방 제목의 길이는 최대 %d자 입니다", MAX_TITLE_LENGTH), HttpStatus.BAD_REQUEST),
@@ -41,13 +40,4 @@ public enum RoomErrorCode implements CustomErrorCodeInterface {
 
     private final String message;
     private final HttpStatus httpStatus;
-
-    @Override
-    public CustomErrorCode getErrorCode() {
-        return CustomErrorCode.builder()
-                .code(this.name())
-                .message(message)
-                .httpStatus(httpStatus)
-                .build();
-    }
 }

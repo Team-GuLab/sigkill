@@ -5,6 +5,7 @@ import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.security.Principal;
+import java.util.EnumSet;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,9 @@ public class StompHandler implements ChannelInterceptor {
     private static final String MDC_STOMP_COMMAND = "stompCommand";
     private static final String MDC_DESTINATION = "destination";
     private static final String MDC_SESSION_ID = "sessionId";
+    // Set.of는 contains(null)에서 예외를 던지는데, 하트비트에는 커맨드가 없다
+    private static final Set<StompCommand> AUTHENTICATED_COMMANDS =
+            EnumSet.of(StompCommand.CONNECT, StompCommand.SUBSCRIBE, StompCommand.SEND);
     private static final Set<String> ALLOWED_USER_QUEUE_DESTINATIONS = Set.of(
             "/user/queue/errors",
             "/user/queue/pong"
@@ -53,50 +57,17 @@ public class StompHandler implements ChannelInterceptor {
         populateWsMdc(accessor);
         recordStompCommandMetric(accessor.getCommand());
         try {
-            // 메시지에서 STOMP 커맨드 추출
-            if (StompCommand.CONNECT.equals(accessor.getCommand())) {
-                // Spring Security가 핸드셰이크 시점에 주입한 Principal 가져오기
-                Principal user = accessor.getUser();
-
-                if (user == null) {
-                    log.warn("[CONNECT] 실패: 인증 정보 없음 (세션 만료 또는 쿠키 누락)");
-                    throw new AccessDeniedException("로그인이 필요합니다.");
-                }
-
-                log.debug("[CONNECT] 성공: User={}, SessionId={}", user.getName(), accessor.getSessionId());
-            }
-
-            if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
+            StompCommand command = accessor.getCommand();
+            if (AUTHENTICATED_COMMANDS.contains(command)) {
+                // Spring Security가 핸드셰이크 시점에 주입한 Principal
                 Principal user = accessor.getUser();
                 if (user == null) {
-                    log.warn("[SUBSCRIBE] 실패: 인증 정보 없음 (세션 만료 또는 쿠키 누락)");
+                    log.warn("[{}] 실패: 인증 정보 없음 (세션 만료 또는 쿠키 누락)", command);
                     throw new AccessDeniedException("로그인이 필요합니다.");
                 }
-
-                authorizeSubscribe(user, accessor.getDestination());
-
-                log.debug("[SUBSCRIBE] 성공: User={}, SessionId={}, Destination={}", user.getName(),
-                        accessor.getSessionId(), accessor.getDestination());
-            }
-
-            if (StompCommand.DISCONNECT.equals(accessor.getCommand())) {
-                Principal user = accessor.getUser();
-                if (user != null) {
-                    log.debug("[DISCONNECT]: User={}, SessionId={}", user.getName(), accessor.getSessionId());
-                } else {
-                    log.debug("[DISCONNECT]: SessionId={}", accessor.getSessionId());
+                if (command == StompCommand.SUBSCRIBE) {
+                    authorizeSubscribe(user, accessor.getDestination());
                 }
-            }
-
-            if (StompCommand.SEND.equals(accessor.getCommand())) {
-                Principal user = accessor.getUser();
-                if (user == null) {
-                    log.warn("[SEND] 실패: 인증 정보 없음 (세션 만료 또는 쿠키 누락)");
-                    throw new AccessDeniedException("로그인이 필요합니다.");
-                }
-
-                log.debug("[SEND]: User={}, SessionId={}, Destination={}", user.getName(), accessor.getSessionId(),
-                        accessor.getDestination());
             }
 
             return message;
@@ -200,23 +171,9 @@ public class StompHandler implements ChannelInterceptor {
 
     private void populateWsMdc(StompHeaderAccessor accessor) {
         MDC.put(MDC_CHANNEL, "WS");
-        if (accessor.getCommand() != null) {
-            MDC.put(MDC_STOMP_COMMAND, accessor.getCommand().name());
-        } else {
-            MDC.remove(MDC_STOMP_COMMAND);
-        }
-
-        if (accessor.getDestination() != null) {
-            MDC.put(MDC_DESTINATION, accessor.getDestination());
-        } else {
-            MDC.remove(MDC_DESTINATION);
-        }
-
-        if (accessor.getSessionId() != null) {
-            MDC.put(MDC_SESSION_ID, accessor.getSessionId());
-        } else {
-            MDC.remove(MDC_SESSION_ID);
-        }
+        MDC.put(MDC_STOMP_COMMAND, accessor.getCommand() == null ? null : accessor.getCommand().name());
+        MDC.put(MDC_DESTINATION, accessor.getDestination());
+        MDC.put(MDC_SESSION_ID, accessor.getSessionId());
     }
 
     private void clearWsMdc() {

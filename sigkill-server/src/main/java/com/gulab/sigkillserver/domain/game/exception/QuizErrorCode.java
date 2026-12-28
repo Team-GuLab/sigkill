@@ -1,14 +1,13 @@
 package com.gulab.sigkillserver.domain.game.exception;
 
 import com.gulab.sigkillserver.common.exception.CustomErrorCode;
-import com.gulab.sigkillserver.common.exception.CustomErrorCodeInterface;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
 @Getter
 @AllArgsConstructor
-public enum QuizErrorCode implements CustomErrorCodeInterface {
+public enum QuizErrorCode implements CustomErrorCode {
     QUIZ_NOT_FOUND("퀴즈를 찾을 수 없습니다", HttpStatus.NOT_FOUND),
     QUIZ_CATALOG_LOAD_FAILED("퀴즈 데이터 로드에 실패했습니다", HttpStatus.INTERNAL_SERVER_ERROR),
     QUIZ_CATALOG_EMPTY("퀴즈 데이터가 비어 있습니다", HttpStatus.INTERNAL_SERVER_ERROR),
@@ -25,13 +24,4 @@ public enum QuizErrorCode implements CustomErrorCodeInterface {
 
     private final String message;
     private final HttpStatus httpStatus;
-
-    @Override
-    public CustomErrorCode getErrorCode() {
-        return CustomErrorCode.builder()
-                .code(this.name())
-                .message(message)
-                .httpStatus(httpStatus)
-                .build();
-    }
 }

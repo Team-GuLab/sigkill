@@ -1,6 +1,5 @@
 package com.gulab.sigkillserver.config.websocket;
 
-import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.service.RoomExitCoordinator;
 import java.security.Principal;

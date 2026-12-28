@@ -3,7 +3,6 @@ package com.gulab.sigkillserver.domain.room.controller;
 import com.gulab.sigkillserver.domain.bot.service.BotOrchestrator;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
-import com.gulab.sigkillserver.domain.room.dto.rest.response.LeaveRoomResult;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.PlayerKickCommand;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.PlayerMoveCommand;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.RoomIdCommand;

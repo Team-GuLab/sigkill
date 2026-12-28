@@ -12,13 +12,9 @@ import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameResponseType;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
-import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMemoryRepository;
+import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameService;
@@ -37,15 +33,12 @@ import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.model.ReadyStatus;
 import com.gulab.sigkillserver.domain.room.model.Room;
 import com.gulab.sigkillserver.domain.room.model.RoomStatus;
-import com.gulab.sigkillserver.domain.room.repository.PlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
-import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.user.exception.UserErrorCode;
 import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
-import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.util.HashSet;
 import java.util.Set;
@@ -78,14 +71,14 @@ class RoomServiceTest {
 
     @BeforeEach
     void setup() {
-        userRepository = new UserMemoryRepository();
-        gameRepository = new GameMemoryRepository();
-        quizRepository = new QuizMemoryRepository(new ObjectMapper(),
+        userRepository = new UserRepository();
+        gameRepository = new GameRepository();
+        quizRepository = new QuizRepository(new ObjectMapper(),
                 new ClassPathResource("quiz/quiz.json"));
-        playerRepository = new PlayerMemoryRepository();
-        roomRepository = new RoomMemoryRepository();
-        quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingMemoryRepository();
-        gamePlayerRepository = new GamePlayerMemoryRepository();
+        playerRepository = new PlayerRepository();
+        roomRepository = new RoomRepository();
+        quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingRepository();
+        gamePlayerRepository = new GamePlayerRepository();
         gameEventBuilder = new GameEventBuilder();
         roomLockManager = new RoomLockManager();
 

@@ -11,13 +11,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class GameMemoryRepositoryTest {
+class GameRepositoryTest {
 
     private GameRepository gameRepository;
 
     @BeforeEach
     void setUp() {
-        gameRepository = new GameMemoryRepository();
+        gameRepository = new GameRepository();
     }
 
     @Nested

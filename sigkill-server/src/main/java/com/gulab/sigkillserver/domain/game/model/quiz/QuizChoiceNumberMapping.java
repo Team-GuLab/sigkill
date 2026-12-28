@@ -27,4 +27,11 @@ public class QuizChoiceNumberMapping {
     public Optional<Long> findChoiceIdByNumber(int choiceNumber) {
         return Optional.ofNullable(numberToChoiceId.get(choiceNumber));
     }
+
+    public Optional<Integer> findNumberByChoiceId(long choiceId) {
+        return numberToChoiceId.entrySet().stream()
+                .filter(entry -> entry.getValue() == choiceId)
+                .map(Map.Entry::getKey)
+                .findFirst();
+    }
 }

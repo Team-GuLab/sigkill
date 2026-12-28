@@ -26,8 +26,7 @@
 
 ## Build, Test, and Development Commands
 
-- `./gradlew bootRun`: 로컬 서버 실행
-- `./gradlew bootTestRun`: Redis 없이 로컬 서버 실행
+- `./gradlew bootTestRun`: 로컬 서버 실행. 로컬 화면에서 접속할 수 있는 dev 설정으로 켠다
 - `./gradlew test`: 전체 테스트 실행
 - `./gradlew test -DrunStressTests=true`: 동시성 부하 테스트까지 실행. `sigkill-server/`를 바꾼 PR에서 자동으로 실행된다
 - `./gradlew test --tests "com.gulab.sigkillserver.domain.room.service.RoomServiceTest"`: 단일 테스트 클래스 실행
@@ -52,13 +51,14 @@
 2. 세션 ID 기반 사용자 조회/생성
 3. 신규 사용자면 닉네임 생성
 4. `Authentication`을 `SecurityContext` 및 세션에 저장
-5. 이후 요청에서 `Principal.getName()`으로 세션 ID 조회
+5. 이후 요청에서 `Principal.getName()`으로 사용자 ID 조회
 
 ### 인메모리 저장소
 
-- 저장소는 `ConcurrentHashMap` 기반
-- 서버 재시작 시 데이터 초기화
-- 방 하나당 게임 하나이므로 상태를 변경하는 모든 연산(방 입장/퇴장/준비/이동, 게임 시작/로드/퀴즈 시작/제출/종료)은 `roomId` 단위 락으로 직렬화 (`RoomLockManager`)
+- 저장소는 `ConcurrentHashMap` 기반이고 로그인 세션도 톰캣 메모리에 둔다. DB와 Redis는 쓰지 않는다
+- 서버 재시작 시 데이터 초기화. 접속해 있던 사람은 다시 로그인한다
+- 있어야 하는 방과 플레이어는 `RoomRepository.getOrThrow`, `PlayerRepository.getInRoomOrThrow`로 찾는다
+- 방 하나당 게임 하나이므로 상태를 변경하는 모든 연산(방 입장/퇴장/준비/이동, 게임 시작/로드/퀴즈 시작/제출/종료)은 `roomId` 단위 락으로 직렬화 (`RoomLockManager`). 방 번호 형식도 여기서 검사한다
 - `RoomLockManager`는 roomId(1000~9999)를 인덱스로 변환한 `ReentrantLock` 배열로 구현
 
 ## Coding Style & Naming Conventions
@@ -145,70 +145,6 @@
 - 낸 퀴즈는 `Room.askedQuizIds`에 남겨 같은 방의 다음 게임에서 뺀다. 남은 퀴즈가 모자라면 기록을 비우고 다시 돈다
 - 게임 종료 후 결과(score 기반) 노출 후 `Game`, `GamePlayer` 삭제
 - 종료 후 또는 마감 후 지연 제출은 `status`, `quizId`, `deadline` 검증에서 무시
-
-## Data Model (In-Memory / Redis-Style Key Design)
-
-### User
-
-- Key: `user:{userId}`
-- Fields:
-    - `userId` (BIGINT, Key)
-    - `sessionId` (STRING)
-    - `nickname` (STRING)
-    - `look` (색 + 장신구)
-    - `role` (GUEST / BOT / USER / ADMIN)
-- TTL: 세션 만료 시 자동 삭제
-
-### Room
-
-- Key: `room:{roomId}`
-- Fields:
-    - `roomId` (STRING, Key)
-    - `roomTitle` (STRING)
-    - `capacity` (INT)
-    - `hostId` (BIGINT)
-    - `status` (WAITING / INGAME)
-- TTL: 방 폭파 시 명시적 삭제
-
-### Player
-
-- Key: `player:{userId}`
-- Fields:
-    - `userId` (BIGINT, Key)
-    - `roomId` (STRING)
-    - `nickname` (STRING)
-    - `look` (색 + 장신구)
-    - `readyStatus` (NOT_READY / READY)
-    - `choiceNumber` (INT, 서 있는 칸 1~4)
-- TTL: 방 폭파 시 명시적 삭제
-
-### GamePlayer
-
-- Key: `gamePlayer:{gameId}:{userId}`
-- Fields:
-    - `userId` (BIGINT, Key)
-    - `gameId` (BIGINT)
-    - `nickname` (STRING)
-    - `look` (색 + 장신구)
-    - `score` (INT)
-    - `isLoaded` (BOOLEAN)
-    - `gamePlayerStatus` (ALIVE / DEAD)
-- TTL: 게임 종료 후 명시적 삭제
-
-### Game
-
-- Key: `game:{gameId}`
-- Fields:
-    - `gameId` (BIGINT)
-    - `roomId` (STRING)
-    - `quizIds` (List<BIGINT>)
-    - `currentQuizIndex` (INT)
-    - `quizStartTime` (LONG, epoch ms)
-- TTL: 게임 종료 후 명시적 삭제(필요 시 결과 조회 유예)
-
-### Static Quiz Data
-
-DB 저장 없이 JSON/하드코딩으로 관리하며 서버 시작 시 1회 로드 후 불변 참조.
 
 ## STOMP Documentation Rule
 

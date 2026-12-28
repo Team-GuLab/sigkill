@@ -1,38 +1,70 @@
 package com.gulab.sigkillserver.domain.room.repository;
 
+import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ANY_ROOM;
+import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ROOM;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.USER_ALREADY_IN_ROOM;
+
+import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.stereotype.Repository;
 
-public interface PlayerRepository {
+@Repository
+public class PlayerRepository {
 
-    Optional<Player> findById(Long userId);
+    private final Map<Long, Player> store = new ConcurrentHashMap<>();
 
-    Player create(Player player);
+    public Optional<Player> findById(Long userId) {
+        return Optional.ofNullable(store.get(userId));
+    }
 
-    void deleteById(Long playerId);
+    public Player getInRoomOrThrow(Long userId, String roomId) {
+        Player player = findById(userId).orElseThrow(() -> new CustomException(PLAYER_NOT_IN_ANY_ROOM));
+        if (!player.getRoomId().equals(roomId)) {
+            throw new CustomException(PLAYER_NOT_IN_ROOM);
+        }
+        return player;
+    }
 
-    List<Player> findAll();
+    public Player create(Player player) {
+        Player existing = store.putIfAbsent(player.getUserId(), player);
+        if (existing != null) {
+            throw new CustomException(USER_ALREADY_IN_ROOM);
+        }
+        return player;
+    }
 
-    /**
-     * 방 안에 있는 플레이어 다 찾기
-     */
-    List<Player> findAllByRoomId(String roomId);
+    public void deleteById(Long userId) {
+        store.remove(userId);
+    }
 
-    /**
-     * 방의 플레이어 수 조회
-     */
-    int countByRoomId(String roomId);
+    public List<Player> findAll() {
+        return store.values().stream().toList();
+    }
 
-    /**
-     * 특정 방에 특정 유저가 있는지 확인
-     */
-    boolean existsByRoomIdAndUserId(String roomId, Long userId);
+    public List<Player> findAllByRoomId(String roomId) {
+        return store.values().stream()
+                .filter(p -> p.getRoomId().equals(roomId))
+                .toList();
+    }
 
-    /**
-     * 모든 플레이어 데이터 정리
-     *
-     * @return 삭제된 플레이어 수
-     */
-    int clear();
+    public int countByRoomId(String roomId) {
+        return (int) store.values().stream()
+                .filter(p -> p.getRoomId().equals(roomId))
+                .count();
+    }
+
+    public boolean existsByRoomIdAndUserId(String roomId, Long userId) {
+        Player player = store.get(userId);
+        return player != null && player.getRoomId().equals(roomId);
+    }
+
+    public int clear() {
+        int removedCount = store.size();
+        store.clear();
+        return removedCount;
+    }
 }

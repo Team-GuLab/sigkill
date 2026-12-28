@@ -23,7 +23,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 
-class QuizMemoryRepositoryTest {
+class QuizRepositoryTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -33,7 +33,7 @@ class QuizMemoryRepositoryTest {
         @Test
         void 카테고리와_개수로_조회하면_랜덤_추출_후_난이도_오름차순_목록을_반환한다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
 
             // when
             List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, 5, Set.of());
@@ -49,7 +49,7 @@ class QuizMemoryRepositoryTest {
         @Test
         void 고른_분야의_퀴즈만_반환한다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
 
             // when
             List<Quiz> quizzes = repository.findByCategories(
@@ -65,7 +65,7 @@ class QuizMemoryRepositoryTest {
         @MethodSource("playableCategories")
         void 분야마다_여러_판을_할_만큼_문제가_있다(QuizCategory category) {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
 
             // when
             List<Quiz> quizzes = repository.findByCategories(Set.of(category), Integer.MAX_VALUE, Set.of());
@@ -82,7 +82,7 @@ class QuizMemoryRepositoryTest {
         @Test
         void 모든_문제는_10초_안에_읽을_수_있는_4지선다다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
 
             // when
             List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, Integer.MAX_VALUE, Set.of());
@@ -103,7 +103,7 @@ class QuizMemoryRepositoryTest {
         @Test
         void 가장_긴_보기를_찍어도_정답률이_우연보다_높지_않다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
             List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, Integer.MAX_VALUE, Set.of());
 
             // when
@@ -127,7 +127,7 @@ class QuizMemoryRepositoryTest {
         @RepeatedTest(20)
         void 첫_퀴즈는_입문_퀴즈다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
 
             // when
             List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, 5, Set.of());
@@ -139,7 +139,7 @@ class QuizMemoryRepositoryTest {
         @Test
         void 이미_낸_퀴즈는_빼고_뽑는다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
             List<Long> allQuizIds = findAllQuizIds(repository);
             Set<Long> remainingQuizIds = Set.copyOf(allQuizIds.subList(0, 5));
             Set<Long> askedQuizIds = Set.copyOf(allQuizIds.subList(5, allQuizIds.size()));
@@ -156,7 +156,7 @@ class QuizMemoryRepositoryTest {
         @Test
         void 남은_퀴즈가_모자라면_남은_퀴즈를_모두_쓰고_이미_낸_퀴즈로_채운다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
             List<Long> allQuizIds = findAllQuizIds(repository);
             List<Long> remainingQuizIds = allQuizIds.subList(0, 2);
             Set<Long> askedQuizIds = Set.copyOf(allQuizIds.subList(2, allQuizIds.size()));
@@ -175,7 +175,7 @@ class QuizMemoryRepositoryTest {
         @Test
         void count가_0이면_빈_목록을_반환한다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
 
             // when
             List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, 0, Set.of());
@@ -191,7 +191,7 @@ class QuizMemoryRepositoryTest {
         @Test
         void 존재하는_quizId로_조회하면_퀴즈를_반환한다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
 
             // when
             var quiz = repository.findById(1L);
@@ -205,7 +205,7 @@ class QuizMemoryRepositoryTest {
         @Test
         void 존재하지_않는_quizId면_빈_Optional을_반환한다() {
             // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            QuizRepository repository = createRepositoryWithDefaultResource();
 
             // when
             var quiz = repository.findById(99999L);
@@ -225,7 +225,7 @@ class QuizMemoryRepositoryTest {
 
             // when then
             assertThrowsCustomExceptionWithCode(
-                    () -> new QuizMemoryRepository(objectMapper, malformedResource),
+                    () -> new QuizRepository(objectMapper, malformedResource),
                     QuizErrorCode.QUIZ_CATALOG_LOAD_FAILED.name()
             );
         }
@@ -249,7 +249,7 @@ class QuizMemoryRepositoryTest {
                     """.formatted(category));
 
             // when then
-            assertThatThrownBy(() -> new QuizMemoryRepository(objectMapper, invalidCategoryResource))
+            assertThatThrownBy(() -> new QuizRepository(objectMapper, invalidCategoryResource))
                     .isInstanceOf(CustomException.class);
         }
 
@@ -281,7 +281,7 @@ class QuizMemoryRepositoryTest {
 
             // when then
             assertThrowsCustomExceptionWithCode(
-                    () -> new QuizMemoryRepository(objectMapper, duplicateQuizIdResource),
+                    () -> new QuizRepository(objectMapper, duplicateQuizIdResource),
                     QuizErrorCode.QUIZ_ID_DUPLICATED.name()
             );
         }
@@ -305,7 +305,7 @@ class QuizMemoryRepositoryTest {
 
             // when then
             assertThrowsCustomExceptionWithCode(
-                    () -> new QuizMemoryRepository(objectMapper, invalidCorrectChoiceResource),
+                    () -> new QuizRepository(objectMapper, invalidCorrectChoiceResource),
                     QuizErrorCode.QUIZ_CORRECT_CHOICE_INVALID.name()
             );
         }
@@ -333,7 +333,7 @@ class QuizMemoryRepositoryTest {
 
             // when then
             assertThrowsCustomExceptionWithCode(
-                    () -> new QuizMemoryRepository(objectMapper, invalidConfusingChoiceResource),
+                    () -> new QuizRepository(objectMapper, invalidConfusingChoiceResource),
                     QuizErrorCode.QUIZ_CONFUSING_CHOICE_INVALID.name()
             );
         }
@@ -360,7 +360,7 @@ class QuizMemoryRepositoryTest {
 
             // when then
             assertThrowsCustomExceptionWithCode(
-                    () -> new QuizMemoryRepository(objectMapper, duplicateChoiceIdResource),
+                    () -> new QuizRepository(objectMapper, duplicateChoiceIdResource),
                     QuizErrorCode.QUIZ_CHOICE_ID_DUPLICATED.name()
             );
         }
@@ -374,11 +374,11 @@ class QuizMemoryRepositoryTest {
                         .getCode()).isEqualTo(expectedCode));
     }
 
-    private QuizMemoryRepository createRepositoryWithDefaultResource() {
-        return new QuizMemoryRepository(objectMapper, new ClassPathResource("quiz/quiz.json"));
+    private QuizRepository createRepositoryWithDefaultResource() {
+        return new QuizRepository(objectMapper, new ClassPathResource("quiz/quiz.json"));
     }
 
-    private List<Long> findAllQuizIds(QuizMemoryRepository repository) {
+    private List<Long> findAllQuizIds(QuizRepository repository) {
         return repository.findByCategories(QuizCategory.PLAYABLE, Integer.MAX_VALUE, Set.of()).stream()
                 .map(Quiz::quizId)
                 .toList();

@@ -43,7 +43,6 @@ SIGKILL
 
 - TypeScript, React, Three.js
 - Java, Spring Boot
-- Redis
 - Oracle Cloud
 
 ### 👨‍👨‍👦‍👦 팀원구성

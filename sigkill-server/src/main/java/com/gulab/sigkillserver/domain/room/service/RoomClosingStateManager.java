@@ -31,7 +31,7 @@ public class RoomClosingStateManager {
         room.clearClosing();
     }
 
-    private static boolean isHumanPlayer(Player player, UserRepository userRepository) {
+    static boolean isHumanPlayer(Player player, UserRepository userRepository) {
         return userRepository.findById(player.getUserId())
                 .map(User::getRole)
                 .map(role -> role != UserRole.BOT)

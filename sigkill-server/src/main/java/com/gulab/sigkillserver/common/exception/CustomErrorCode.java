@@ -1,18 +1,18 @@
 package com.gulab.sigkillserver.common.exception;
 
-import lombok.Builder;
-import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
-import java.io.Serializable;
-
 /**
- * 에러코드 데이터 클래스
+ * 에러코드. 도메인마다 enum으로 구현하고, enum 이름을 그대로 클라이언트에 보내는 코드로 쓴다
  */
-@Getter
-@Builder
-public class CustomErrorCode implements Serializable {
-    private final String code;
-    private final String message;
-    private final HttpStatus httpStatus;
+public interface CustomErrorCode {
+    String name();
+
+    String getMessage();
+
+    HttpStatus getHttpStatus();
+
+    default String getCode() {
+        return name();
+    }
 }

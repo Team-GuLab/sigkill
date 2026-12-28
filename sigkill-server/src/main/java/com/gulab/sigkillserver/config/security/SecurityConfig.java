@@ -31,8 +31,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        LinkedHashSet<String> permitAllPaths = new LinkedHashSet<>(appProfileProperties.getSecurity().getPermitAllPaths());
-        permitAllPaths.addAll(appProfileProperties.getSecurity().getAdditionalPermitAllPaths());
+        LinkedHashSet<String> permitAllPaths = new LinkedHashSet<>(appProfileProperties.security().permitAllPaths());
+        permitAllPaths.addAll(appProfileProperties.security().additionalPermitAllPaths());
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -51,8 +51,6 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                         .sessionFixation().changeSessionId()
-                        .maximumSessions(1)
-                        .maxSessionsPreventsLogin(false)
                 )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) ->
@@ -67,7 +65,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(appProfileProperties.getSecurity().getCorsAllowedOriginPatterns());
+        configuration.setAllowedOriginPatterns(appProfileProperties.security().corsAllowedOriginPatterns());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true); // 쿠키/세션 허용

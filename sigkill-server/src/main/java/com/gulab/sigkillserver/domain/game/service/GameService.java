@@ -9,15 +9,8 @@ import static com.gulab.sigkillserver.domain.game.exception.QuizErrorCode.QUIZ_C
 import static com.gulab.sigkillserver.domain.game.exception.QuizErrorCode.QUIZ_CHOICE_NUMBER_MAPPING_NOT_FOUND;
 import static com.gulab.sigkillserver.domain.game.exception.QuizErrorCode.QUIZ_INDEX_OUT_OF_BOUNDS;
 import static com.gulab.sigkillserver.domain.game.exception.QuizErrorCode.QUIZ_NOT_FOUND;
-import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MAX_ROOM_NUMBER;
-import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MIN_ROOM_NUMBER;
-import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ANY_ROOM;
-import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ROOM;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_ALREADY_STARTED;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NOT_FOUND;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NOT_STARTED;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NUMBER_ERROR;
-import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.USER_NOT_FOUND;
 
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.game.constant.GameConstants;
@@ -48,7 +41,6 @@ import com.gulab.sigkillserver.domain.room.model.Room;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.room.service.RoomClosingStateManager;
-import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -82,7 +74,7 @@ public class GameService {
      */
     public GameStartEvent startGame(Room room) {
         return roomLockManager.executeWithLock(room.getRoomId(), () -> {
-            Room lockedRoom = getRoomOrThrow(room.getRoomId());
+            Room lockedRoom = roomRepository.getOrThrow(room.getRoomId());
 
             // 검증
             validateGameNotInProgress(lockedRoom);
@@ -121,8 +113,8 @@ public class GameService {
             // 검증
             Game latestGame = getGameOrThrow(gameId);
             String roomId = latestGame.getRoomId();
-            getPlayerInRoomOrThrow(userId, roomId);
-            Room room = getRoomOrThrow(roomId);
+            playerRepository.getInRoomOrThrow(userId, roomId);
+            Room room = roomRepository.getOrThrow(roomId);
             validateGameInProgress(room, latestGame);
 
             List<GamePlayer> gamePlayers = pruneDepartedGamePlayers(
@@ -148,7 +140,7 @@ public class GameService {
         return roomLockManager.executeWithLock(game.getRoomId(), () -> {
             // 검증
             Game latestGame = getGameOrThrow(gameId);
-            Room room = getRoomOrThrow(latestGame.getRoomId());
+            Room room = roomRepository.getOrThrow(latestGame.getRoomId());
             validateGameInProgress(room, latestGame);
 
             List<GamePlayer> gamePlayers = pruneDepartedGamePlayers(
@@ -165,11 +157,10 @@ public class GameService {
      * 게임 중 다음 퀴즈 시작. 클라이언트에서 호출
      */
     public QuizStartEvent startQuiz(Long userId, String roomId, Long gameId) {
-        validateRoomId(roomId);
         return roomLockManager.executeWithLock(roomId, () -> {
             // 검증
-            getPlayerInRoomOrThrow(userId, roomId);
-            Room room = getRoomOrThrow(roomId);
+            playerRepository.getInRoomOrThrow(userId, roomId);
+            Room room = roomRepository.getOrThrow(roomId);
             Game game = getGameOrThrow(gameId);
             validateGameInProgress(room, game);
 
@@ -223,8 +214,8 @@ public class GameService {
             // 검증
             Game latestGame = getGameOrThrow(gameId);
             String roomId = latestGame.getRoomId();
-            Player player = getPlayerInRoomOrThrow(userId, roomId);
-            Room room = getRoomOrThrow(roomId);
+            Player player = playerRepository.getInRoomOrThrow(userId, roomId);
+            Room room = roomRepository.getOrThrow(roomId);
             validateGameInProgress(room, latestGame);
             validateSubmitChoiceIsForCurrentQuiz(latestGame, quizId);
             validateDeadline(latestGame, submitTime);
@@ -254,12 +245,7 @@ public class GameService {
     private int getChoiceNumberFromId(Long gameId, Long quizId, Long choiceId) {
         return quizChoiceNumberMappingRepository.findByGameIdAndQuizId(gameId, quizId)
                 .orElseThrow(() -> new CustomException(QUIZ_CHOICE_NUMBER_MAPPING_NOT_FOUND))
-                .getNumberToChoiceId()
-                .entrySet()
-                .stream()
-                .filter(entry -> entry.getValue().equals(choiceId))
-                .map(Map.Entry::getKey)
-                .findFirst()
+                .findNumberByChoiceId(choiceId)
                 .orElseThrow(() -> new CustomException(QUIZ_CHOICE_NUMBER_MAPPING_ERROR));
     }
 
@@ -273,11 +259,10 @@ public class GameService {
      * 퀴즈 종료. 서버 에서 호출
      */
     public EndQuizOrGameEvent endQuiz(Long userId, String roomId, Long gameId, Long quizId) {
-        validateRoomId(roomId);
         return roomLockManager.executeWithLock(roomId, () -> {
             // 검증
-            Player player = getPlayerInRoomOrThrow(userId, roomId);
-            Room room = getRoomOrThrow(roomId);
+            Player player = playerRepository.getInRoomOrThrow(userId, roomId);
+            Room room = roomRepository.getOrThrow(roomId);
             Game game = getGameOrThrow(gameId);
             validateGameInProgress(room, game);
             validateSubmitChoiceIsForCurrentQuiz(game, quizId);
@@ -341,11 +326,10 @@ public class GameService {
      * 게임 종료. 서버 에서 호출
      */
     public GameEndEvent endGame(Long userId, String roomId, Long gameId) {
-        validateRoomId(roomId);
         return roomLockManager.executeWithLock(roomId, () -> {
             // 검증
-            getPlayerInRoomOrThrow(userId, roomId);
-            Room room = getRoomOrThrow(roomId);
+            playerRepository.getInRoomOrThrow(userId, roomId);
+            Room room = roomRepository.getOrThrow(roomId);
             Game game = getGameOrThrow(gameId);
             validateGameInProgress(room, game);
 
@@ -414,36 +398,6 @@ public class GameService {
             return GameEndReason.ONE_SURVIVOR;
         }
         return GameEndReason.QUIZ_EXHAUSTED;
-    }
-
-    private void validateRoomId(String roomId) {
-        int roomIdInt;
-        try {
-            roomIdInt = Integer.parseInt(roomId);
-        } catch (NumberFormatException e) {
-            throw new CustomException(ROOM_NUMBER_ERROR);
-        }
-        if (roomIdInt < MIN_ROOM_NUMBER || roomIdInt > MAX_ROOM_NUMBER) {
-            throw new CustomException(ROOM_NUMBER_ERROR);
-        }
-    }
-
-    private Player getPlayerInRoomOrThrow(Long userId, String roomId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(USER_NOT_FOUND));
-        Player player = playerRepository.findById(user.getUserId())
-                .orElseThrow(() -> new CustomException(PLAYER_NOT_IN_ANY_ROOM));
-
-        if (!player.getRoomId().equals(roomId)) {
-            throw new CustomException(PLAYER_NOT_IN_ROOM);
-        }
-
-        return player;
-    }
-
-    private Room getRoomOrThrow(String roomId) {
-        return roomRepository.findById(roomId)
-                .orElseThrow(() -> new CustomException(ROOM_NOT_FOUND));
     }
 
     private List<GamePlayer> pruneDepartedGamePlayers(String roomId, Long gameId, List<GamePlayer> gamePlayers) {

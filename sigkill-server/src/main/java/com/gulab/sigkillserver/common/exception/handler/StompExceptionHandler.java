@@ -30,18 +30,12 @@ public class StompExceptionHandler {
         if (errorCode.getHttpStatus().is5xxServerError()) {
             log.error("WebSocket CustomException 발생(5xx): code={}, message={}",
                     errorCode.getCode(), errorCode.getMessage(), e);
-            return ErrorMessage.of(
-                    INTERNAL_SERVER_ERROR_CODE,
-                    INTERNAL_SERVER_ERROR_MESSAGE
-            );
+            return ErrorMessage.of(INTERNAL_SERVER_ERROR_CODE, INTERNAL_SERVER_ERROR_MESSAGE);
         }
 
         log.warn("WebSocket CustomException 발생: code={}, message={}",
                 errorCode.getCode(), errorCode.getMessage());
-        return ErrorMessage.of(
-                errorCode.getCode(),
-                errorCode.getMessage()
-        );
+        return ErrorMessage.of(errorCode.getCode(), errorCode.getMessage());
     }
 
     /**
@@ -51,10 +45,7 @@ public class StompExceptionHandler {
     @SendToUser("/queue/errors")
     public ErrorMessage handleAccessDeniedException(AccessDeniedException e) {
         log.warn("WebSocket 접근 거부: {}", e.getMessage());
-        return ErrorMessage.of(
-                "ACCESS_DENIED",
-                "접근 권한이 없습니다."
-        );
+        return ErrorMessage.of("ACCESS_DENIED", "접근 권한이 없습니다.");
     }
 
     /**
@@ -64,10 +55,7 @@ public class StompExceptionHandler {
     @SendToUser("/queue/errors")
     public ErrorMessage handleIllegalArgumentException(IllegalArgumentException e) {
         log.warn("WebSocket 잘못된 요청: {}", e.getMessage());
-        return ErrorMessage.of(
-                "INVALID_REQUEST",
-                e.getMessage() != null ? e.getMessage() : "잘못된 요청입니다."
-        );
+        return ErrorMessage.of("INVALID_REQUEST", e.getMessage() != null ? e.getMessage() : "잘못된 요청입니다.");
     }
 
     /**
@@ -85,10 +73,7 @@ public class StompExceptionHandler {
                 .map(error -> error.getDefaultMessage() != null ? error.getDefaultMessage() : "요청 형식이 잘못됐습니다.")
                 .orElse("요청 형식이 잘못됐습니다.");
 
-        return ErrorMessage.of(
-                "INVALID_REQUEST",
-                message
-        );
+        return ErrorMessage.of("INVALID_REQUEST", message);
     }
 
     /**
@@ -104,10 +89,7 @@ public class StompExceptionHandler {
                 .map(violation -> violation.getMessage() != null ? violation.getMessage() : "요청 형식이 잘못됐습니다.")
                 .orElse("요청 형식이 잘못됐습니다.");
 
-        return ErrorMessage.of(
-                "INVALID_REQUEST",
-                message
-        );
+        return ErrorMessage.of("INVALID_REQUEST", message);
     }
 
     /**
@@ -117,10 +99,7 @@ public class StompExceptionHandler {
     @SendToUser("/queue/errors")
     public ErrorMessage handleIllegalStateException(IllegalStateException e) {
         log.warn("WebSocket 잘못된 상태: {}", e.getMessage());
-        return ErrorMessage.of(
-                "INVALID_STATE",
-                e.getMessage() != null ? e.getMessage() : "잘못된 상태입니다."
-        );
+        return ErrorMessage.of("INVALID_STATE", e.getMessage() != null ? e.getMessage() : "잘못된 상태입니다.");
     }
 
     /**
@@ -130,10 +109,7 @@ public class StompExceptionHandler {
     @SendToUser("/queue/errors")
     public ErrorMessage handleException(Exception e) {
         log.error("WebSocket 예상치 못한 예외 발생", e);
-        return ErrorMessage.of(
-                INTERNAL_SERVER_ERROR_CODE,
-                INTERNAL_SERVER_ERROR_MESSAGE
-        );
+        return ErrorMessage.of(INTERNAL_SERVER_ERROR_CODE, INTERNAL_SERVER_ERROR_MESSAGE);
     }
 
     /**
