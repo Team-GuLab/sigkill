@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type {
   AdminDaily,
   AdminErrorGroup,
+  AdminFeedback,
   AdminStats,
   AdminSummary,
   AdminVisitor,
@@ -35,6 +36,11 @@ export function AdminDashboard({
   return (
     <div className="grid gap-5">
       <Summary summary={stats.summary} />
+      <Section title="피드백" emptyText="아직 받은 피드백이 없습니다.">
+        {stats.feedback.length > 0 && (
+          <FeedbackList feedback={stats.feedback} />
+        )}
+      </Section>
       <Section title="날짜별 이용" emptyText="아직 이용 기록이 없습니다.">
         {stats.daily.length > 0 && <DailyTable daily={stats.daily} />}
       </Section>
@@ -204,6 +210,21 @@ function VisitorTable({ visitors, onMarkDeveloper }: VisitorTableProps) {
         </tr>
       ))}
     </Table>
+  );
+}
+
+function FeedbackList({ feedback }: { feedback: AdminFeedback[] }) {
+  return (
+    <ul className="divide-border max-h-96 divide-y overflow-y-auto text-sm">
+      {feedback.map(({ at, nickname, message }) => (
+        <li key={`${at}${nickname}`} className="py-2">
+          <p className="break-words whitespace-pre-wrap">{message}</p>
+          <p className="text-muted-foreground pt-1 text-xs">
+            {nickname || "로그인 전"} · {formatTime(at)}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

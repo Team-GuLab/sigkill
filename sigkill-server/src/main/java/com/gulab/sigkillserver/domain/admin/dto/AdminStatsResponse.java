@@ -11,6 +11,7 @@ public record AdminStatsResponse(
         Summary summary,
         List<Daily> daily,
         List<Visitor> visitors,
+        List<Feedback> feedback,
         List<ErrorGroup> errors
 ) {
 
@@ -46,6 +47,10 @@ public record AdminStatsResponse(
             boolean isDeveloper,
             boolean sharesDeveloperIp
     ) {
+    }
+
+    /** 이용자가 남긴 피드백. 최근 것부터 */
+    public record Feedback(Instant at, String nickname, String message) {
     }
 
     public record ErrorGroup(

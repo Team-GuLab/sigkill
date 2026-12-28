@@ -17,7 +17,7 @@
     - `domain/user`: 사용자 도메인
     - `domain/room`: 방 도메인
     - `domain/game`: 게임 도메인
-    - `domain/analytics`: 이용 기록과 오류 수집
+    - `domain/analytics`: 이용 기록, 피드백, 오류 수집
     - `domain/admin`: 관리자 로그인과 통계
 - `src/main/resources/application.yml`: 런타임 설정
 - `src/test/java/com/gulab/sigkillserver`: 테스트 코드
@@ -103,6 +103,7 @@
 - 게임을 막지 않게 쓰기는 별도 스레드가 맡고, 실패해도 `WARN`만 남긴다
 - 사람은 브라우저 쿠키(`SIGKILL_VISITOR`)로 구분한다. 봇은 기록하지 않는다
 - 게임 완료는 결과가 나올 때 접속해 있는 사람만 센다. 탈락 여부는 상관없다
+- 피드백(`POST /api/v1/feedback`)도 이벤트 로그에 남기고 관리자 페이지에서 본다
 - `ERROR` 로그는 `ServerErrorRecorder`가 자동으로 수집하므로 따로 기록하지 않는다
 - 수집 항목을 바꾸면 개인정보처리방침도 함께 고친다
 

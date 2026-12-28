@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
-import { addBots, createRoom, login } from "../utils";
+import { addBots, createRoom, expectToBeVisibleInToast, login } from "../utils";
 
 /** 연결이 끊긴 플레이어를 서버가 내보내는 5초보다 넉넉히 긴 시간(ms) */
 const AFTER_GRACE = 7000;
@@ -307,7 +307,7 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await guest.context().close();
   });
 
-  test("한 판 더를 누르면 준비되고, 결과 화면에서 바로 나갈 수도 있다", async ({
+  test("결과 화면에서 피드백을 보내고, 한 판 더 하거나 바로 나갈 수 있다", async ({
     page,
     browser,
   }) => {
@@ -316,6 +316,12 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await startGame(page, guest);
     const rematch = page.getByRole("button", { name: "한 판 더" });
     await expect(rematch).toBeVisible({ timeout: GAME_DURATION + 20_000 });
+
+    await page.getByRole("button", { name: "피드백" }).click();
+    await page.getByLabel("피드백 내용").fill("재밌어요");
+    await page.getByRole("button", { name: "보내기" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expectToBeVisibleInToast(page, "피드백 고맙습니다!");
 
     await guest.getByRole("button", { name: "한 판 더" }).click();
     await expect(

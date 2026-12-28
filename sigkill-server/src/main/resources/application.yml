@@ -49,6 +49,7 @@ app:
       - /api/v1/users/guest-login
       - /api/v1/admin/login
       - /api/v1/client-errors
+      - /api/v1/feedback
       - /actuator/health
       - /actuator/health/**
       - /actuator/prometheus

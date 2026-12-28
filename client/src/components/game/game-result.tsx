@@ -6,6 +6,7 @@ import { useArena } from "@/app/provider/arena-provider";
 import ArenaFrame from "@/components/arena/arena-frame";
 import ArenaPage from "@/components/arena/arena-page";
 import LeaveButton from "@/components/room/leave-button";
+import FeedbackButton from "@/components/common/feedback-button";
 import SlimeFace from "@/components/common/slime-face";
 import { EMPTY_ARENA } from "@/game3d/types";
 import type { EntryState } from "@/hooks/room/use-entry-action";
@@ -60,7 +61,8 @@ export default function GameResult({ gameEnd }: GameResultProps) {
       <div className="flex min-h-0 flex-1 flex-col">
         <header className="pointer-events-auto flex h-12 items-center gap-3">
           <LeaveButton roomId={roomId} />
-          <h1 className="font-display text-[1.8125rem]">게임 결과</h1>
+          <h1 className="font-display mr-auto text-[1.8125rem]">게임 결과</h1>
+          <FeedbackButton className="px-3 text-sm" />
         </header>
         <ArenaFrame />
       </div>

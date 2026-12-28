@@ -3,6 +3,7 @@ package com.gulab.sigkillserver.domain.admin.service;
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse;
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.Daily;
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.ErrorGroup;
+import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.Feedback;
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.Summary;
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.Visitor;
 import com.gulab.sigkillserver.domain.analytics.model.Event;
@@ -32,6 +33,7 @@ public class AdminStatsService {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final int MAX_DAYS = 30;
     private static final int MAX_VISITORS = 100;
+    private static final int MAX_FEEDBACK = 100;
     private static final int MAX_ERROR_GROUPS = 50;
 
     private final EventLog eventLog;
@@ -61,6 +63,13 @@ public class AdminStatsService {
                         .sorted(Comparator.comparing((Visitor visitor) -> visitor.started() == 0)
                                 .thenComparing(Visitor::lastAt, Comparator.reverseOrder()))
                         .limit(MAX_VISITORS)
+                        .toList(),
+                events.stream()
+                        .filter(event -> event.type() == EventType.FEEDBACK)
+                        .filter(event -> includesDevelopers || !developerIds.contains(event.visitorId()))
+                        .map(event -> new Feedback(event.at(), event.text("nickname"), event.text("message")))
+                        .sorted(Comparator.comparing(Feedback::at).reversed())
+                        .limit(MAX_FEEDBACK)
                         .toList(),
                 groupErrors(events)
         );
