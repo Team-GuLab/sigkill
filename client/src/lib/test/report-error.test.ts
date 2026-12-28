@@ -1,4 +1,4 @@
-import { AppError } from "@/api/axios";
+import { AppError, NetworkError } from "@/api/http";
 
 describe("화면 오류 보고", () => {
   const fetchMock = vi.fn().mockResolvedValue(undefined);
@@ -29,10 +29,11 @@ describe("화면 오류 보고", () => {
     expect(fetchMock).toHaveBeenCalledTimes(10);
   });
 
-  it("서버가 보낸 오류는 보내지 않는다", async () => {
-    vi.doMock("@/api/axios", () => ({ AppError }));
+  it("서버가 보낸 오류와 통신 실패는 보내지 않는다", async () => {
+    vi.doMock("@/api/http", () => ({ AppError, NetworkError }));
     const { reportError } = await import("../report-error");
     reportError(new AppError("방이 가득 찼습니다", "ROOM_FULL", 409));
+    reportError(new NetworkError("서버에 연결하지 못했습니다."));
 
     expect(fetchMock).not.toHaveBeenCalled();
   });

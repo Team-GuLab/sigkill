@@ -1,4 +1,4 @@
-import type { AppError } from "@/api/axios";
+import type { AppError } from "@/api/http";
 
 export type UseMutationCallback<T, P> = {
   onMutate?: (params: P) => void;

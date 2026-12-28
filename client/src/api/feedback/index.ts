@@ -1,5 +1,4 @@
-import { axiosInstance } from "../axios";
+import { request } from "../http";
 
-export const sendFeedback = async (message: string): Promise<void> => {
-  await axiosInstance.post("/api/v1/feedback", { message });
-};
+export const sendFeedback = (message: string) =>
+  request("POST", "/api/v1/feedback", { message });

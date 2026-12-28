@@ -1,135 +1,78 @@
-import {
-  createBrowserRouter,
-  Navigate,
-  RouterProvider,
-  useLocation,
-  useNavigate,
-  useParams,
-} from "react-router";
-import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
-import RoomListPage from "./pages/room-list-page";
+import { createBrowserRouter, RouterProvider } from "react-router";
 import DefaultLayout from "./layouts/default";
-import WaitingRoom from "./pages/waiting-room";
 import EnterPage from "./pages/enter-page";
-import GameRoom from "./pages/game-room";
 import NotFound from "@/components/common/not-found";
 import ErrorFallback from "@/components/common/error-fallback";
-import { AppError } from "@/api/axios";
-import { useUser } from "@/store/user-store";
 import { Toaster } from "@/ui/sonner";
-import { ROUTE_PATHS, ROUTE_GENERATORS } from "./paths";
-import ArenaLayout from "./layouts/arena";
-import WebSocketSessionLayout from "./layouts/web-socket-session";
+import { ROUTE_PATHS } from "./paths";
 
-function WaitingRoomRoute() {
-  const navigate = useNavigate();
-  const user = useUser();
-  const { roomId = "" } = useParams();
+type PlayRoute = keyof typeof import("./play");
 
-  // 주소창의 대기방 주소를 받은 사람도 초대 링크처럼 참가할 수 있게 한다
-  if (!user) return <Navigate to={ROUTE_GENERATORS.INVITE(roomId)} replace />;
-
-  const renderError = ({ error }: FallbackProps) => (
-    <ErrorFallback
-      title="오류가 발생했습니다"
-      description={
-        error instanceof AppError
-          ? error.message
-          : "알 수 없는 오류가 발생했습니다."
-      }
-      buttonText="방 목록으로 이동"
-      onButtonClick={() => navigate(ROUTE_PATHS.ROOM_LIST, { replace: true })}
-    />
-  );
-
-  return (
-    <ErrorBoundary fallbackRender={renderError}>
-      <WaitingRoom />
-    </ErrorBoundary>
-  );
-}
-
-function GameRoomRoute() {
-  const navigate = useNavigate();
-  // 에러나 새로고침으로 game-store가 비어도 남아 있는 값
-  const roomId: string | undefined = useLocation().state?.roomId;
-
-  const renderError = ({ error }: FallbackProps) => (
-    <ErrorFallback
-      title="오류가 발생했습니다"
-      description={
-        error instanceof AppError
-          ? error.message
-          : "알 수 없는 오류가 발생했습니다."
-      }
-      buttonText={roomId ? "대기방으로 이동" : "방 목록으로 이동"}
-      onButtonClick={() =>
-        navigate(
-          roomId
-            ? ROUTE_GENERATORS.WAITING_ROOM(roomId)
-            : ROUTE_PATHS.ROOM_LIST,
-          { replace: true },
-        )
-      }
-    />
-  );
-
-  return (
-    <ErrorBoundary fallbackRender={renderError}>
-      <GameRoom />
-    </ErrorBoundary>
-  );
-}
+const loadPlay = (name: PlayRoute) => async () => ({
+  Component: (await import("./play"))[name],
+});
 
 export const router = createBrowserRouter([
   {
-    element: <DefaultLayout />,
+    // 화면 파일을 받지 못했을 때. 새로 배포해 예전 파일이 사라진 경우 새로고침하면 받아진다
+    ErrorBoundary: () => (
+      <ErrorFallback
+        title="화면을 불러오지 못했습니다"
+        description="잠시 후 다시 시도해주세요."
+        onButtonClick={() => window.location.reload()}
+      />
+    ),
+    HydrateFallback: () => null,
     children: [
       {
-        path: ROUTE_PATHS.LANDING,
-        element: <EnterPage />,
-      },
-      {
-        path: ROUTE_PATHS.INVITE,
-        element: <EnterPage />,
-      },
-      {
-        path: ROUTE_PATHS.ROOM_LIST,
-        element: <RoomListPage />,
-      },
-    ],
-  },
-  {
-    // WebSocket 세션 포함 레이아웃
-    element: <WebSocketSessionLayout />,
-    children: [
-      {
-        // 대기방에서 게임으로 넘어가도 경기장이 그대로 남도록 함께 둔다
-        element: <ArenaLayout />,
+        element: <DefaultLayout />,
         children: [
           {
-            path: ROUTE_PATHS.WAITING_ROOM,
-            element: <WaitingRoomRoute />,
+            path: ROUTE_PATHS.LANDING,
+            element: <EnterPage />,
           },
           {
-            path: ROUTE_PATHS.GAME_ROOM,
-            element: <GameRoomRoute />,
+            path: ROUTE_PATHS.INVITE,
+            element: <EnterPage />,
+          },
+          {
+            path: ROUTE_PATHS.ROOM_LIST,
+            lazy: loadPlay("RoomListRoute"),
           },
         ],
       },
+      {
+        // WebSocket 세션 포함 레이아웃
+        lazy: loadPlay("WebSocketSessionLayout"),
+        children: [
+          {
+            // 대기방에서 게임으로 넘어가도 경기장이 그대로 남도록 함께 둔다
+            lazy: loadPlay("ArenaLayout"),
+            children: [
+              {
+                path: ROUTE_PATHS.WAITING_ROOM,
+                lazy: loadPlay("WaitingRoomRoute"),
+              },
+              {
+                path: ROUTE_PATHS.GAME_ROOM,
+                lazy: loadPlay("GameRoomRoute"),
+              },
+            ],
+          },
+        ],
+      },
+      {
+        path: ROUTE_PATHS.ADMIN,
+        // 게임하는 사람은 받지 않도록 열 때만 불러온다
+        lazy: async () => ({
+          Component: (await import("./pages/admin-page")).default,
+        }),
+      },
+      {
+        path: "*",
+        element: <NotFound />,
+      },
     ],
-  },
-  {
-    path: ROUTE_PATHS.ADMIN,
-    // 게임하는 사람은 받지 않도록 열 때만 불러온다
-    lazy: async () => ({
-      Component: (await import("./pages/admin-page")).default,
-    }),
-    HydrateFallback: () => null,
-  },
-  {
-    path: "*",
-    element: <NotFound />,
   },
 ]);
 
@@ -138,7 +81,7 @@ export default function Router() {
     <>
       <RouterProvider router={router} />
       {/* 화면을 옮기면서 띄운 알림이 사라지지 않게 레이아웃 밖에 둔다 */}
-      <Toaster position="top-center" theme="light" />
+      <Toaster position="top-center" />
     </>
   );
 }

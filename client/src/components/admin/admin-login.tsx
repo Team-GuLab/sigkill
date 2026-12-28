@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { adminLogin } from "@/api/admin";
-import { AppError } from "@/api/axios";
+import { AppError } from "@/api/http";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
-import { Label } from "@/ui/label";
 
 interface AdminLoginProps {
   onLogin: () => void;
@@ -31,7 +30,9 @@ export function AdminLogin({ onLogin }: AdminLoginProps) {
       className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center gap-4 p-5"
     >
       <h1 className="font-display text-2xl">관리자 페이지</h1>
-      <Label htmlFor="admin-password">비밀번호</Label>
+      <label htmlFor="admin-password" className="text-sm font-medium">
+        비밀번호
+      </label>
       <Input
         id="admin-password"
         type="password"

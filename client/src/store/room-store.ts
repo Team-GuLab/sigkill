@@ -25,5 +25,4 @@ export const useRoomStore = create(
 export const useRoomInfo = () => useRoomStore(state => state.roomInfo);
 export const usePlayers = () => useRoomStore(state => state.players);
 export const useSetRoomInfo = () => useRoomStore(state => state.setRoomInfo);
-export const useSetPlayers = () => useRoomStore(state => state.setPlayers);
 export const useResetRoom = () => useRoomStore(state => state.reset);

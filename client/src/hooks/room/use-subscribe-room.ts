@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { AppError, isLoginExpired } from "@/api/axios";
+import { AppError, isLoginExpired } from "@/api/http";
 import { joinRoom } from "@/api/room";
 import { subscribeRoom } from "@/api/room/subscribe-room";
 import { handleRoomMessage } from "@/api/room/handle-room-message";

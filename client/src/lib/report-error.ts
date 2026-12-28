@@ -1,5 +1,4 @@
-import axios from "axios";
-import { AppError } from "@/api/axios";
+import { AppError, NetworkError } from "@/api/http";
 
 const MAX_REPORTS = 10;
 const reported = new Set<string>();
@@ -10,7 +9,7 @@ const reported = new Set<string>();
  * - 같은 오류가 반복되어도 한 번만 보낸다
  */
 export const reportError = (error: unknown) => {
-  if (error instanceof AppError || axios.isAxiosError(error)) return;
+  if (error instanceof AppError || error instanceof NetworkError) return;
 
   const message = String(error).slice(0, 300) || "빈 오류";
   if (reported.has(message) || reported.size >= MAX_REPORTS) return;

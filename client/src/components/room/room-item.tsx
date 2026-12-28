@@ -1,5 +1,5 @@
 import type { RoomItem } from "@/api/room/types";
-import { AppError } from "@/api/axios";
+import { AppError } from "@/api/http";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
 import { ROUTE_GENERATORS } from "@/routes/paths";

@@ -14,7 +14,7 @@ npm run images     # Re-render src/assets and public/invite-card.jpg from the ga
 npm run fonts      # Rebuild src/assets/fonts from the characters the app uses
 ```
 
-Playwright E2E tests are in `src/__tests__/e2e/`. The command starts the API server (`./gradlew bootTestRun`, Java 21, no Redis) and the dev server by itself, unless `VITE_API_DOMAIN` points to another server:
+Playwright E2E tests are in `src/__tests__/e2e/`. The command starts the API server (`./gradlew bootTestRun`, Java 21) and the dev server by itself, unless `VITE_API_DOMAIN` points to another server:
 
 ```bash
 npm run test:e2e                                    # All
@@ -45,7 +45,6 @@ Vitest runs only `*.test.ts(x)`; `*.spec.ts` belongs to Playwright. PRs that tou
 - **@stomp/stompjs** for WebSocket (STOMP protocol) real-time communication
 - **Radix UI** + **Tailwind CSS 4** for UI
 - **Three.js** for the 3D game arena
-- **MSW 2** for API mocking in dev/test
 
 Path alias: `@/` → `src/`
 
@@ -64,8 +63,7 @@ src/
 ├── routes/        # Router config, pages, layouts, path constants
 ├── store/         # Zustand stores
 ├── ui/            # Low-level UI primitives (wrapping Radix UI)
-├── widgets/       # Composite layout components (header, profile)
-└── __mocks__/     # MSW handlers for testing
+└── widgets/       # Composite layout components (profile)
 ```
 
 ### Routing
@@ -77,6 +75,8 @@ Routes are defined in `src/routes/index.tsx` using `createBrowserRouter`. Path c
 `FeedbackButton` (landing footer and result screen only, deliberately low-key) sends free text to the server; it appears in the admin page.
 
 `/admin` (`AdminPage`) is loaded on demand and has its own password login. The rules for what is recorded are in `sigkill-server/AGENTS.md`. `reportError` (`src/lib/report-error.ts`) sends uncaught screen errors to the server; `main.tsx` hooks it up, so components do not call it.
+
+Everything after the landing page is one lazy chunk (`routes/play.tsx`), so keep `routes/index.tsx` and `EnterPage` from importing game code. `EnterPage` preloads it.
 
 Pages: `EnterPage` (`/`) → `RoomListPage` (`/rooms`) → `WaitingRoom` (`/waiting-room/:roomId`). The waiting room and the game share `ArenaLayout`, so the 3D arena survives the move between them.
 
@@ -159,7 +159,7 @@ Zustand store rules (from `.cursor/rules/zustand.mdc`):
 
 Each domain under `src/api/` exports:
 
-- An `index.ts` with plain async functions (no React, just Axios calls)
+- An `index.ts` with plain async functions (no React, just `request()` from `api/http.ts`, which throws `AppError` for server errors and `NetworkError` when there is no response)
 - A `types.ts` for domain types
 - `handle-*-message.ts` for WebSocket message handling (reads/writes store via `getState()`)
 - `subscribe-*.ts` wrapping `subscribeManager`

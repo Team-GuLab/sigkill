@@ -4,7 +4,7 @@ import { Play, Plus } from "lucide-react";
 import { Button } from "@/ui/button";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
-import { AppError } from "@/api/axios";
+import { AppError } from "@/api/http";
 import SoundButton from "@/components/common/sound-button";
 import Rooms from "@/components/room/rooms";
 import ErrorFallback from "@/components/common/error-fallback";

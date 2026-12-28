@@ -1,6 +1,5 @@
 import FormDialog from "@/components/common/form-dialog";
 import { Input } from "@/ui/input";
-import { Field, FieldLabel } from "@/ui/field";
 import { useCreateRoom } from "@/hooks/room/use-create-room";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -39,17 +38,15 @@ export function RoomCreateModal({ onClose }: RoomCreateModalProps) {
       onSubmit={() => createRoom({ roomTitle: title.trim() || defaultTitle })}
       onClose={onClose}
     >
-      <Field>
-        <FieldLabel htmlFor="room-title" className="sr-only">
-          방 제목
-        </FieldLabel>
-        <Input
-          id="room-title"
-          placeholder={defaultTitle}
-          onChange={e => setTitle(e.target.value)}
-          autoComplete="off"
-        />
-      </Field>
+      <label htmlFor="room-title" className="sr-only">
+        방 제목
+      </label>
+      <Input
+        id="room-title"
+        placeholder={defaultTitle}
+        onChange={e => setTitle(e.target.value)}
+        autoComplete="off"
+      />
     </FormDialog>
   );
 }

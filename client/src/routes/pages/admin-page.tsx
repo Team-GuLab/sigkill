@@ -2,7 +2,7 @@ import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getAdminStats, markDeveloper } from "@/api/admin";
-import { AppError } from "@/api/axios";
+import { AppError } from "@/api/http";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import { AdminLogin } from "@/components/admin/admin-login";
 import ErrorFallback from "@/components/common/error-fallback";

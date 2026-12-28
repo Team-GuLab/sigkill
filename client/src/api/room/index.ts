@@ -1,55 +1,30 @@
-import { axiosInstance } from "@/api/axios";
-import type { APIResponse } from "@/api/types";
+import { request } from "@/api/http";
+import { ENTER_TIMEOUT, MAX_CAPACITY } from "@/constants/room";
 import type {
   CreateRoomParams,
   CreateRoomResponse,
   RoomListDto,
   WaitingRoom,
 } from "./types";
-import type { AxiosResponse } from "axios";
-import { ENTER_TIMEOUT, MAX_CAPACITY } from "@/constants/room";
 
 export interface RoomListParams {
   page?: number;
   size?: number;
 }
-export const getRoomList = async <T = RoomListDto>(
-  params: RoomListParams = {},
-): Promise<T> => {
-  const { page = 0, size = 6 } = params;
-  const queryParams = new URLSearchParams({
-    page: page.toString(),
-    size: size.toString(),
-  });
 
-  const response = await axiosInstance.get<APIResponse<T>>(
-    `/api/v1/rooms?${queryParams}`,
-  );
+export const getRoomList = ({ page = 0, size = 6 }: RoomListParams = {}) =>
+  request<RoomListDto>("GET", `/api/v1/rooms?page=${page}&size=${size}`);
 
-  return response.data.result;
-};
-
-export const createRoom = async ({
-  roomTitle,
-}: CreateRoomParams): Promise<CreateRoomResponse> => {
-  const response = await axiosInstance.post<
-    APIResponse<CreateRoomResponse>,
-    AxiosResponse<APIResponse<CreateRoomResponse>>,
-    { roomTitle: string; capacity: number }
-  >(`/api/v1/rooms`, {
+export const createRoom = ({ roomTitle }: CreateRoomParams) =>
+  request<CreateRoomResponse>("POST", "/api/v1/rooms", {
     roomTitle,
     capacity: MAX_CAPACITY,
   });
 
-  return response.data.result;
-};
-
-export const joinRoom = async <T = WaitingRoom>(roomId: string): Promise<T> => {
-  const response = await axiosInstance.post<APIResponse<T>>(
+export const joinRoom = (roomId: string) =>
+  request<WaitingRoom>(
+    "POST",
     `/api/v1/rooms/${roomId}/join`,
     undefined,
-    { timeout: ENTER_TIMEOUT },
+    ENTER_TIMEOUT,
   );
-
-  return response.data.result;
-};
