@@ -1,6 +1,8 @@
 package com.gulab.sigkillserver.domain.user.service;
 
+import static com.gulab.sigkillserver.domain.user.constant.UserConstants.MAX_NICKNAME_LENGTH;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -8,7 +10,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.gulab.sigkillserver.domain.user.dto.rest.response.LoginResponse;
+import com.gulab.sigkillserver.common.exception.CustomException;
+import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
+import com.gulab.sigkillserver.domain.user.exception.UserErrorCode;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
@@ -18,6 +22,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -51,7 +57,7 @@ class UserServiceTest {
     /**
      * 특정 세션 ID로 게스트 로그인 수행
      */
-    private LoginResponse createGuestUserWithSession(String sessionId) {
+    private UserResponse createGuestUserWithSession(String sessionId) {
         HttpSession session = mock(HttpSession.class);
         when(session.getId()).thenReturn(sessionId);
         SecurityContextHolder.clearContext();
@@ -67,7 +73,7 @@ class UserServiceTest {
             when(mockSession.getId()).thenReturn(TEST_SESSION_ID);
 
             // When
-            LoginResponse response = userService.loginAsGuest(mockSession);
+            UserResponse response = userService.loginAsGuest(mockSession);
 
             // Then
             assertThat(response).isNotNull();
@@ -89,7 +95,7 @@ class UserServiceTest {
             when(mockSession.getId()).thenReturn(TEST_SESSION_ID);
 
             // When
-            LoginResponse response = userService.loginAsGuest(mockSession);
+            UserResponse response = userService.loginAsGuest(mockSession);
 
             // Then
             assertThat(response).isNotNull();
@@ -141,7 +147,7 @@ class UserServiceTest {
             when(mockSession.getId()).thenReturn(TEST_SESSION_ID);
 
             // When
-            LoginResponse response = userService.loginAsGuest(mockSession);
+            UserResponse response = userService.loginAsGuest(mockSession);
 
             // Then
             assertThat(response.nickname()).contains(" ");
@@ -172,9 +178,9 @@ class UserServiceTest {
             when(mockSession2.getId()).thenReturn(sessionId2);
 
             // When
-            LoginResponse response1 = userService.loginAsGuest(mockSession1);
+            UserResponse response1 = userService.loginAsGuest(mockSession1);
             SecurityContextHolder.clearContext();
-            LoginResponse response2 = userService.loginAsGuest(mockSession2);
+            UserResponse response2 = userService.loginAsGuest(mockSession2);
 
             // Then
             assertThat(userRepository.findAll()).hasSize(2);
@@ -191,7 +197,7 @@ class UserServiceTest {
             when(mockSession.getId()).thenReturn(TEST_SESSION_ID);
 
             // When
-            LoginResponse response = userService.loginAsGuest(mockSession);
+            UserResponse response = userService.loginAsGuest(mockSession);
 
             // Then
             assertThat(response.userId()).isEqualTo(existingUser.getUserId());
@@ -203,16 +209,69 @@ class UserServiceTest {
     }
 
     @Nested
+    class 내_정보_수정 {
+
+        @Test
+        void 앞뒤_공백을_빼고_이름을_바꾼다() {
+            // Given
+            User user = createAndSaveUser(TEST_SESSION_ID, TEST_NICKNAME);
+
+            // When
+            UserResponse response = userService.updateUser(user.getUserId(), "  새 이름 ");
+
+            // Then
+            assertThat(response).isEqualTo(new UserResponse(user.getUserId(), "새 이름"));
+            User savedUser = userRepository.findBySessionId(TEST_SESSION_ID).orElseThrow();
+            assertThat(savedUser.getNickname()).isEqualTo("새 이름");
+            assertThat(savedUser.getRole()).isEqualTo(TEST_ROLE);
+            assertThat(userRepository.findAll()).hasSize(1);
+        }
+
+        @Test
+        void 최대_길이의_이름을_쓸_수_있다() {
+            // Given
+            Long userId = createAndSaveUser(TEST_SESSION_ID, TEST_NICKNAME).getUserId();
+            String nickname = "가".repeat(MAX_NICKNAME_LENGTH);
+
+            // When
+            UserResponse response = userService.updateUser(userId, nickname);
+
+            // Then
+            assertThat(response.nickname()).isEqualTo(nickname);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"", "   ", "가나다라마바사아자차카타파", "[봇]사람"})
+        void 쓸_수_없는_이름이면_바꾸지_않는다(String nickname) {
+            // Given
+            Long userId = createAndSaveUser(TEST_SESSION_ID, TEST_NICKNAME).getUserId();
+
+            // When & Then
+            assertThatThrownBy(() -> userService.updateUser(userId, nickname))
+                    .isInstanceOf(CustomException.class);
+            assertThat(userRepository.findById(userId).orElseThrow().getNickname()).isEqualTo(TEST_NICKNAME);
+        }
+
+        @Test
+        void 없는_사용자면_예외가_발생한다() {
+            // When & Then
+            assertThatThrownBy(() -> userService.updateUser(999L, "새 이름"))
+                    .isInstanceOfSatisfying(CustomException.class, e ->
+                            assertThat(e.getErrorCode().getCode()).isEqualTo(UserErrorCode.USER_NOT_FOUND.name()));
+        }
+    }
+
+    @Nested
     class 닉네임_생성_규칙 {
 
         @Test
         void 여러_사용자_생성_시_각각_다른_닉네임이_생성된다() {
             // Given & When
-            LoginResponse response1 = createGuestUserWithSession("session-1");
-            LoginResponse response2 = createGuestUserWithSession("session-2");
-            LoginResponse response3 = createGuestUserWithSession("session-3");
-            LoginResponse response4 = createGuestUserWithSession("session-4");
-            LoginResponse response5 = createGuestUserWithSession("session-5");
+            UserResponse response1 = createGuestUserWithSession("session-1");
+            UserResponse response2 = createGuestUserWithSession("session-2");
+            UserResponse response3 = createGuestUserWithSession("session-3");
+            UserResponse response4 = createGuestUserWithSession("session-4");
+            UserResponse response5 = createGuestUserWithSession("session-5");
 
             // Then
             long distinctCount = java.util.stream.Stream.of(

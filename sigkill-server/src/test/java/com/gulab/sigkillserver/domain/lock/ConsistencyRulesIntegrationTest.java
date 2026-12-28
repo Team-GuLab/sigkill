@@ -38,7 +38,7 @@ import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
-import com.gulab.sigkillserver.domain.user.dto.rest.response.LoginResponse;
+import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
 import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import com.gulab.sigkillserver.domain.user.service.UserService;
@@ -132,7 +132,7 @@ class ConsistencyRulesIntegrationTest {
         SecurityContextHolder.clearContext();
     }
 
-    private LoginResponse loginGuest(String sessionId) {
+    private UserResponse loginGuest(String sessionId) {
         HttpSession session = mock(HttpSession.class);
         when(session.getId()).thenReturn(sessionId);
 
@@ -272,12 +272,12 @@ class ConsistencyRulesIntegrationTest {
         @Test
         void 동시에_여러_사용자가_방을_만들어도_서로_다른_방_번호가_발급된다() throws InterruptedException {
             // given
-            LoginResponse user1 = loginGuest("session1");
-            LoginResponse user2 = loginGuest("session2");
-            LoginResponse user3 = loginGuest("session3");
-            LoginResponse user4 = loginGuest("session4");
-            LoginResponse user5 = loginGuest("session5");
-            LoginResponse user6 = loginGuest("session6");
+            UserResponse user1 = loginGuest("session1");
+            UserResponse user2 = loginGuest("session2");
+            UserResponse user3 = loginGuest("session3");
+            UserResponse user4 = loginGuest("session4");
+            UserResponse user5 = loginGuest("session5");
+            UserResponse user6 = loginGuest("session6");
             List<Long> userIds = List.of(
                     user1.userId(),
                     user2.userId(),
@@ -329,7 +329,7 @@ class ConsistencyRulesIntegrationTest {
         @Test
         void 같은_사용자가_동시에_여러_번_방_만들기를_눌러도_방은_하나만_만들어진다() throws InterruptedException {
             // given
-            LoginResponse rs = loginGuest("session1");
+            UserResponse rs = loginGuest("session1");
 
             // when
             List<Throwable> errors = runConcurrently(
@@ -350,11 +350,11 @@ class ConsistencyRulesIntegrationTest {
             long hostUserId = loginGuest("hostSession").userId();
             final int TEST_CAPACITY = 2;
 
-            LoginResponse user1 = loginGuest("session1");
-            LoginResponse user2 = loginGuest("session2");
-            LoginResponse user3 = loginGuest("session3");
-            LoginResponse user4 = loginGuest("session4");
-            LoginResponse user5 = loginGuest("session5");
+            UserResponse user1 = loginGuest("session1");
+            UserResponse user2 = loginGuest("session2");
+            UserResponse user3 = loginGuest("session3");
+            UserResponse user4 = loginGuest("session4");
+            UserResponse user5 = loginGuest("session5");
 
             RoomInfoResponse res = createActiveRoom("테스트 방", TEST_CAPACITY, hostUserId);
             String roomId = res.roomId();

@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import { useUserStore } from "@/store/user-store";
 
 // 닉네임 생성을 위한 형용사와 명사 배열
 const adjectives = [
@@ -62,4 +63,17 @@ export const userHandlers = [
       },
     );
   }),
+
+  // 내 정보 수정 API
+  http.patch("/api/v1/users/me", async ({ request }) =>
+    HttpResponse.json({
+      timeStamp: new Date().toISOString(),
+      code: "SUCCESS",
+      message: "요청이 성공적으로 처리되었습니다.",
+      result: {
+        ...useUserStore.getState().user,
+        ...((await request.json()) as object),
+      },
+    }),
+  ),
 ];

@@ -112,6 +112,7 @@ The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the k
 - Jua is served from `src/assets/fonts` with only the characters in the UI, nicknames and `quiz.json`; Google Fonts supplies the rest. Run `npm run fonts` after adding UI text or quizzes. Skipping it only costs extra downloads.
 - Buttons come from `ui/button.tsx`: `lg` for the main action, `chip` and `icon` with `variant="secondary"` for the rest.
 - Screens outside the arena show the same characters as images: `SlimeFace` (`look` is the same number the scene uses, see `GameScene.getLook()`) and `RoomTray`. Run `npm run images` after changing `palette.ts`, `slime.ts` or `key-block.ts`.
+- Page layouts are `fixed inset-0`, not `dvh`: the document never scrolls, so a mobile browser's address bar cannot push the footer off screen. Only the inner list scrolls when content overflows. The room list sizes its trays with `cqh` so that six rooms fit.
 - `wide:` targets landscape screens (aspect ratio of at least 8/5), including phones held sideways.
 
 ### Sound

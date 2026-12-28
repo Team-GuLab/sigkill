@@ -36,8 +36,8 @@ SIGKILL
 | 고양이 | 망치 | 가시 |
 |:---:|:---:|:---:|
 | <img width="320" src="docs/images/trap-cat.webp" alt="고양이 함정" /> | <img width="320" src="docs/images/trap-hammer.webp" alt="망치 함정" /> | <img width="320" src="docs/images/trap-spike.webp" alt="가시 함정" /> |
-| **발사** | **추락** | **휴지통** |
-| <img width="320" src="docs/images/trap-launch.webp" alt="발사 함정" /> | <img width="320" src="docs/images/trap-drop.webp" alt="추락 함정" /> | <img width="320" src="docs/images/trap-cursor.webp" alt="휴지통 함정" /> |
+| **추락** | **휴지통** | |
+| <img width="320" src="docs/images/trap-drop.webp" alt="추락 함정" /> | <img width="320" src="docs/images/trap-cursor.webp" alt="휴지통 함정" /> | |
 
 ### ⚒️ 기술 스택
 

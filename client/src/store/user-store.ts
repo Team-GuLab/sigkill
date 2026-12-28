@@ -27,10 +27,7 @@ export const useUserStore = create(
               user: null,
               isAuthenticated: false,
             }),
-          updateNickname: (nickname: string) =>
-            set(state => ({
-              user: state.user ? { ...state.user, nickname } : null,
-            })),
+          setUser: (user: User) => set({ user }),
         })),
       ),
       {
@@ -48,5 +45,4 @@ export const useIsAuthenticated = () =>
   useUserStore(state => state.isAuthenticated);
 export const useLogin = () => useUserStore(state => state.login);
 export const useLogout = () => useUserStore(state => state.logout);
-export const useUpdateNickname = () =>
-  useUserStore(state => state.updateNickname);
+export const useSetUser = () => useUserStore(state => state.setUser);

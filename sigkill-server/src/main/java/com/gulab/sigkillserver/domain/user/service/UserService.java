@@ -1,6 +1,13 @@
 package com.gulab.sigkillserver.domain.user.service;
 
-import com.gulab.sigkillserver.domain.user.dto.rest.response.LoginResponse;
+import static com.gulab.sigkillserver.domain.user.constant.UserConstants.BOT_NICKNAME_PREFIX;
+import static com.gulab.sigkillserver.domain.user.constant.UserConstants.MAX_NICKNAME_LENGTH;
+import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.NICKNAME_LENGTH_INVALID;
+import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.NICKNAME_RESERVED;
+import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.USER_NOT_FOUND;
+
+import com.gulab.sigkillserver.common.exception.CustomException;
+import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
@@ -26,7 +33,7 @@ public class UserService {
     /**
      * 비회원 로그인
      */
-    public LoginResponse loginAsGuest(HttpSession session) {
+    public UserResponse loginAsGuest(HttpSession session) {
         // 세션 ID를 userId로 사용
         String sessionId = session.getId();
 
@@ -50,7 +57,30 @@ public class UserService {
                 securityContext
         );
         
-        return new LoginResponse(user.getUserId(), user.getNickname());
+        return new UserResponse(user.getUserId(), user.getNickname());
+    }
+
+    /**
+     * 내 정보 수정. 이미 들어간 방에는 다시 입장할 때 반영된다
+     */
+    public UserResponse updateUser(Long userId, String nickname) {
+        nickname = nickname.strip();
+        validateNickname(nickname);
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(USER_NOT_FOUND));
+        user = userRepository.save(user.withNickname(nickname));
+        log.info("사용자 정보 수정됨 - action=user-updated, userId={}, nickname={}", userId, nickname);
+        return new UserResponse(userId, user.getNickname());
+    }
+
+    private void validateNickname(String nickname) {
+        if (nickname.isEmpty() || nickname.length() > MAX_NICKNAME_LENGTH) {
+            throw new CustomException(NICKNAME_LENGTH_INVALID);
+        }
+        if (nickname.startsWith(BOT_NICKNAME_PREFIX)) {
+            throw new CustomException(NICKNAME_RESERVED);
+        }
     }
 
     private User createUser(String sessionId) {

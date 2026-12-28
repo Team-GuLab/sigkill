@@ -63,23 +63,6 @@ const SOUNDS: Record<SoundName, Voice[]> = {
       isSustained: true,
     },
   ],
-  // 띠용, 슈웅
-  LAUNCH: [
-    {
-      wave: "triangle",
-      pitch: [130, 420, 190, 360, 230],
-      length: 0.4,
-      volume: 0.5,
-    },
-    {
-      wave: "sine",
-      pitch: [420, 1900],
-      length: 0.55,
-      volume: 0.16,
-      at: 0.05,
-      isSustained: true,
-    },
-  ],
   // 덜컹, 0.4초 떠 있다가 추락
   DROP: [
     { wave: "noise", pitch: [900, 250], length: 0.12, volume: 0.6 },

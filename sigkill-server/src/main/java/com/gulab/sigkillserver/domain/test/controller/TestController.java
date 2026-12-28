@@ -12,7 +12,7 @@ import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.room.service.PendingRoomJoinOrchestrator;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
-import com.gulab.sigkillserver.domain.user.dto.rest.response.LoginResponse;
+import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
@@ -71,7 +71,7 @@ public class TestController {
     )
     @PostMapping("/seed-rooms")
     public BaseResponse<TestSeedResponse> seedRooms() {
-        List<LoginResponse> createdUsers = createRandomUsers(TEST_USER_COUNT);
+        List<UserResponse> createdUsers = createRandomUsers(TEST_USER_COUNT);
 
         int cursor = 0;
 
@@ -176,14 +176,14 @@ public class TestController {
         return BaseResponse.onSuccess(response);
     }
 
-    private List<LoginResponse> createRandomUsers(int count) {
-        List<LoginResponse> users = new ArrayList<>(count);
+    private List<UserResponse> createRandomUsers(int count) {
+        List<UserResponse> users = new ArrayList<>(count);
         for (int i = 1; i <= count; i++) {
             String randomKey = UUID.randomUUID().toString().substring(0, 8);
             User createdUser = userRepository.save(
                     User.create("test-session-" + randomKey + "-" + i, "테스트유저-" + randomKey + "-" + i, UserRole.GUEST)
             );
-            users.add(new LoginResponse(createdUser.getUserId(), createdUser.getNickname()));
+            users.add(new UserResponse(createdUser.getUserId(), createdUser.getNickname()));
         }
         return users;
     }
@@ -192,7 +192,7 @@ public class TestController {
             String roomTitle,
             int capacity,
             int targetOccupancy,
-            List<LoginResponse> users,
+            List<UserResponse> users,
             int startIndex,
             boolean allReady,
             boolean inGame
@@ -204,13 +204,13 @@ public class TestController {
             throw new IllegalArgumentException("Not enough users to seed requested occupancy");
         }
 
-        LoginResponse host = users.get(startIndex);
+        UserResponse host = users.get(startIndex);
         RoomInfoResponse roomInfoResponse = roomService.createRoom(roomTitle, capacity, host.userId());
         String roomId = roomInfoResponse.roomId();
         roomService.confirmJoin(roomId, host.userId());
 
         for (int i = 1; i < targetOccupancy; i++) {
-            LoginResponse guest = users.get(startIndex + i);
+            UserResponse guest = users.get(startIndex + i);
             roomService.joinRoom(roomId, guest.userId());
             roomService.confirmJoin(roomId, guest.userId());
         }

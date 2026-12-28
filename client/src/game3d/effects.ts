@@ -6,18 +6,17 @@ import {
   IcosahedronGeometry,
   InstancedMesh,
   MathUtils,
-  type Mesh,
+  Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
-  type Quaternion,
   SphereGeometry,
   Vector3,
 } from "three";
 import type { Point } from "./layout";
-import { GOLD, SLIMES } from "./palette";
-import { addMesh, createCanvasTexture } from "./shapes";
+import { SLIMES } from "./palette";
+import { createCanvasTexture } from "./shapes";
 
 interface Particle {
   position: Vector3;
@@ -121,30 +120,17 @@ const createRingTexture = () =>
     context.fillRect(0, 0, 256, 256);
   });
 
-const createStarTexture = () =>
-  createCanvasTexture(128, 128, context => {
-    context.translate(64, 64);
-    context.fillStyle = GOLD;
-    context.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const angle = (i * Math.PI) / 4;
-      const radius = i % 2 ? 8 : 54;
-      context.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
-    }
-    context.fill();
-  });
-
-/** 잠깐 나타났다 사라지는 평면 (충격파, 별) */
-interface Flash {
-  mesh: Mesh;
+/** 바닥에 퍼졌다 사라지는 충격파 */
+interface Shockwave {
+  mesh: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  size: number;
   elapsed: number;
-  duration: number;
-  animate: (mesh: Mesh, progress: number) => void;
 }
 
-const PLANE = new PlaneGeometry(1, 1);
+const SHOCKWAVE_TIME = 0.45;
+const PLANE = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
-/** 먼지·젤리 방울·색종이·충격파·별 */
+/** 먼지·젤리 방울·색종이·충격파 */
 export class Effects {
   readonly group = new Group();
   private readonly dustPool = new ParticlePool(
@@ -163,8 +149,7 @@ export class Effects {
     { gravity: 7.5, drag: 1.1, spin: 8 },
   );
   private readonly ringTexture = createRingTexture();
-  private readonly starTexture = createStarTexture();
-  private flashes: Flash[] = [];
+  private shockwaves: Shockwave[] = [];
 
   constructor() {
     for (const pool of [this.dustPool, this.dropPool, this.confettiPool]) {
@@ -232,51 +217,34 @@ export class Effects {
   }
 
   shockwave({ x, z }: Point, size: number) {
-    this.flash(this.ringTexture, 0.45, (mesh, progress) => {
-      mesh.position.set(x, 0.1, z);
-      mesh.rotation.x = -Math.PI / 2;
-      mesh.scale.setScalar(size * (0.4 + 0.6 * (1 - (1 - progress) ** 3)));
-      (mesh.material as MeshBasicMaterial).opacity = (1 - progress) * 0.3;
-    });
-  }
-
-  /** 멀리 날아간 슬라임이 반짝 */
-  star(position: Vector3, facing: Quaternion) {
-    this.flash(this.starTexture, 0.55, (mesh, progress) => {
-      mesh.position.copy(position);
-      mesh.quaternion.copy(facing);
-      mesh.rotateZ(progress * 1.6);
-      mesh.scale.setScalar(Math.sin(progress * Math.PI) * 1.6 + 0.001);
-    });
+    const mesh = new Mesh(
+      PLANE,
+      new MeshBasicMaterial({
+        map: this.ringTexture,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0,
+      }),
+    );
+    mesh.position.set(x, 0.1, z);
+    this.group.add(mesh);
+    this.shockwaves.push({ mesh, size, elapsed: 0 });
   }
 
   update(delta: number) {
     this.dustPool.update(delta);
     this.dropPool.update(delta);
     this.confettiPool.update(delta);
-    this.flashes = this.flashes.filter(flash => {
-      flash.elapsed += delta;
-      const progress = Math.min(1, flash.elapsed / flash.duration);
-      flash.animate(flash.mesh, progress);
+    this.shockwaves = this.shockwaves.filter(shockwave => {
+      shockwave.elapsed += delta;
+      const { mesh, size, elapsed } = shockwave;
+      const progress = Math.min(1, elapsed / SHOCKWAVE_TIME);
+      mesh.scale.setScalar(size * (0.4 + 0.6 * (1 - (1 - progress) ** 3)));
+      mesh.material.opacity = (1 - progress) * 0.3;
       if (progress < 1) return true;
-      this.group.remove(flash.mesh);
-      (flash.mesh.material as MeshBasicMaterial).dispose();
+      this.group.remove(mesh);
+      mesh.material.dispose();
       return false;
     });
-  }
-
-  private flash(
-    map: MeshBasicMaterial["map"],
-    duration: number,
-    animate: Flash["animate"],
-  ) {
-    const material = new MeshBasicMaterial({
-      map,
-      transparent: true,
-      depthWrite: false,
-    });
-    const mesh = addMesh(this.group, PLANE, material);
-    animate(mesh, 0);
-    this.flashes.push({ mesh, elapsed: 0, duration, animate });
   }
 }

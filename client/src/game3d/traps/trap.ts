@@ -22,8 +22,6 @@ export interface TrapTarget {
 export interface TrapStage {
   effects: Effects;
   camera: PerspectiveCamera;
-  /** 화면 유리에 부딪히는 연출의 주인공 */
-  splatVictim?: Character;
 }
 
 export interface Trap {

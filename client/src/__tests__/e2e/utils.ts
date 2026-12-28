@@ -60,6 +60,7 @@ export async function createRoom(page: Page): Promise<string> {
   await page.getByRole("button", { name: "생성하기" }).click();
   // 방 목록에도 인원이 보이므로 대기방으로 넘어간 뒤에 확인한다
   await expect(page).toHaveURL(/\/waiting-room\//);
+  await expect(page.getByRole("heading", { name: "방 목록" })).toBeHidden();
   await expect(page.getByText("1/6")).toBeVisible();
 
   return new URL(page.url()).pathname.split("/")[2];

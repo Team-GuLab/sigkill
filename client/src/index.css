@@ -119,8 +119,13 @@
   html {
     @apply bg-background;
   }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
   body {
-    @apply from-sky to-background text-foreground min-h-dvh bg-linear-to-b select-none;
+    @apply from-sky to-background text-foreground bg-linear-to-b select-none;
     -webkit-tap-highlight-color: transparent;
   }
   * {

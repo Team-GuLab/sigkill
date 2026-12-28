@@ -1,5 +1,7 @@
 package com.gulab.sigkillserver.domain.bot.service;
 
+import static com.gulab.sigkillserver.domain.user.constant.UserConstants.BOT_NICKNAME_PREFIX;
+
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
@@ -10,8 +12,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class BotUserService {
-
-    private static final String BOT_NICKNAME_PREFIX = "[봇]";
 
     private final UserRepository userRepository;
 

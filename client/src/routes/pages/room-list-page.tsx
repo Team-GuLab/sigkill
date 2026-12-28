@@ -1,6 +1,5 @@
 import { Suspense, useEffect, useState } from "react";
 import { RoomCreateModal } from "@/components/room/room-create-modal";
-import { createPortal } from "react-dom";
 import { Plus } from "lucide-react";
 import { Button } from "@/ui/button";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
@@ -47,7 +46,7 @@ export default function RoomListPage() {
       <h1 className="font-display pt-6 pb-2 text-[1.8125rem] leading-tight">
         방 목록
       </h1>
-      <main className="scrollbar-hide -mx-4 flex min-h-0 flex-1 flex-col overflow-y-auto px-4">
+      <main className="scrollbar-hide [container-type:size] -mx-4 flex min-h-0 flex-1 flex-col overflow-y-auto px-4">
         <ErrorBoundary fallbackRender={renderErrorFallback} onReset={reset}>
           <Suspense fallback={<RoomsSkeleton />}>
             <Rooms />
@@ -62,14 +61,7 @@ export default function RoomListPage() {
         </Button>
       </footer>
 
-      {showModal &&
-        createPortal(
-          <RoomCreateModal
-            open={showModal}
-            onOpenChange={() => setShowModal(false)}
-          />,
-          document.getElementById("modal-root")!,
-        )}
+      {showModal && <RoomCreateModal onClose={() => setShowModal(false)} />}
     </div>
   );
 }
