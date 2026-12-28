@@ -71,7 +71,7 @@ export default function Rooms() {
       {isEmpty && (
         // 바로 아래에 있는 방 생성 버튼을 가리킨다
         <p className="bg-card shadow-soft after:bg-card relative mb-3 self-end rounded-2xl px-4 py-2.5 text-sm break-keep after:absolute after:right-14 after:-bottom-1 after:size-3 after:rotate-45">
-          방을 만들면 봇과 게임할 수 있습니다
+          봇을 추가해 혼자서도 할 수 있어요!
         </p>
       )}
 

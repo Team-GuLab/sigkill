@@ -22,6 +22,13 @@ const GHOST_HEIGHT = 0.8;
 const GHOST_ZONE_HEIGHT = 0.15;
 const GHOST_RISE_TIME = 0.5;
 const GHOST_WAIT_TIME = 0.15;
+/** 날아가는 도중에 떠오르는 높이 */
+const GHOST_ARC = 0.45;
+/** 속도 1마다 기우는 각도(rad)와 그 한계 */
+const GHOST_LEAN = 0.13;
+const GHOST_MAX_LEAN = 0.65;
+const GHOST_STIFFNESS = 130;
+const GHOST_DAMPING = 8;
 const STRETCH_STIFFNESS = 260;
 const STRETCH_DAMPING = 13;
 const FALL_HEIGHT = 7;
@@ -122,6 +129,9 @@ export class Character {
   private readonly slime: Slime;
   private readonly ghost = new Group();
   private ghostHeight = GHOST_HEIGHT;
+  /** 유령이 기운 각도. x는 좌우, y는 앞뒤 */
+  private readonly lean = new Vector2();
+  private readonly leanVelocity = new Vector2();
   private readonly mine: Mesh;
   /** 발밑에 닿는 그림자. 뛰어오르면 옅어진다 */
   private readonly contact: Mesh<PlaneGeometry, MeshBasicMaterial>;
@@ -236,6 +246,9 @@ export class Character {
   becomeGhost() {
     this.isAlive = false;
     this.death = null;
+    // 등장하기 전에 탈락한 상태를 받아도 유령이 보이게 한다
+    this.fallElapsed = null;
+    this.group.visible = true;
     this.slime.group.visible = false;
     this.mine.visible = false;
     this.contact.visible = false;
@@ -265,16 +278,50 @@ export class Character {
     this.updateMove(delta);
     if (this.death) this.updateDeath(delta);
     else if (this.isAlive) this.updateBody(delta, time, tilt);
-    else {
-      this.ghostHeight = MathUtils.damp(
-        this.ghostHeight,
-        this.zone === null ? GHOST_HEIGHT : GHOST_ZONE_HEIGHT,
-        6,
-        delta,
-      );
-      this.ghost.position.y =
-        this.ghostHeight + Math.sin(time * 2 + this.phase) * 0.12;
+    else this.updateGhost(delta, time);
+  }
+
+  /** 머리부터 기울여 날아가고, 멈추면 반대로 출렁이다가 바로 선다 */
+  private updateGhost(delta: number, time: number) {
+    let arc = 0;
+    let speedX = 0;
+    let speedZ = 0;
+    if (this.move) {
+      const { from, to, elapsed, duration } = this.move;
+      const wave = Math.sin((elapsed / duration) * Math.PI);
+      arc = wave * GHOST_ARC;
+      speedX = ((to.x - from.x) / duration) * wave;
+      // 내려다보는 카메라에 얼굴이 가려지지 않게 앞뒤로는 덜 기운다
+      speedZ = ((to.z - from.z) / duration) * wave * 0.35;
     }
+
+    const target = new Vector2(speedX, speedZ)
+      .multiplyScalar(GHOST_LEAN)
+      .clampLength(0, GHOST_MAX_LEAN);
+    // 프레임이 끊겨도 용수철이 발산하지 않도록 잘게 나눈다
+    const steps = Math.ceil(delta / 0.017);
+    const step = delta / steps;
+    for (let i = 0; i < steps; i++) {
+      this.leanVelocity
+        .addScaledVector(target, GHOST_STIFFNESS * step)
+        .addScaledVector(this.lean, -GHOST_STIFFNESS * step)
+        .multiplyScalar(Math.exp(-GHOST_DAMPING * step));
+      this.lean.addScaledVector(this.leanVelocity, step);
+    }
+
+    this.ghostHeight = MathUtils.damp(
+      this.ghostHeight,
+      this.zone === null ? GHOST_HEIGHT : GHOST_ZONE_HEIGHT,
+      6,
+      delta,
+    );
+    const { x, y } = this.lean;
+    const sway = time * 2 + this.phase;
+    const tall = 1 + this.lean.length() * 0.35 + Math.sin(sway) * 0.02;
+    const wide = 1 / Math.sqrt(tall);
+    this.ghost.scale.set(wide, tall, wide);
+    this.ghost.rotation.set(y, x, -x + Math.sin(sway * 0.6) * 0.05);
+    this.ghost.position.y = this.ghostHeight + arc + Math.sin(sway) * 0.12;
   }
 
   private updateMove(delta: number) {
@@ -282,8 +329,12 @@ export class Character {
     const { from, to, duration, hops, landed } = this.move;
     this.move.elapsed += delta;
     const progress = Math.min(1, this.move.elapsed / duration);
-    this.group.position.x = MathUtils.lerp(from.x, to.x, progress);
-    this.group.position.z = MathUtils.lerp(from.z, to.z, progress);
+    // 유령은 천천히 떠나고 천천히 멈춘다
+    const eased = this.isAlive
+      ? progress
+      : MathUtils.smoothstep(progress, 0, 1);
+    this.group.position.x = MathUtils.lerp(from.x, to.x, eased);
+    this.group.position.z = MathUtils.lerp(from.z, to.z, eased);
 
     const steps = Math.floor(progress * hops);
     if (steps > landed) {
