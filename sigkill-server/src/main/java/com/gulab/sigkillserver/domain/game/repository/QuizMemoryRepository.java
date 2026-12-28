@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,7 +37,7 @@ public class QuizMemoryRepository implements QuizRepository {
     }
 
     @Override
-    public List<Quiz> findByCategoryId(String categoryId, int count) {
+    public List<Quiz> findByCategoryId(String categoryId, int count, Set<Long> askedQuizIds) {
         if (categoryId == null || count <= 0) {
             return List.of();
         }
@@ -50,6 +51,8 @@ public class QuizMemoryRepository implements QuizRepository {
         shuffleInPlace(shuffled);
 
         return shuffled.stream()
+                // 안 낸 퀴즈(false)를 앞으로 보낸다. 안정 정렬이라 섞은 순서는 유지된다
+                .sorted(Comparator.comparing((Quiz quiz) -> askedQuizIds.contains(quiz.quizId())))
                 .limit(Math.min(count, shuffled.size()))
                 .sorted(Comparator.comparingInt(Quiz::difficulty).thenComparingLong(Quiz::quizId))
                 .toList();

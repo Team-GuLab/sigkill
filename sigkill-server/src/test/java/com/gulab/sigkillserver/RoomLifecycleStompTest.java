@@ -3,6 +3,7 @@ package com.gulab.sigkillserver;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -56,6 +57,9 @@ class RoomLifecycleStompTest {
 
     @LocalServerPort
     private int port;
+
+    /** 문제가 3개뿐인 테스트 카테고리로 게임을 짧게 한다 */
+    private static final String SHORT_GAME_ROOM_TITLE = GameConstants.TEST_ROOM_TITLE_PREFIX + "방";
 
     @Autowired
     private SimpUserRegistry userRegistry;
@@ -185,7 +189,7 @@ class RoomLifecycleStompTest {
         assertThat(host.count("PLAYER_LEFT")).isZero();
 
         // then
-        host.waitForMessage("GAME_END");
+        host.waitForGameEnd();
         host.waitForMessage("PLAYER_LEFT", guest);
         assertThat(host.playerIdsInRoom(roomId)).containsExactly(host.userId);
     }
@@ -311,7 +315,7 @@ class RoomLifecycleStompTest {
         }
 
         String createRoom(int capacity) throws Exception {
-            String body = MAPPER.writeValueAsString(Map.of("roomTitle", "테스트", "capacity", capacity));
+            String body = MAPPER.writeValueAsString(Map.of("roomTitle", SHORT_GAME_ROOM_TITLE, "capacity", capacity));
             HttpResponse<String> response = post("/api/v1/rooms", cookie, body);
             assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
             return MAPPER.readTree(response.body()).findValue("roomId").asText();
@@ -373,6 +377,13 @@ class RoomLifecycleStompTest {
         JsonNode waitForMessage(String type) {
             await(type).atMost(30, TimeUnit.SECONDS).until(() -> count(type) > 0);
             return messages(type).getLast();
+        }
+
+        /**
+         * 모두 탈락해도 마지막 문제까지 진행하므로 다른 메시지보다 오래 기다린다
+         */
+        void waitForGameEnd() {
+            await("GAME_END").atMost(90, TimeUnit.SECONDS).until(() -> count("GAME_END") > 0);
         }
 
         void waitForMessage(String type, Client player) {

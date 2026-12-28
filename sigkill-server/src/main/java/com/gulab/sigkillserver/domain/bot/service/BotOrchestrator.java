@@ -122,8 +122,8 @@ public class BotOrchestrator {
     @EventListener
     public void onQuizStarted(QuizStartEvent event) {
         try {
-            List<Long> aliveBotUserIds = gamePlayerRepository.getByGameId(event.gameId()).stream()
-                    .filter(GamePlayer::isAlive)
+            // 탈락한 봇도 사람처럼 끝까지 답을 고른다
+            List<Long> botUserIds = gamePlayerRepository.getByGameId(event.gameId()).stream()
                     .map(GamePlayer::getUserId)
                     .filter(botUserService::isBotUser)
                     .toList();
@@ -137,7 +137,7 @@ public class BotOrchestrator {
                 return;
             }
 
-            aliveBotUserIds.forEach(botUserId -> scheduleAt(
+            botUserIds.forEach(botUserId -> scheduleAt(
                     () -> processBotSubmit(event, botUserId),
                     randomEpochMillis(earliestSubmitAt, latestSubmitAt)
             ));

@@ -4,11 +4,9 @@ import { publishMessage } from "@/app/config/web-socket-client";
 import { enableSound, playSound } from "@/lib/sound";
 import {
   useGameId,
-  useGamePlayers,
   useGameQuiz,
   useGameQuizEndAnswer,
 } from "@/store/game-store";
-import { useUser } from "@/store/user-store";
 
 /**
  * 내 선지 선택 상태와 제출
@@ -18,17 +16,13 @@ export const useChoiceSubmission = () => {
   const quiz = useGameQuiz();
   const gameId = useGameId();
   const quizEndAnswer = useGameQuizEndAnswer();
-  const players = useGamePlayers();
-  const user = useUser();
   // 퀴즈가 바뀌면 자동으로 무효화되도록 quizId와 함께 보관
   const [selection, setSelection] = useState<{
     quizId: number;
     choiceNumber: number;
   } | null>(null);
 
-  const isCurrentPlayerDead =
-    players.find(p => p.userId === user?.userId)?.status === "DEAD";
-  const isLocked = !gameId || !quiz || !!quizEndAnswer || isCurrentPlayerDead;
+  const isLocked = !gameId || !quiz || !!quizEndAnswer;
 
   const submitChoice = (choiceNumber: number) => {
     if (isLocked) return;

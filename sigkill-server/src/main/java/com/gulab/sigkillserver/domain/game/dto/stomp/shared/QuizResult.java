@@ -4,6 +4,5 @@ public enum QuizResult {
     CORRECT,
     WRONG,
     NO_SUBMISSION,
-    SKIPPED_DEAD,
     NONE
 }

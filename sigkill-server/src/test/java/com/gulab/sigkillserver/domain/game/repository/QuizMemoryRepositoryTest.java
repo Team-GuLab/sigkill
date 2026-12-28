@@ -13,6 +13,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class QuizMemoryRepositoryTest {
             QuizMemoryRepository repository = createRepositoryWithDefaultResource();
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 5);
+            List<Quiz> quizzes = repository.findByCategoryId("CS", 5, Set.of());
 
             // then
             assertThat(quizzes).hasSize(5);
@@ -51,7 +52,7 @@ class QuizMemoryRepositoryTest {
             int availableQuizCount = countQuizzesByCategory(defaultQuizResource, "CS");
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 100);
+            List<Quiz> quizzes = repository.findByCategoryId("CS", 100, Set.of());
 
             // then
             assertThat(quizzes).hasSize(availableQuizCount);
@@ -62,12 +63,48 @@ class QuizMemoryRepositoryTest {
         }
 
         @Test
+        void 이미_낸_퀴즈는_빼고_뽑는다() {
+            // given
+            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            List<Long> allQuizIds = findAllQuizIds(repository);
+            Set<Long> remainingQuizIds = Set.copyOf(allQuizIds.subList(0, 5));
+            Set<Long> askedQuizIds = Set.copyOf(allQuizIds.subList(5, allQuizIds.size()));
+
+            // when
+            List<Quiz> quizzes = repository.findByCategoryId("CS", 5, askedQuizIds);
+
+            // then
+            assertThat(quizzes)
+                    .extracting(Quiz::quizId)
+                    .containsExactlyInAnyOrderElementsOf(remainingQuizIds);
+        }
+
+        @Test
+        void 남은_퀴즈가_모자라면_남은_퀴즈를_모두_쓰고_이미_낸_퀴즈로_채운다() {
+            // given
+            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            List<Long> allQuizIds = findAllQuizIds(repository);
+            List<Long> remainingQuizIds = allQuizIds.subList(0, 2);
+            Set<Long> askedQuizIds = Set.copyOf(allQuizIds.subList(2, allQuizIds.size()));
+
+            // when
+            List<Quiz> quizzes = repository.findByCategoryId("CS", 5, askedQuizIds);
+
+            // then
+            assertThat(quizzes)
+                    .hasSize(5)
+                    .extracting(Quiz::quizId)
+                    .doesNotHaveDuplicates()
+                    .containsAll(remainingQuizIds);
+        }
+
+        @Test
         void 없는_카테고리로_조회하면_빈_목록을_반환한다() {
             // given
             QuizMemoryRepository repository = createRepositoryWithDefaultResource();
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("UNKNOWN", 5);
+            List<Quiz> quizzes = repository.findByCategoryId("UNKNOWN", 5, Set.of());
 
             // then
             assertThat(quizzes).isEmpty();
@@ -79,7 +116,7 @@ class QuizMemoryRepositoryTest {
             QuizMemoryRepository repository = createRepositoryWithDefaultResource();
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 0);
+            List<Quiz> quizzes = repository.findByCategoryId("CS", 0, Set.of());
 
             // then
             assertThat(quizzes).isEmpty();
@@ -226,6 +263,12 @@ class QuizMemoryRepositoryTest {
 
     private QuizMemoryRepository createRepositoryWithDefaultResource() {
         return new QuizMemoryRepository(objectMapper, new ClassPathResource("quiz/quiz.json"));
+    }
+
+    private List<Long> findAllQuizIds(QuizMemoryRepository repository) {
+        return repository.findByCategoryId("CS", 100, Set.of()).stream()
+                .map(Quiz::quizId)
+                .toList();
     }
 
     private Resource jsonResource(String json) {

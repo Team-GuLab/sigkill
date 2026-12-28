@@ -452,8 +452,7 @@ export class GameScene {
       player.isReady = isReady;
 
       // 구역 위에 서 있어도 아직 고르지 않은 상태임을 알 수 있게 표시
-      const isThinking =
-        stage === "ANSWERING" && actor.isAlive && !actor.choiceNumber;
+      const isThinking = stage === "ANSWERING" && !actor.choiceNumber;
       const name = document.createElement("span");
       name.className = "truncate";
       name.textContent = actor.nickname;
@@ -474,11 +473,10 @@ export class GameScene {
         };
       }
 
-      if (!character.isAlive) return;
-      // 결과 단계의 탈락은 playResult가 함정 연출과 함께 처리한다
       if (!actor.isAlive) {
-        if (stage !== "RESULT") character.becomeGhost();
-        return;
+        // 결과 단계의 탈락은 playResult가 함정 연출과 함께 처리한다
+        if (stage === "RESULT") return;
+        if (character.isAlive || character.isDying) character.becomeGhost();
       }
       if (stage !== "FINISHED" && actor.choiceNumber !== undefined) {
         this.sendTo(character, actor.choiceNumber);
@@ -531,11 +529,15 @@ export class GameScene {
 
   private getDestinations(except?: Character) {
     return [...this.players.values()]
-      .filter(({ character }) => character !== except && character.isAlive)
+      .filter(
+        ({ character }) =>
+          character !== except &&
+          (character.isAlive || character.zone !== null),
+      )
       .map(({ character }) => character.destination);
   }
 
-  /** 선택한 구역의 빈자리로 보낸다. 선택이 없으면 아무 데나 흩어진다 */
+  /** 선택한 구역의 빈자리로 보낸다. 선택이 없으면 아무 데나 흩어지고, 유령은 뒤편으로 돌아간다 */
   private sendTo(character: Character, zone: number | null) {
     if (character.zone === zone) return;
     if (zone !== null && !this.keycaps.has(zone)) return;
@@ -543,7 +545,9 @@ export class GameScene {
     character.zone = zone;
     const others = this.getDestinations(character);
     if (zone === null) {
-      character.moveTo(getRandomSpot(others));
+      character.moveTo(
+        character.isAlive ? getRandomSpot(others) : character.ghostSlot,
+      );
       return;
     }
     this.onSound("MOVE", character.isMe ? 1 : 0.35);
@@ -555,9 +559,14 @@ export class GameScene {
 
   private playResult({ actors, correctChoiceNumber, trap }: ArenaState) {
     const victims: Character[] = [];
+    let myGhost: Character | undefined;
     for (const actor of actors) {
       const character = this.players.get(actor.userId)?.character;
-      if (!character?.isAlive) continue;
+      if (!character) continue;
+      if (!character.isAlive) {
+        if (actor.isMe) myGhost = character;
+        continue;
+      }
       if (actor.isAlive) this.sendTo(character, correctChoiceNumber);
       else victims.push(character);
       character.hurry();
@@ -604,8 +613,10 @@ export class GameScene {
       if (survivors.length > 0 && correctChoiceNumber !== null) {
         this.effects.confetti(getZoneCenter(correctChoiceNumber), 35);
       }
-      if (survivors.some(({ isMe }) => isMe)) this.onSound("CORRECT");
-      else if (victims.some(({ isMe }) => isMe)) this.onSound("WRONG");
+      const isCorrect =
+        survivors.some(({ isMe }) => isMe) ||
+        (myGhost && myGhost.zone === correctChoiceNumber);
+      this.onSound(isCorrect ? "CORRECT" : "WRONG");
     });
   }
 
@@ -678,8 +689,7 @@ export class GameScene {
 
   /** 포인터 아래의 누를 수 있는 구역. 답할 수 없는 상태면 undefined */
   private pickZone(event: MouseEvent) {
-    const isMeAlive = this.state?.actors.some(a => a.isMe && a.isAlive);
-    if (this.state?.stage !== "ANSWERING" || !isMeAlive) return undefined;
+    if (this.state?.stage !== "ANSWERING") return undefined;
 
     const rect = this.renderer.domElement.getBoundingClientRect();
     const raycaster = new Raycaster();

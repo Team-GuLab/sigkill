@@ -513,10 +513,10 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 동작 규칙:
 
 - `GAME_LOADED` 응답에서 `payload.allLoaded=true`가 된 이후 서버는 3초 대기 후 `QUIZ_START`를 자동 브로드캐스트한다.
-- 살아 있는 봇은 `QUIZ_START` 이후 서버 내부에서 지연된 `submitChoice()`를 호출하고, 결과는 기존 `CHOICE_SUBMIT`으로만 노출된다.
+- 봇은 탈락한 뒤에도 `QUIZ_START` 이후 서버 내부에서 지연된 `submitChoice()`를 호출하고, 결과는 기존 `CHOICE_SUBMIT`으로만 노출된다.
 - `QUIZ_START` 이후 서버는 10초 대기 후 `QUIZ_END`를 자동 브로드캐스트한다.
-- `QUIZ_END` 이후 게임 종료 조건이면 같은 채널에 `GAME_END`를 브로드캐스트하고 종료한다.
-- 게임 미종료면 `QUIZ_END` 이후 10초 대기 후 다음 `QUIZ_START`를 자동 브로드캐스트한다.
+- 생존자 수와 관계없이 모든 문제를 진행한다. 마지막 문제의 `QUIZ_END` 이후 같은 채널에 `GAME_END`를 브로드캐스트하고 종료한다.
+- 마지막 문제가 아니면 `QUIZ_END` 이후 10초 대기 후 다음 `QUIZ_START`를 자동 브로드캐스트한다.
 
 ### 6.4 답 제출
 
@@ -611,7 +611,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
         "userId": 12,
         "nickname": "상현",
         "status": "DEAD",
-        "quizResult": "SKIPPED_DEAD",
+        "quizResult": "CORRECT",
         "score": 2
       }
     ]
@@ -676,13 +676,16 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 - `CORRECT`
 - `WRONG`
 - `NO_SUBMISSION`
-- `SKIPPED_DEAD`
+
+탈락한(`DEAD`) 플레이어도 계속 답을 제출하고 `quizResult`를 받는다. `score`는 탈락하기 전까지 맞힌 수이며 더 오르지 않는다.
 
 `GameEndReason`
 
-- `ALL_DEAD`: 전원 탈락으로 종료
-- `ONE_SURVIVOR`: 생존자 1명 남아 종료
-- `QUIZ_EXHAUSTED`: 마지막 문제까지 모두 진행해서 종료
+모든 문제를 진행한 뒤의 생존자 수를 나타낸다.
+
+- `ALL_DEAD`: 전원 탈락
+- `ONE_SURVIVOR`: 생존자 1명
+- `QUIZ_EXHAUSTED`: 생존자 2명 이상
 
 ## 7. 에러 계약
 

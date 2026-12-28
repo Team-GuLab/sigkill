@@ -18,6 +18,8 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.QuizStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndPayload;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndReason;
+import com.gulab.sigkillserver.domain.game.model.GamePlayer;
+import com.gulab.sigkillserver.domain.game.model.SelectedChoice;
 import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
@@ -330,6 +332,34 @@ class BotOrchestratorTest {
                     gameStartEvent.gameId(),
                     quizStartEvent.payload().quiz().quizId()
             )).hasSize(1);
+        }
+
+        @Test
+        void 탈락한_봇도_다음_퀴즈에_답을_제출한다() {
+            // given
+            User host = createGuestUser("host-session", "호스트");
+            String roomId = createActiveRoom(host);
+            User botUser = createReadyBot(roomId);
+            GameStartEvent gameStartEvent = roomService.startGame(roomId, host.getUserId());
+            gamePlayerRepository.getByGameId(gameStartEvent.gameId()).stream()
+                    .filter(gamePlayer -> gamePlayer.getUserId() == botUser.getUserId())
+                    .forEach(GamePlayer::kill);
+            QuizStartEvent quizStartEvent =
+                    gameService.startQuiz(host.getUserId(), roomId, gameStartEvent.gameId());
+            when(botTaskScheduler.schedule(any(Runnable.class), any(Instant.class)))
+                    .thenAnswer(invocation -> {
+                        invocation.<Runnable>getArgument(0).run();
+                        return mockScheduledFuture();
+                    });
+
+            // when
+            botOrchestrator.onQuizStarted(quizStartEvent);
+
+            // then
+            assertThat(selectedChoiceRepository.findByGameIdAndQuizId(
+                    gameStartEvent.gameId(),
+                    quizStartEvent.payload().quiz().quizId()
+            )).extracting(SelectedChoice::userId).containsExactly(botUser.getUserId());
         }
 
         @Test

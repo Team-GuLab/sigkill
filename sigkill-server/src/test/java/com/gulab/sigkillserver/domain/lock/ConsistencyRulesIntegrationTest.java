@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gulab.sigkillserver.common.exception.CustomException;
+import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.EndQuizOrGameEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameLoadEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
@@ -952,7 +953,9 @@ class ConsistencyRulesIntegrationTest {
             roomService.readyPlayer(roomId, guestUserId);
 
             Long gameId = roomService.startGame(roomId, hostUserId).gameId();
-            gameService.startQuiz(hostUserId, roomId, gameId);
+            for (int i = 0; i < GameConstants.QUIZ_COUNT; i++) {
+                gameService.startQuiz(hostUserId, roomId, gameId);
+            }
             long quizId = gameRepository.findById(gameId).orElseThrow().getCurrentQuizId();
 
             var quiz = quizRepository.findById(quizId).orElseThrow();
@@ -964,11 +967,6 @@ class ConsistencyRulesIntegrationTest {
                     .getKey();
 
             gameService.submitChoice(guestUserId, gameId, quizId, correctChoiceNumber);
-            gamePlayerRepository.getByGameId(gameId).stream()
-                    .filter(gp -> gp.getUserId() == guestUserId)
-                    .findFirst()
-                    .orElseThrow()
-                    .kill();
 
             // when
             List<Throwable> errors = runConcurrently(

@@ -1,6 +1,9 @@
 package com.gulab.sigkillserver.domain.room.model;
 
 import com.gulab.sigkillserver.common.BaseEntity;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import lombok.Getter;
 
 /**
@@ -15,6 +18,10 @@ public class Room extends BaseEntity {
     private Long hostId;
     private RoomStatus status;
     private boolean closing;
+    /**
+     * 이 방에서 이미 낸 퀴즈. 다음 게임에서 같은 퀴즈가 나오지 않게 한다
+     */
+    private final Set<Long> askedQuizIds = new HashSet<>();
 
     /**
      * private 생성자
@@ -66,6 +73,18 @@ public class Room extends BaseEntity {
      */
     public void changeHost(Long newHostId) {
         this.hostId = newHostId;
+    }
+
+    public Set<Long> getAskedQuizIds() {
+        return Set.copyOf(askedQuizIds);
+    }
+
+    public void addAskedQuizzes(List<Long> quizIds) {
+        askedQuizIds.addAll(quizIds);
+    }
+
+    public void clearAskedQuizzes() {
+        askedQuizIds.clear();
     }
 
     public void markClosing() {

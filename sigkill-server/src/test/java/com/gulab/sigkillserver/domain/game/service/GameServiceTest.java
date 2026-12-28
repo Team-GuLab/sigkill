@@ -52,6 +52,7 @@ import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.time.Instant;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -126,11 +127,20 @@ class GameServiceTest {
     }
 
     private Game saveGameWithQuizIds(String roomId, int quizCount) {
-        List<Long> quizIds = quizRepository.findByCategoryId(GameConstants.DEFAULT_CATEGORY_ID, quizCount)
+        List<Long> quizIds = quizRepository.findByCategoryId(GameConstants.DEFAULT_CATEGORY_ID, quizCount, Set.of())
                 .stream()
                 .map(Quiz::quizId)
                 .toList();
         return gameRepository.save(Game.create(roomId, quizIds));
+    }
+
+    /**
+     * 마지막 퀴즈까지 진행한 상태로 만든다
+     */
+    private void proceedToLastQuiz(Game game) {
+        while (game.getCurrentQuizIndex() < game.getTotalQuizCount() - 1) {
+            game.startNextQuiz(Instant.now().toEpochMilli());
+        }
     }
 
     private void assertThrowsCustomExceptionWithCode(Runnable call, String code) {
@@ -1187,6 +1197,7 @@ class GameServiceTest {
             gameService.startGame(room);
 
             Game game = gameRepository.findByRoomId(room.getRoomId()).orElseThrow();
+            proceedToLastQuiz(game);
             List<Long> quizIds = game.getQuizIds();
             Long quizId = quizIds.get(0);
             quizChoiceNumberMappingRepository.save(
@@ -1307,9 +1318,7 @@ class GameServiceTest {
             gameService.startGame(room);
             Game game = gameRepository.findByRoomId(room.getRoomId()).orElseThrow();
 
-            for (int i = 0; i < game.getTotalQuizCount(); i++) {
-                game.startNextQuiz(Instant.now().toEpochMilli());
-            }
+            proceedToLastQuiz(game);
 
             // when
             GameEndEvent result = gameService.endGame(host.getUserId(), room.getRoomId(), game.getGameId());
@@ -1350,6 +1359,7 @@ class GameServiceTest {
             playerRepository.create(activePlayer(third.getUserId(), room.getRoomId(), third.getNickname()));
             gameService.startGame(room);
             Game game = gameRepository.findByRoomId(room.getRoomId()).orElseThrow();
+            proceedToLastQuiz(game);
 
             gamePlayerRepository.getByGameId(game.getGameId()).forEach(gp -> {
                 if (gp.getUserId() == host.getUserId()) {
@@ -1385,6 +1395,7 @@ class GameServiceTest {
             playerRepository.create(activePlayer(botGuest.getUserId(), room.getRoomId(), botGuest.getNickname()));
             gameService.startGame(room);
             Game game = gameRepository.findByRoomId(room.getRoomId()).orElseThrow();
+            proceedToLastQuiz(game);
 
             gamePlayerRepository.getByGameId(game.getGameId()).forEach(gamePlayer -> {
                 if (gamePlayer.getUserId() == botGuest.getUserId()) {
@@ -1399,5 +1410,125 @@ class GameServiceTest {
             assertThat(room.isInGame()).isFalse();
             assertThat(room.isClosing()).isTrue();
         }
+    }
+
+    @Nested
+    class FreshQuizTests {
+
+        private static final int GAMES_UNTIL_EXHAUSTED = 12;
+
+        @Test
+        void 퀴즈를_다_쓸_때까지_같은_방에서는_같은_퀴즈가_나오지_않는다() {
+            // given
+            Room room = saveRoomWithTwoPlayers("4034");
+
+            // when
+            List<Long> askedQuizIds = new ArrayList<>();
+            for (int i = 0; i < GAMES_UNTIL_EXHAUSTED; i++) {
+                askedQuizIds.addAll(playGame(room));
+            }
+
+            // then
+            assertThat(askedQuizIds)
+                    .hasSize(GAMES_UNTIL_EXHAUSTED * GameConstants.QUIZ_COUNT)
+                    .doesNotHaveDuplicates();
+        }
+
+        @Test
+        void 퀴즈를_다_쓴_뒤에는_처음부터_다시_뽑는다() {
+            // given
+            Room room = saveRoomWithTwoPlayers("4134");
+            for (int i = 0; i < GAMES_UNTIL_EXHAUSTED; i++) {
+                playGame(room);
+            }
+
+            // when
+            List<Long> quizIds = playGame(room);
+
+            // then
+            assertThat(quizIds).hasSize(GameConstants.QUIZ_COUNT);
+            assertThat(room.getAskedQuizIds()).containsExactlyInAnyOrderElementsOf(quizIds);
+        }
+
+        /**
+         * @return 이번 게임에 나온 퀴즈
+         */
+        private List<Long> playGame(Room room) {
+            Long gameId = gameService.startGame(room).gameId();
+            Game game = gameRepository.findById(gameId).orElseThrow();
+            proceedToLastQuiz(game);
+            gameService.endGame(room.getHostId(), room.getRoomId(), gameId);
+            return game.getQuizIds();
+        }
+    }
+
+    @Nested
+    class DeadPlayerTests {
+
+        @Test
+        void 모두_탈락해도_마지막_퀴즈까지_진행한다() {
+            // given
+            Room room = saveRoomWithTwoPlayers("4234");
+            Long gameId = gameService.startGame(room).gameId();
+
+            // when
+            List<Boolean> hasGameEnd = new ArrayList<>();
+            for (int i = 0; i < GameConstants.QUIZ_COUNT; i++) {
+                hasGameEnd.add(playQuiz(room, gameId, Set.of()).hasGameEnd());
+            }
+
+            // then
+            assertThat(hasGameEnd).containsExactly(false, false, false, false, true);
+        }
+
+        @Test
+        void 탈락한_뒤에_맞히면_정답으로_알려주지만_점수와_생존_상태는_그대로다() {
+            // given
+            Room room = saveRoomWithTwoPlayers("4334");
+            Long hostId = room.getHostId();
+            Long gameId = gameService.startGame(room).gameId();
+            playQuiz(room, gameId, Set.of());
+
+            // when
+            EndQuizOrGameEvent result = playQuiz(room, gameId, Set.of(hostId));
+
+            // then
+            assertThat(result.quizEndEvent().payload().players())
+                    .filteredOn(player -> player.userId().equals(hostId))
+                    .singleElement()
+                    .satisfies(player -> {
+                        assertThat(player.quizResult()).isEqualTo(QuizResult.CORRECT);
+                        assertThat(player.status()).isEqualTo(GamePlayerStatus.DEAD);
+                        assertThat(player.score()).isZero();
+                    });
+        }
+
+        /**
+         * 다음 퀴즈를 내고, 지정한 사람만 정답을 제출한 뒤 끝낸다
+         */
+        private EndQuizOrGameEvent playQuiz(Room room, Long gameId, Set<Long> correctUserIds) {
+            Long hostId = room.getHostId();
+            Long quizId = gameService.startQuiz(hostId, room.getRoomId(), gameId).payload().quiz().quizId();
+            Long correctChoiceId = quizRepository.findById(quizId).orElseThrow().correctChoiceId();
+            int correctNumber = quizChoiceNumberMappingRepository.findByGameIdAndQuizId(gameId, quizId)
+                    .orElseThrow()
+                    .getNumberToChoiceId().entrySet().stream()
+                    .filter(entry -> entry.getValue().equals(correctChoiceId))
+                    .findFirst()
+                    .orElseThrow()
+                    .getKey();
+            correctUserIds.forEach(userId -> gameService.submitChoice(userId, gameId, quizId, correctNumber));
+            return gameService.endQuiz(hostId, room.getRoomId(), gameId, quizId);
+        }
+    }
+
+    private Room saveRoomWithTwoPlayers(String roomId) {
+        User host = saveUser("two-players-host-session", "two-players-host");
+        User guest = saveUser("two-players-guest-session", "two-players-guest");
+        Room room = Room.create(roomId, "테스트 방", host.getUserId(), 6);
+        roomRepository.save(room);
+        playerRepository.create(activePlayer(host.getUserId(), roomId, host.getNickname()));
+        playerRepository.create(activePlayer(guest.getUserId(), roomId, guest.getNickname()));
+        return room;
     }
 }

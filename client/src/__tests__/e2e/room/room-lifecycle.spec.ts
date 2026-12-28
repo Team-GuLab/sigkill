@@ -5,6 +5,9 @@ import { addBots, createRoom, login } from "../utils";
 /** 연결이 끊긴 플레이어를 서버가 내보내는 5초보다 넉넉히 긴 시간(ms) */
 const AFTER_GRACE = 7000;
 
+/** 모두 탈락해도 다섯 문제를 끝까지 풀고 결과가 나올 때까지의 시간(ms) */
+const GAME_DURATION = 130_000;
+
 const toasts = (page: Page) => page.locator("[data-sonner-toast]");
 
 /** 다른 브라우저를 쓰는 사용자를 연다 */
@@ -284,6 +287,7 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     page,
     browser,
   }) => {
+    test.setTimeout(GAME_DURATION + 90_000);
     const { roomId, guest } = await setupHostAndGuest(page, browser);
     await startGame(page, guest);
     await expect(guest.getByText("1/5")).toBeVisible({ timeout: 20_000 });
@@ -292,8 +296,9 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await guest.getByText("대기방으로 이동").click();
     await expect(guest).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
 
-    // 둘 다 답을 고르지 않아 첫 문제에서 게임이 끝난다
-    await expect(page.getByText("게임 결과")).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText("게임 결과")).toBeVisible({
+      timeout: GAME_DURATION,
+    });
     await page.getByRole("button", { name: "확인" }).click();
     await page.waitForTimeout(AFTER_GRACE);
     await expect(page.getByText("2/6")).toBeVisible();
@@ -306,13 +311,16 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     page,
     browser,
   }) => {
+    test.setTimeout(GAME_DURATION + 90_000);
     const { guest } = await setupHostAndGuest(page, browser);
     await startGame(page, guest);
     await expect(page.getByText("1/5")).toBeVisible({ timeout: 20_000 });
 
     await guest.context().close();
 
-    await expect(page.getByText("게임 결과")).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText("게임 결과")).toBeVisible({
+      timeout: GAME_DURATION,
+    });
     await page.getByRole("button", { name: "확인" }).click();
     await expect(page.getByText("1/6")).toBeVisible({ timeout: 10_000 });
   });

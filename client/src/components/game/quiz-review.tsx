@@ -4,13 +4,13 @@ import { cn } from "@/lib/utils";
 import { type QuizRecord, useGameQuizRecords } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 
-const SPECTATED = {
-  label: "관전",
+const NO_RESULT = {
+  label: "기록 없음",
   Icon: Minus,
   className: "bg-muted text-muted-foreground",
 };
 
-const RESULT_MARKS: Record<QuizResult, typeof SPECTATED> = {
+const RESULT_MARKS: Record<QuizResult, typeof NO_RESULT> = {
   CORRECT: {
     label: "정답",
     Icon: Check,
@@ -22,8 +22,7 @@ const RESULT_MARKS: Record<QuizResult, typeof SPECTATED> = {
     Icon: Clock,
     className: "bg-[#f8e8c8] text-[#74531a]",
   },
-  SKIPPED_DEAD: SPECTATED,
-  NONE: SPECTATED,
+  NONE: NO_RESULT,
 };
 
 interface QuizReviewItemProps {
@@ -77,9 +76,20 @@ export default function QuizReview() {
 
   if (records.length === 0) return null;
 
+  const correctCount = records.filter(({ playerResults }) =>
+    playerResults.some(
+      p => p.userId === myUserId && p.quizResult === "CORRECT",
+    ),
+  ).length;
+
   return (
     <section className="border-t-2 pt-3.5 pb-1 not-first:mt-3">
-      <h2 className="font-display text-[1.1875rem]">문제 다시보기</h2>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-display text-[1.1875rem]">문제 다시보기</h2>
+        <p className="text-muted-foreground text-sm font-medium">
+          {records.length}문제 중 {correctCount}개 정답
+        </p>
+      </div>
       {records.map(record => (
         <QuizReviewItem
           key={record.quiz.quizId}

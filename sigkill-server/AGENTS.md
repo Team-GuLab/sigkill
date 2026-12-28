@@ -115,8 +115,10 @@
 - 라운드 시작 시 `currentQuizIndex` 증가, `quizStartTime = Instant.now().toEpochMilli()` 기록
 - 라운드 제한시간은 `GameConstants.QUIZ_COUNTDOWN_MILLIS = 10_000L`
 - 제출은 제한시간 내 요청만 처리, 유저별 마지막 제출을 최종 제출로 사용
-- 라운드 종료 시 정답자 `+1점`, 오답/미제출자는 `DEAD`
-- 종료 조건: 전원 사망 / 1명 생존 / 모든 문제 소진
+- 라운드 종료 시 생존자 중 정답자는 `+1점`, 오답/미제출자는 `DEAD`
+- `DEAD` 플레이어도 끝까지 문제를 풀고 정답 여부를 받는다. 점수는 오르지 않고 부활도 없다
+- 종료 조건: 모든 문제 소진. 생존자가 1명 이하여도 계속 진행한다
+- 낸 퀴즈는 `Room.askedQuizIds`에 남겨 같은 방의 다음 게임에서 뺀다. 남은 퀴즈가 모자라면 기록을 비우고 다시 돈다
 - 게임 종료 후 결과(score 기반) 노출 후 `Game`, `GamePlayer`, `SelectedChoice` 삭제
 - 종료 후 또는 마감 후 지연 제출은 `status`, `quizId`, `deadline` 검증에서 무시
 
