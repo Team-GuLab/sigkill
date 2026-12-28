@@ -2,12 +2,16 @@ package com.gulab.sigkillserver.domain.user.controller;
 
 
 import com.gulab.sigkillserver.common.BaseResponse;
+import com.gulab.sigkillserver.domain.analytics.service.ActivityRecorder;
+import com.gulab.sigkillserver.domain.user.dto.rest.request.DeviceInfo;
 import com.gulab.sigkillserver.domain.user.dto.rest.request.UserUpdateRequest;
 import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
 import com.gulab.sigkillserver.domain.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,17 +29,25 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final ActivityRecorder activityRecorder;
 
     /**
      * 비회원 로그인
      */
     @Operation(
             summary = "게스트 로그인",
-            description = "현재 세션 기준으로 게스트 사용자를 조회하거나 생성하고 로그인 상태를 설정합니다."
+            description = "현재 세션 기준으로 게스트 사용자를 조회하거나 생성하고 로그인 상태를 설정합니다. "
+                    + "기기 정보는 이용 통계에만 쓰며 보내지 않아도 됩니다."
     )
     @PostMapping("/users/guest-login")
-    public BaseResponse<UserResponse> loginAsGuest(@Parameter(hidden = true) HttpSession session) {
+    public BaseResponse<UserResponse> loginAsGuest(
+            @Valid @RequestBody(required = false) DeviceInfo device,
+            @Parameter(hidden = true) HttpSession session,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) {
         UserResponse userResponse = userService.loginAsGuest(session);
+        activityRecorder.recordVisit(userResponse, device, request, response);
         return BaseResponse.onSuccess(userResponse);
     }
 

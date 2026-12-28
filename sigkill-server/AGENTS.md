@@ -7,7 +7,7 @@
 - 기술 스택: Spring Boot 3.5.10, Java 21, Spring WebSocket, Spring Security
 - 인증: 세션 기반 게스트 인증
 - 실시간 통신: STOMP over WebSocket
-- 데이터 저장: 인메모리 저장소(휘발성)
+- 데이터 저장: 인메모리 저장소(휘발성). 이용 기록만 파일(이벤트 로그)에 남긴다
 
 ## Project Structure & Module Organization
 
@@ -17,6 +17,8 @@
     - `domain/user`: 사용자 도메인
     - `domain/room`: 방 도메인
     - `domain/game`: 게임 도메인
+    - `domain/analytics`: 이용 기록과 오류 수집
+    - `domain/admin`: 관리자 로그인과 통계
 - `src/main/resources/application.yml`: 런타임 설정
 - `src/test/java/com/gulab/sigkillserver`: 테스트 코드
 - `docs/STOMP_MESSAGE_SPEC.md`: STOMP 단일 계약 문서(SSOT)
@@ -41,7 +43,8 @@
 - `SecurityConfig` 기준:
     - CSRF 비활성화, CORS 허용
     - `/api/**`는 `ROLE_GUEST` 필요
-    - `/api/v1/users/guest-login`, `/ws/**`, Swagger는 인증 없이 접근 가능
+    - `/api/v1/users/guest-login`, `/api/v1/client-errors`, `/ws/**`, Swagger는 인증 없이 접근 가능
+    - `/api/v1/admin/**`는 게임 세션과 별개인 관리자 쿠키로 확인한다 (`AdminAuthService`)
 
 ### 세션 인증 흐름
 
@@ -92,6 +95,16 @@
 - `@Nested`, 명시적 Given/When/Then 주석
 - 테스트명은 서술형(이 저장소는 underscore + 한국어 스타일 사용)
 - 핵심 비즈니스 로직의 정상/예외/경계 케이스 모두 커버
+
+## Analytics & Admin Rules
+
+- 이용 기록은 `EventLog`가 `app.event-log-path` 파일에 한 줄에 하나씩 JSON으로 덧붙인다. 집계는 저장하지 않고 관리자 페이지를 열 때 `AdminStatsService`가 계산한다
+- 기록은 지우지 않는다. 예전 줄도 읽어야 하므로 `EventType`과 `data`의 이름을 바꾸지 말고 더하기만 한다
+- 게임을 막지 않게 쓰기는 별도 스레드가 맡고, 실패해도 `WARN`만 남긴다
+- 사람은 브라우저 쿠키(`SIGKILL_VISITOR`)로 구분한다. 봇은 기록하지 않는다
+- 게임 완료는 결과가 나올 때 접속해 있는 사람만 센다. 탈락 여부는 상관없다
+- `ERROR` 로그는 `ServerErrorRecorder`가 자동으로 수집하므로 따로 기록하지 않는다
+- 수집 항목을 바꾸면 개인정보처리방침도 함께 고친다
 
 ## User Domain Rules
 

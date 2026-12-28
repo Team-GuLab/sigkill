@@ -1,5 +1,5 @@
 import axios, { AxiosError, type AxiosResponse } from "axios";
-import { ROUTE_GENERATORS } from "@/routes/paths";
+import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
 import type { APIErrorResponse, APIResponse } from "./types";
 
 export class AppError extends Error {
@@ -56,7 +56,7 @@ axiosInstance.interceptors.response.use(
         if (roomId) {
           // 로그인한 뒤 가려던 방에 바로 들어가게 한다
           window.location.href = ROUTE_GENERATORS.INVITE(roomId);
-        } else if (pathname !== "/") {
+        } else if (pathname !== "/" && pathname !== ROUTE_PATHS.ADMIN) {
           window.location.href = "/";
         }
       }

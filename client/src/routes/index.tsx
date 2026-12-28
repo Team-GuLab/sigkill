@@ -120,6 +120,14 @@ export const router = createBrowserRouter([
     ],
   },
   {
+    path: ROUTE_PATHS.ADMIN,
+    // 게임하는 사람은 받지 않도록 열 때만 불러온다
+    lazy: async () => ({
+      Component: (await import("./pages/admin-page")).default,
+    }),
+    HydrateFallback: () => null,
+  },
+  {
     path: "*",
     element: <NotFound />,
   },

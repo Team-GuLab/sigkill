@@ -40,9 +40,15 @@ management:
         enabled: true
 
 app:
+  # 비어 있으면 관리자 로그인을 막는다
+  admin-password: ${ADMIN_PASSWORD:}
+  # 이용 기록. 배포해도 남도록 서버의 로그 폴더에 둔다
+  event-log-path: ${EVENT_LOG_PATH:/var/log/sigkill/events.jsonl}
   security:
     permit-all-paths:
       - /api/v1/users/guest-login
+      - /api/v1/admin/login
+      - /api/v1/client-errors
       - /actuator/health
       - /actuator/health/**
       - /actuator/prometheus

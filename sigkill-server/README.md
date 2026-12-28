@@ -77,6 +77,14 @@ Redis 없이 켜려면 아래를 사용합니다. 로그인 세션을 메모리�
 - `POST /api/v1/users/guest-login`
   - Redis 기반 HTTP 세션 게스트 로그인
 
+### 관리자
+
+- `POST /api/v1/admin/login`: 공유 비밀번호(`ADMIN_PASSWORD`)로 로그인. 비어 있으면 막는다
+- `GET /api/v1/admin/stats`: 이용 통계와 오류
+- `PUT /api/v1/admin/visitors/{visitorId}/developer`: 통계에서 뺄 개발자 기기 표시·해제
+
+통계의 원본은 서버의 `/var/log/sigkill/events.jsonl`이다. 이 파일을 지우면 통계도 사라진다.
+
 ### 방 관리
 
 - `GET /api/v1/rooms`
@@ -271,6 +279,8 @@ docker run -d --name sigkill-server -p 8080:8080 \
 - `OCI_DEV_HOST`
 - `OCI_USER`
 - `OCI_SSH_KEY`
+- `ADMIN_PASSWORD_DEV`
+  - 관리자 페이지 비밀번호. 영문과 숫자만 쓴다. 없으면 관리자 로그인만 막힌다
 - `DOCKERHUB_USERNAME`
 - `DOCKERHUB_TOKEN`
 
@@ -294,6 +304,7 @@ docker run -d --name sigkill-server -p 8080:8080 \
 - `OCI_SSH_KEY`
 - `REDIS_PASSWORD`
   - 현재 운영 Redis 세션 비밀번호
+- `ADMIN_PASSWORD_PROD`
 - `DOCKERHUB_USERNAME`
 - `DOCKERHUB_TOKEN`
 
