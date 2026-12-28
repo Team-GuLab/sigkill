@@ -96,8 +96,9 @@ const createCrown = () => {
     const angle = (i / 6) * Math.PI * 2;
     const x = Math.cos(angle) * 0.23;
     const z = Math.sin(angle) * 0.23;
-    addPart(root, new ConeGeometry(0.075, 0.22, 8), GOLD, x, 0.12, z);
+    addPart(root, new ConeGeometry(0.115, 0.17, 8), GOLD, x, 0.11, z);
     addPart(root, BALL, RED, x * 1.16, 0, z * 1.16).scale.setScalar(0.035);
+    addPart(root, BALL, GOLD, x, 0.2, z).scale.setScalar(0.035);
   }
   return mergeParts(root);
 };

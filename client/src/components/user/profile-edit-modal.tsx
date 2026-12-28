@@ -7,7 +7,7 @@ import FormDialog from "@/components/common/form-dialog";
 import { MAX_NICKNAME_LENGTH } from "@/constants/user";
 import LookPicker from "./look-picker";
 import { useSetUser } from "@/store/user-store";
-import { Input } from "@/ui/input";
+import { LabeledInput } from "@/ui/input";
 
 interface ProfileEditModalProps {
   user: User;
@@ -41,11 +41,8 @@ export default function ProfileEditModal({
       onClose={onClose}
     >
       <LookPicker look={look} onChange={setLook} />
-      <label htmlFor="nickname" className="sr-only">
-        이름
-      </label>
-      <Input
-        id="nickname"
+      <LabeledInput
+        label="이름"
         value={nickname}
         maxLength={MAX_NICKNAME_LENGTH}
         onChange={e => setNickname(e.target.value)}

@@ -1,5 +1,5 @@
 import FormDialog from "@/components/common/form-dialog";
-import { Input } from "@/ui/input";
+import { LabeledInput } from "@/ui/input";
 import { useMutation } from "@tanstack/react-query";
 import { createRoom } from "@/api/room";
 import { useState } from "react";
@@ -40,11 +40,8 @@ export function RoomCreateModal({ onClose }: RoomCreateModalProps) {
       onSubmit={() => mutate({ roomTitle: title.trim() || defaultTitle })}
       onClose={onClose}
     >
-      <label htmlFor="room-title" className="sr-only">
-        방 제목
-      </label>
-      <Input
-        id="room-title"
+      <LabeledInput
+        label="방 제목"
         placeholder={defaultTitle}
         onChange={e => setTitle(e.target.value)}
         autoComplete="off"

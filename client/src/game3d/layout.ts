@@ -1,7 +1,15 @@
+import { MathUtils } from "three";
+
 // 캐릭터는 y=0 평면(XZ) 위에서만 이동한다. 단위는 슬라임 지름 ≒ 1
 export const KEY_WIDTH = 4.4;
-/** 세로 화면은 위아래가 남으므로 키캡을 앞뒤로 늘여 채운다. 3D를 불러올 때 한 번만 정한다 */
-export const KEY_DEPTH = innerHeight > innerWidth ? 4.5 : 3.6;
+/** 세로 화면은 폭이 좁고 위아래가 남는다. 3D를 불러올 때 한 번만 정한다 */
+export const IS_PORTRAIT = innerHeight > innerWidth;
+/** 세로로 길수록 키캡을 앞뒤로 늘여, 결과 알림이 뜰 자리만 남기고 채운다 */
+export const KEY_DEPTH = MathUtils.clamp(
+  3.6 + (innerHeight / innerWidth - 1.7) * 3.6,
+  3.6,
+  4.5,
+);
 export const KEY_HEIGHT = 0.6;
 const GAP = 0.3;
 
@@ -20,7 +28,7 @@ export const getZoneCenter = (zone: number): Point => ({
 });
 
 /** 앞줄이 서는 깊이. 그 앞은 선지 텍스트가 보이도록 비워둔다 */
-const getFrontRow = ({ z }: Point) => z - KEY_DEPTH / 2 + 1.55;
+export const getFrontRow = ({ z }: Point) => z - KEY_DEPTH / 2 + 1.35;
 
 /** 뒷줄은 앞줄에 가리지 않게 사이사이에 선다 */
 const SLOTS = [
@@ -38,7 +46,7 @@ export const SLOT_COUNT = SLOTS.length;
 export const getZoneSlot = (zone: number, slot: number): Point => {
   const center = getZoneCenter(zone);
   const { x, row } = SLOTS[slot];
-  return { x: center.x + x, z: getFrontRow(center) - row * 0.9 };
+  return { x: center.x + x, z: getFrontRow(center) - row * 0.75 };
 };
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);

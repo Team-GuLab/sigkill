@@ -1,4 +1,5 @@
 import {
+  BackSide,
   Color,
   Group,
   LatheGeometry,
@@ -13,7 +14,7 @@ import {
   Vector3,
 } from "three";
 import type { Effects } from "./effects";
-import type { Point } from "./layout";
+import { IS_PORTRAIT, type Point } from "./layout";
 import type { Look } from "./look";
 import { FLAT } from "./materials";
 import { addMesh, addPart, createCanvasTexture, mergeParts } from "./shapes";
@@ -22,6 +23,8 @@ import { type Face, MINE_RING, Slime } from "./slime";
 
 const X_AXIS = new Vector3(1, 0, 0);
 const GHOST_HEIGHT = 0.8;
+/** 세로 화면은 경기장이 작게 보여 캐릭터를 키운다 */
+const SIZE = IS_PORTRAIT ? 1.08 : 1;
 /** 높이 뜨면 뒷줄 키캡 위에 있는 것처럼 보여, 구역에 선 유령은 낮게 뜬다 */
 const GHOST_ZONE_HEIGHT = 0.15;
 const GHOST_RISE_TIME = 0.5;
@@ -32,7 +35,7 @@ const GHOST_ARC = 0.45;
 const GHOST_DANCE = 0.7;
 /** 속도 1마다 기우는 각도(rad)와 그 한계 */
 const GHOST_LEAN = 0.13;
-const GHOST_MAX_LEAN = 0.65;
+const GHOST_MAX_LEAN = 0.35;
 const GHOST_STIFFNESS = 130;
 const GHOST_DAMPING = 8;
 const STRETCH_STIFFNESS = 260;
@@ -93,7 +96,7 @@ const createGhostDetails = () => {
     );
   }
   const halo = new TorusGeometry(0.2, 0.025, 6, 24).rotateX(Math.PI / 2);
-  addPart(root, halo, "#ffe38a", 0, 0.98, 0);
+  addPart(root, halo, "#ffcf4a", 0, 1.04, 0);
   return mergeParts(root);
 };
 
@@ -112,11 +115,18 @@ const GHOST_DETAILS = createGhostDetails().scale(
 const GHOST_TINT = 0.45;
 /** 구역에 떠 있는 유령의 그림자 진하기 */
 const GHOST_SHADOW = 0.6;
-const GHOST_OPACITY = 0.88;
+const GHOST_OPACITY = 0.94;
+/** 옅은 바닥에서도 몸이 보이게 두르는 테두리 */
+const GHOST_OUTLINE_GEOMETRY = GHOST_GEOMETRY.clone().scale(1.07, 1.05, 1.07);
+const GHOST_OUTLINE_MATERIAL = new MeshBasicMaterial({
+  color: "#7f93c8",
+  side: BackSide,
+  transparent: true,
+});
 /** 생존자의 화면을 가리지 않도록 옅어진 유령 */
 const FADED_OPACITY = 0.4;
 const GHOST_MATERIAL = new MeshStandardMaterial({
-  color: "#f5f8ff",
+  color: "#e6eeff",
   roughness: 0.8,
   emissive: "#9db8ff",
   emissiveIntensity: 0.12,
@@ -124,7 +134,7 @@ const GHOST_MATERIAL = new MeshStandardMaterial({
   opacity: GHOST_OPACITY,
 });
 
-const CONTACT_GEOMETRY = new PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2);
+const CONTACT_GEOMETRY = new PlaneGeometry(1.45, 1.45).rotateX(-Math.PI / 2);
 const CONTACT_TEXTURE = createCanvasTexture(64, 64, context => {
   const blur = context.createRadialGradient(32, 32, 2, 32, 32, 31);
   blur.addColorStop(0, "rgba(20, 28, 60, 0.6)");
@@ -153,6 +163,7 @@ export class Character {
   // 캐릭터마다 옅어지는 때가 달라 재질을 따로 둔다
   private readonly ghostMaterial = GHOST_MATERIAL.clone();
   private readonly ghostDetailMaterial = FLAT.clone();
+  private readonly ghostOutlineMaterial = GHOST_OUTLINE_MATERIAL.clone();
   private ghostHeight = GHOST_HEIGHT;
   /** 유령이 기운 각도. x는 좌우, y는 앞뒤 */
   private readonly lean = new Vector2();
@@ -187,6 +198,7 @@ export class Character {
     this.ghostMaterial.color.lerp(new Color(this.color), GHOST_TINT);
 
     addMesh(this.ghost, GHOST_GEOMETRY, this.ghostMaterial);
+    addMesh(this.ghost, GHOST_OUTLINE_GEOMETRY, this.ghostOutlineMaterial);
     addMesh(this.ghost, GHOST_DETAILS, this.ghostDetailMaterial);
     this.ghost.visible = false;
 
@@ -204,6 +216,7 @@ export class Character {
     this.contact.position.y = 0.012;
 
     this.group.add(this.slime.group, this.ghost, this.contact);
+    this.group.scale.setScalar(SIZE);
     this.group.position.set(start.x, 0, start.z);
   }
 
@@ -306,6 +319,7 @@ export class Character {
     this.slime.dispose();
     this.ghostMaterial.dispose();
     this.ghostDetailMaterial.dispose();
+    this.ghostOutlineMaterial.dispose();
     this.contact.material.dispose();
   }
 
@@ -314,11 +328,11 @@ export class Character {
     this.updateMove(delta);
     if (this.death) this.updateDeath(delta);
     else if (this.isAlive) this.updateBody(delta, time, tilt);
-    else this.updateGhost(delta, time);
+    else this.updateGhost(delta, time, tilt);
   }
 
   /** 머리부터 기울여 날아가고, 멈추면 반대로 출렁이다가 바로 선다 */
-  private updateGhost(delta: number, time: number) {
+  private updateGhost(delta: number, time: number, tilt: number) {
     const opacity = MathUtils.damp(
       this.ghostMaterial.opacity,
       this.isFaded ? FADED_OPACITY : GHOST_OPACITY,
@@ -327,6 +341,7 @@ export class Character {
     );
     this.ghostMaterial.opacity = opacity;
     this.ghostDetailMaterial.opacity = opacity / GHOST_OPACITY;
+    this.ghostOutlineMaterial.opacity = opacity / GHOST_OPACITY;
 
     this.contact.material.opacity = MathUtils.damp(
       this.contact.material.opacity,
@@ -372,7 +387,7 @@ export class Character {
     const tall = 1 + this.lean.length() * 0.35 + Math.sin(sway) * 0.02;
     const wide = 1 / Math.sqrt(tall);
     this.ghost.scale.set(wide, tall, wide);
-    this.ghost.rotation.set(y, x, -x + Math.sin(sway * 0.6) * 0.05);
+    this.ghost.rotation.set(y - tilt, x, -x + Math.sin(sway * 0.6) * 0.05);
     this.ghost.position.y = this.ghostHeight + arc + Math.sin(sway) * 0.12;
     if (time < this.cheerUntil) {
       const beat = time * 5 + this.phase;

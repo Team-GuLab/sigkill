@@ -76,7 +76,7 @@ const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 const FIT_POINTS = [-1, 1].flatMap(side => [
   new Vector3((side * CASE_WIDTH) / 2, DESK_Y, CASE_DEPTH / 2),
   new Vector3((side * CASE_WIDTH) / 2, 0, -CASE_DEPTH / 2),
-  new Vector3(side * 3, 2.4, -ARENA_DEPTH / 2),
+  new Vector3(side * 3, 2.9, -ARENA_DEPTH / 2),
 ]);
 
 const MAX_PIXEL_RATIO = 2;
@@ -89,7 +89,7 @@ const LABEL_GAP = 4;
 const LABEL_MARGIN = 10;
 // 가로로 눕힌 휴대폰은 경기장이 작아 글자를 키우지 않는다
 const LABEL_CLASS =
-  "font-display shadow-label absolute top-0 left-0 flex max-w-34 items-center gap-1 rounded-full px-2 py-0.5 text-xs [@media(min-width:40rem)_and_(min-height:37rem)]:max-w-52 [@media(min-width:40rem)_and_(min-height:37rem)]:text-sm";
+  "font-display shadow-label absolute top-0 left-0 flex max-w-34 items-center gap-1 rounded-full px-2 py-0.5 text-xs after:absolute after:top-full after:left-1/2 after:h-(--tail) after:w-0.5 after:bg-inherit [@media(min-width:40rem)_and_(min-height:37rem)]:max-w-52 [@media(min-width:40rem)_and_(min-height:37rem)]:text-sm";
 /** 내 이름표는 파란 바탕이라 아이콘도 글자처럼 희게 둔다 */
 const createLabelIcon = (path: string, color: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 ${color} in-data-mine:text-white"><path d="${path}"/></svg>`;
@@ -516,12 +516,7 @@ export class GameScene {
 
   private getDestinations(except?: Character) {
     return [...this.players.values()]
-      .filter(
-        ({ character }) =>
-          character !== except &&
-          // 생존자는 유령이 차지한 자리에도 설 수 있다
-          (character.isAlive || (character.zone !== null && !except?.isAlive)),
-      )
+      .filter(({ character }) => character !== except)
       .map(({ character }) => character.destination);
   }
 
@@ -535,7 +530,7 @@ export class GameScene {
 
   private findSlot(zone: number, except?: Character) {
     const others = this.getDestinations(except);
-    // 앞뒤 줄 간격(0.9)보다 작아야 뒷줄이 비어 있을 때 찬 자리로 오해하지 않는다
+    // 이웃한 자리 사이의 거리보다 작아야 빈자리를 찬 자리로 오해하지 않는다
     const last = SLOT_COUNT - 1;
     let slot = 0;
     while (slot < last && isCrowded(getZoneSlot(zone, slot), others, 0.8))
@@ -902,12 +897,16 @@ export class GameScene {
       label.style.visibility = isHidden ? "hidden" : "visible";
       if (isHidden) continue;
 
-      point.copy(character.group.position).add(labelOffset);
+      point
+        .copy(labelOffset)
+        .multiply(character.group.scale)
+        .add(character.group.position);
       point.project(this.camera);
+      const headY = ((1 - point.y) / 2) * height;
       const minX = labelSize.width / 2 + LABEL_MARGIN;
       const box = {
         x: MathUtils.clamp(((point.x + 1) / 2) * width, minX, width - minX),
-        y: ((1 - point.y) / 2) * height,
+        y: headY,
         ...labelSize,
       };
       // 이름이 겹치면 한 줄 위로 올린다
@@ -923,6 +922,10 @@ export class GameScene {
         box.y = overlap.y - box.height - LABEL_GAP;
       }
       boxes.push(box);
+      // 밀려 올라간 이름표는 뒤로 보내고 주인에게 줄을 이어 준다
+      const tail = headY - box.y;
+      label.style.setProperty("--tail", `${tail}px`);
+      if (!character.isMe) label.style.zIndex = tail > 0 ? "0" : "1";
 
       label.style.transform = `translate(${box.x}px, ${box.y}px) translate(-50%, -100%)`;
       label.style.opacity = character.isAlive ? "1" : "0.6";

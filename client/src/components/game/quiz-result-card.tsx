@@ -56,19 +56,21 @@ export default function QuizResultCard() {
     >
       <p
         className={cn(
-          "font-display flex items-center gap-1.5 text-2xl",
+          "font-display flex flex-wrap items-center gap-x-1.5 text-2xl",
           className,
         )}
       >
         <Icon className="size-6 shrink-0" />
         {title}
+        {isNewlyDead && !isGameOver && (
+          <span className="text-primary font-sans text-sm font-medium">
+            이제 유령으로 계속 풀어요
+          </span>
+        )}
       </p>
-      <p className="mt-1 text-base break-keep">{answer.explanation}</p>
-      {isNewlyDead && !isGameOver && (
-        <p className="text-primary mt-1.5 font-medium break-keep">
-          게임이 끝날 때까지 유령으로 계속 풀 수 있어요.
-        </p>
-      )}
+      <p className="mt-1 text-base break-keep [@media(max-height:42rem)]:text-sm">
+        {answer.explanation}
+      </p>
     </div>
   );
 }

@@ -55,7 +55,7 @@ export default function GameRoom({ gameId }: { gameId: number }) {
         onSelect={submitChoice}
       >
         <StartCountdown />
-        <div className="wide:right-auto wide:mx-0 wide:w-[min(20rem,calc(50vw-48vh))] absolute inset-x-4 top-2 mx-auto max-w-sm">
+        <div className="wide:right-auto wide:mx-0 wide:w-[min(20rem,calc(50vw-48vh))] absolute inset-x-4 top-0 mx-auto max-w-sm">
           <QuizResultCard />
         </div>
       </ArenaStage>

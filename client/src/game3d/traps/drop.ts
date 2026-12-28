@@ -18,12 +18,32 @@ const HANG_TIME = 0.42;
 const HOLE_MATERIAL = new MeshBasicMaterial({
   side: DoubleSide,
   map: createCanvasTexture(128, 110, context => {
-    const depth = context.createRadialGradient(64, 68, 5, 64, 60, 80);
-    depth.addColorStop(0, "#02030a");
-    depth.addColorStop(0.6, "#0a0f24");
-    depth.addColorStop(1, "#414b74");
-    context.fillStyle = depth;
+    // 카메라 쪽에서 보이는 안쪽 벽을 그려 깊이를 낸다. 바깥에서 안으로 갈수록 어둡다
+    const back = context.createLinearGradient(0, 0, 0, 34);
+    back.addColorStop(0, "#6874a8");
+    back.addColorStop(1, "#222b58");
+    context.fillStyle = back;
     context.fillRect(0, 0, 128, 110);
+    for (const [edge, floor] of [
+      [0, 14],
+      [128, 114],
+    ]) {
+      const side = context.createLinearGradient(edge, 0, floor, 0);
+      side.addColorStop(0, "#4c5789");
+      side.addColorStop(1, "#1c244b");
+      context.fillStyle = side;
+      context.beginPath();
+      context.moveTo(edge, 0);
+      context.lineTo(floor, 34);
+      context.lineTo(floor, 110);
+      context.lineTo(edge, 110);
+      context.fill();
+    }
+    const bottom = context.createLinearGradient(0, 34, 0, 110);
+    bottom.addColorStop(0, "#0c1230");
+    bottom.addColorStop(1, "#161e42");
+    context.fillStyle = bottom;
+    context.fillRect(14, 34, 100, 76);
   }),
 });
 const PIT_GEOMETRY = createLoft(

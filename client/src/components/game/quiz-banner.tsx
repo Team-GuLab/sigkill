@@ -23,7 +23,7 @@ export default function QuizBanner() {
 
   return (
     // 첫 줄은 대기방 머리글과 높이가 같아 넘어올 때 흔들리지 않는다
-    <header className="wide:grid-cols-[1fr_minmax(0,44rem)_1fr] wide:items-start grid grid-cols-[1fr_auto] items-center gap-2">
+    <header className="wide:grid-cols-[1fr_minmax(0,min(44rem,60vw))_1fr] wide:items-start grid grid-cols-[1fr_auto] items-center gap-2">
       <div className="flex h-12 items-center gap-3">
         <span className="font-display text-2xl">{getNotice()}</span>
         <Ping />
@@ -34,7 +34,7 @@ export default function QuizBanner() {
           key={quiz?.quizId}
           className="animate-in fade-in slide-in-from-top-1 shadow-soft wide:col-span-1 wide:col-start-2 wide:row-start-1 pointer-events-auto col-span-2 flex flex-col gap-1.5 rounded-3xl bg-white px-4 pt-3 pb-2 duration-300"
         >
-          <p className="font-display wide:text-[1.75rem] max-h-34 overflow-auto text-center text-2xl leading-snug break-keep">
+          <p className="font-display wide:text-[1.75rem] max-h-34 overflow-auto text-center text-2xl leading-snug text-balance break-keep [@media(max-height:42rem)]:text-xl">
             {quiz?.question ?? RULE}
           </p>
           {/* 두 내용의 높이가 같아 바뀌어도 경기장이 흔들리지 않는다 */}

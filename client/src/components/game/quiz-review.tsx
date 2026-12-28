@@ -74,23 +74,19 @@ export default function QuizReview() {
   const correctResults = records
     .flatMap(({ playerResults }) => playerResults)
     .filter(p => p.userId === myUserId && p.quizResult === "CORRECT");
-  const ghostCorrectCount = correctResults.filter(
+  const hasGhostCorrect = correctResults.some(
     ({ status }) => status === "DEAD",
-  ).length;
+  );
 
   return (
     <section className="border-t-2 pt-3.5 pb-1 not-first:mt-3">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <h2 className="font-display text-[1.1875rem]">문제 다시보기</h2>
         <p className="text-muted-foreground text-sm font-medium">
-          {records.length}문제 중 {correctResults.length}개 정답
+          {correctResults.length}/{records.length} 정답
+          {hasGhostCorrect && " · 유령 정답은 0점"}
         </p>
       </div>
-      {ghostCorrectCount > 0 && (
-        <p className="text-muted-foreground mt-0.5 text-right text-xs">
-          유령일 때 맞힌 {ghostCorrectCount}개는 점수에 들어가지 않아요
-        </p>
-      )}
       {records.map(record => (
         <QuizReviewItem
           key={record.quiz.quizId}

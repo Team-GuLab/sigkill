@@ -110,7 +110,7 @@ export default function LookPicker({ look, onChange }: LookPickerProps) {
           </Option>
         ))}
       </fieldset>
-      <fieldset className="-mx-2 grid max-h-[clamp(8rem,100dvh-31.5rem,17rem)] grid-cols-4 gap-2 overflow-y-auto p-2">
+      <fieldset className="-mx-2 grid max-h-[clamp(8rem,100dvh-33.5rem,17rem)] grid-cols-4 gap-2 overflow-y-auto p-2">
         <legend className="sr-only">장신구</legend>
         {ACCESSORIES.map(accessory => (
           <Option
