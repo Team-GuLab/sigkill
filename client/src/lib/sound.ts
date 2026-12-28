@@ -1,9 +1,10 @@
 import type { SceneSound } from "@/game3d/types";
+import { MUSIC, type MusicName } from "@/lib/music";
 import { useSoundStore } from "@/store/sound-store";
 
 export type SoundName = SceneSound | "SELECT";
 
-interface Voice {
+export interface Voice {
   /** noise는 바람·타격·금속처럼 음정이 없는 소리 */
   wave: OscillatorType | "noise";
   /** 길이를 똑같이 나눠 차례로 지나가는 주파수(Hz). noise는 들려줄 대역 */
@@ -112,15 +113,15 @@ const createNoise = (context: BaseAudioContext) => {
   return buffer;
 };
 
-/** 소리 하나를 지금부터 울리도록 예약한다 */
-export const scheduleSound = (
+/** 소리를 지금부터 울리도록 예약한다 */
+const scheduleVoices = (
   context: BaseAudioContext,
   output: AudioNode,
   noise: AudioBuffer,
-  name: SoundName,
-  volume: number,
+  voices: Voice[],
+  volume = 1,
 ) => {
-  for (const voice of SOUNDS[name]) {
+  for (const voice of voices) {
     const startsAt = context.currentTime + (voice.at ?? 0);
     const endsAt = startsAt + voice.length;
 
@@ -160,22 +161,45 @@ export const scheduleSound = (
   }
 };
 
-let audio:
-  | { context: AudioContext; output: AudioNode; noise: AudioBuffer }
-  | undefined;
+interface Audio {
+  context: AudioContext;
+  effects: AudioNode;
+  music: GainNode;
+  noise: AudioBuffer;
+}
+
+let audio: Audio | undefined;
+
+const createAudio = (): Audio => {
+  const context = new AudioContext();
+  // 함정이 한꺼번에 떨어져도 소리가 찢어지지 않게 한다
+  const effects = context.createDynamicsCompressor();
+  effects.connect(context.destination);
+
+  const music = context.createGain();
+  music.gain.value = useSoundStore.getState().musicVolume;
+  music.connect(context.destination);
+  useSoundStore.subscribe(
+    state => state.musicVolume,
+    volume => music.gain.setTargetAtTime(volume, context.currentTime, 0.05),
+  );
+
+  // 다른 앱이나 탭을 보는 동안에는 음악을 멈춘다
+  document.addEventListener("visibilitychange", () => {
+    void (document.hidden ? context.suspend() : context.resume());
+  });
+  return { context, effects, music, noise: createNoise(context) };
+};
 
 /**
  * 소리를 낼 수 있게 준비한다
- * - 브라우저는 사용자가 누른 순간에만 소리를 허용하므로 클릭 처리 안에서 불러야 한다
+ * - 브라우저는 사용자가 누른 순간에만 소리를 허용하므로 화면을 누를 때마다 부른다 (main.tsx)
  */
 export const enableSound = () => {
   if (!window.AudioContext) return;
   if (!audio) {
-    const context = new AudioContext();
-    // 함정이 한꺼번에 떨어져도 소리가 찢어지지 않게 한다
-    const output = context.createDynamicsCompressor();
-    output.connect(context.destination);
-    audio = { context, output, noise: createNoise(context) };
+    audio = createAudio();
+    void startMusic();
   }
   if (audio.context.state !== "running") void audio.context.resume();
 };
@@ -183,6 +207,57 @@ export const enableSound = () => {
 export const playSound = (name: SoundName, volume = 1) => {
   // 멈춘 동안 예약하면 다시 켜지는 순간 한꺼번에 울리므로 버린다
   if (audio?.context.state !== "running") return;
-  if (useSoundStore.getState().isMuted) return;
-  scheduleSound(audio.context, audio.output, audio.noise, name, volume);
+  const { effectVolume } = useSoundStore.getState();
+  if (effectVolume === 0) return;
+  const { context, effects, noise } = audio;
+  scheduleVoices(context, effects, noise, SOUNDS[name], volume * effectVolume);
+};
+
+const FADE = 0.4;
+
+let currentMusic: MusicName | undefined;
+let stopMusic: (() => void) | undefined;
+const recordings = new Map<MusicName, Promise<AudioBuffer>>();
+
+/** 끊김 없이 되풀이되도록 한 바퀴를 미리 녹음해 둔다 */
+const recordMusic = (name: MusicName, sampleRate: number) => {
+  const recorded = recordings.get(name);
+  if (recorded) return recorded;
+
+  const { length, voices } = MUSIC[name];
+  const context = new OfflineAudioContext(
+    1,
+    Math.round(length * sampleRate),
+    sampleRate,
+  );
+  scheduleVoices(context, context.destination, createNoise(context), voices);
+  const recording = context.startRendering();
+  recordings.set(name, recording);
+  return recording;
+};
+
+const startMusic = async () => {
+  const name = currentMusic;
+  if (!audio || !name) return;
+  const { context, music } = audio;
+  const buffer = await recordMusic(name, context.sampleRate);
+  // 녹음하는 동안 다른 곡으로 바뀌었다
+  if (name !== currentMusic) return;
+
+  stopMusic?.();
+  const source = new AudioBufferSourceNode(context, { buffer, loop: true });
+  const fade = context.createGain();
+  source.connect(fade).connect(music);
+  source.start();
+  stopMusic = () => {
+    fade.gain.setTargetAtTime(0, context.currentTime, FADE / 3);
+    source.stop(context.currentTime + FADE);
+  };
+};
+
+/** 배경음악을 바꾼다. 같은 곡이면 이어서 들려준다 */
+export const playMusic = (name: MusicName) => {
+  if (name === currentMusic) return;
+  currentMusic = name;
+  void startMusic();
 };

@@ -64,15 +64,15 @@ export default function EnterPage() {
         <div className="wide:flex-1 wide:pb-0 flex flex-col items-center gap-6 pb-5">
           <p className="font-display wide:text-[clamp(1.25rem,2.4vw,1.875rem)] text-center text-[1.3125rem] break-keep">
             {roomId
-              ? "퀴즈 배틀에 초대받았어요"
-              : "개발자들을 위한 실시간 퀴즈 배틀"}
+              ? "퀴즈 서바이벌에 초대받았어요"
+              : "개발자들을 위한 실시간 퀴즈 서바이벌"}
           </p>
           <Button
             size="lg"
             className="wide:max-w-xs w-full"
             onClick={handleEnter}
           >
-            {roomId ? "방 참가하기" : "Game Start"}
+            {roomId ? "방 참가하기" : "시작하기"}
           </Button>
         </div>
       </div>

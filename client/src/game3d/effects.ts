@@ -54,7 +54,7 @@ class ParticlePool {
       geometry,
       new MeshStandardMaterial({
         roughness: 1,
-        transparent: style.isPuff,
+        transparent: style.isPuff ?? false,
         opacity: style.isPuff ? 0.7 : 1,
       }),
       capacity,

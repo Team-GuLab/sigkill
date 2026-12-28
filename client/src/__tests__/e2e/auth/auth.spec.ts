@@ -10,7 +10,7 @@ test.describe("인증/인가", () => {
       await page.goto(ROUTE_PATHS.LANDING);
 
       // Act
-      await page.getByRole("button", { name: "Game Start" }).click();
+      await page.getByRole("button", { name: "시작하기" }).click();
 
       // Assert
       await expect(page).toHaveURL(ROUTE_PATHS.ROOM_LIST);

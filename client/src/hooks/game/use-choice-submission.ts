@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { publishMessage } from "@/app/config/web-socket-client";
-import { enableSound, playSound } from "@/lib/sound";
+import { playSound } from "@/lib/sound";
 import {
   useGameId,
   useGameQuiz,
@@ -36,7 +36,6 @@ export const useChoiceSubmission = () => {
       return;
     }
     setSelection({ quizId: quiz.quizId, choiceNumber });
-    enableSound();
     playSound("SELECT");
   };
 

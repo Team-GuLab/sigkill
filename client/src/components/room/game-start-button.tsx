@@ -1,5 +1,4 @@
 import { publishMessage } from "@/app/config/web-socket-client";
-import { enableSound } from "@/lib/sound";
 import { Button } from "@/ui/button";
 import { Play } from "lucide-react";
 import { useState } from "react";
@@ -38,7 +37,6 @@ export default function GameStartButton({
       return;
     }
 
-    enableSound();
     if (!publishMessage("/app/room/start", { roomId })) return;
     setIsStarting(true);
     setTimeout(() => setIsStarting(false), START_LOCK);

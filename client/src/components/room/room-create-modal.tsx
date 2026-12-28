@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ROUTE_GENERATORS } from "@/routes/paths";
 import { useNavigate } from "react-router";
 import { useSetRoomInfo } from "@/store/room-store";
+import { getDefaultRoomTitle } from "@/constants/room";
 import { useUser } from "@/store/user-store";
 
 interface RoomCreateModalProps {
@@ -17,7 +18,7 @@ export function RoomCreateModal({ onClose }: RoomCreateModalProps) {
   const [title, setTitle] = useState("");
   const navigate = useNavigate();
   const setRoomInfo = useSetRoomInfo();
-  const defaultTitle = `${useUser()?.nickname ?? "Guest"}의 게임`;
+  const defaultTitle = getDefaultRoomTitle(useUser()?.nickname);
 
   const { mutate: createRoom, isPending: isCreatingRoom } = useCreateRoom({
     onSuccess: ({ room }) => {

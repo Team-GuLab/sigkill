@@ -2,6 +2,7 @@ import { AppError } from "@/api/axios";
 import { useGameEnd, useGameId, useResetGame } from "@/store/game-store";
 import { useResetRoom } from "@/store/room-store";
 import { useSubscribeGame } from "@/hooks/game/use-subscribe-game";
+import { useMusic } from "@/hooks/use-music";
 import { useChoiceSubmission } from "@/hooks/game/use-choice-submission";
 import ArenaPage from "@/components/arena/arena-page";
 import StartCountdown from "@/components/game/start-countdown";
@@ -25,6 +26,8 @@ export default function GameRoom() {
   const [isResultOpen, setIsResultOpen] = useState(false);
 
   useSubscribeGame({ gameId: gameId ?? 0 });
+
+  useMusic(gameEnd ? "LOBBY" : "GAME");
 
   useEffect(() => {
     if (!gameEnd) return;

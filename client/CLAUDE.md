@@ -91,6 +91,8 @@ Domain-specific subscriptions (e.g. `subscribeRoom`, `subscribeError`) wrap `sub
 
 The server keeps a player in the room while its game is running, even if the socket drops, and removes them 5 seconds after the game ends if they have not come back. So when the socket drops or the page is refreshed mid-game, send the user back to that waiting room (room id is in the `/game` route's `location.state`), not to the room list. Creating or joining another room without an open socket leaves the old one, even mid-game.
 
+Quick start (`useQuickStart`) joins the first open room, or creates one and passes `needsBots` in the route state so that `useFillWithBots` adds bots once the host is in.
+
 ### 3D Arena
 
 The waiting room and the game render players in one Three.js scene (`src/game3d/`). `ArenaProvider` (`app/provider/arena-provider.tsx`) lazy-loads and owns it. Each page only converts its store state into `ArenaState` and passes it to `GameScene.sync()` (`LobbyStage`, `ArenaStage`); the scene animates the difference, so characters keep their place and color when the game starts and ends. `ArenaFrame` tells the camera which part of the screen the arena should fill. Keep server message types out of `game3d/`. Players answer by pressing the 3D keycaps; the `Choices` buttons are screen-reader/keyboard only, and become visible with the 2D `PlayerField` until the scene is ready or when WebGL is unavailable (the waiting room falls back to `PlayerList`).
@@ -100,6 +102,7 @@ Pages sit on top of the full-screen canvas inside `ArenaPage`, which lets clicks
 - `palette.ts` holds the scene colors; keep the board muted so that characters stand out, and change tones there only.
 - `board.ts` (case, lights), `keycap.ts`, `slime.ts` (body, faces, accessories), `effects.ts` (particles) are models only; `character.ts` owns movement and state; `game-scene.ts` owns the flow and camera.
 - **Traps:** one file per trap in `game3d/traps/`. A `TrapFactory` animates its prop and passes each victim a `Death` pose, so `character.ts` needs no per-trap branch. To add one: add the name to `TRAP_TYPES` (`types.ts`) and register the factory in `traps/index.ts`. Each round uses a different trap: `pickTrap()` shuffles them by `gameId`, so everyone in the game sees the same one.
+- While a quiz is open, name tags would cover the choices, so only a "not answered yet" mark is shown.
 - All models are code-built geometry (no model files). Merge same-material parts with `mergeParts()` (`shapes.ts`) to save draw calls.
 
 Eliminated players keep answering as ghosts until the last quiz: they float over the key they pick and get a `quizResult`, but their `score` stops and they never revive.
@@ -119,7 +122,9 @@ The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the k
 
 All sounds are synthesized with Web Audio in `src/lib/sound.ts` (no audio files). The scene reports what happened through its `onSound` option, so `game3d/` stays free of store access; each trap plays the sound with its own `TrapType` name at the strike. To add a sound, add its name to `SceneSound` (`game3d/types.ts`) and its voices to `SOUNDS`.
 
-Browsers allow audio only after a user gesture, so call `enableSound()` inside a click handler (the ready and start buttons do). `playSound()` drops sounds while audio is locked or muted.
+Background music is a list of the same voices in `src/lib/music.ts`. It is recorded once into a loop, and each page picks its track with `useMusic()`.
+
+Browsers allow audio only after a user gesture, so `main.tsx` calls `enableSound()` on every click. `playSound()` drops sounds while audio is locked or turned off.
 
 ### State Management
 
@@ -130,7 +135,7 @@ Browsers allow audio only after a user gesture, so call `enableSound()` inside a
 - `user-store.ts` — auth state, persisted to localStorage
 - `room-store.ts` — current room info + players, reset on leaving the room
 - `game-store.ts` — game phase state machine, plus `quizRecords` for the review on the result screen
-- `sound-store.ts` — mute setting, persisted to localStorage
+- `sound-store.ts` — music and effect volumes, persisted to localStorage
 
 Zustand store rules (from `.cursor/rules/zustand.mdc`):
 
