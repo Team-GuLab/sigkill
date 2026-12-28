@@ -194,12 +194,20 @@ export class Keycap {
 
     // 캐릭터에 가리지 않도록 번호도 선지와 함께 앞쪽에 적는다
     const mark = MARKS[tone] ?? `${this.zone}.`;
-    this.drawText(context, text ? `${mark}\u00a0${text}` : String(this.zone));
+    this.drawText(
+      context,
+      text ? `${mark}\u00a0${text}` : String(this.zone),
+      tone in MARKS,
+    );
     this.texture.needsUpdate = true;
   }
 
   /** 캐릭터가 서지 않는 앞쪽에 선지를 적는다 */
-  private drawText(context: CanvasRenderingContext2D, text: string) {
+  private drawText(
+    context: CanvasRenderingContext2D,
+    text: string,
+    isMarked: boolean,
+  ) {
     const { width, height } = this.canvas;
     const maxWidth = width - 80;
     const isTooLong = (word: string) =>
@@ -231,6 +239,16 @@ export class Keycap {
       const offset = (index - (lines.length - 1) / 2) * fontSize * LINE_HEIGHT;
       context.fillText(line, 0, offset);
     });
+    if (isMarked) {
+      // 표시는 글꼴이 가늘어 테두리를 그려 굵게 한다
+      const x = -context.measureText(lines[0]).width / 2;
+      const y = -((lines.length - 1) / 2) * fontSize * LINE_HEIGHT;
+      context.textAlign = "left";
+      context.lineWidth = fontSize * 0.09;
+      context.lineJoin = "round";
+      context.strokeStyle = CAP_TEXT;
+      context.strokeText(lines[0][0], x, y);
+    }
     context.restore();
   }
 }

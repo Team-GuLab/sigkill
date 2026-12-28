@@ -24,7 +24,7 @@ export default function RoomTray({ playerCount, className }: RoomTrayProps) {
       draggable={false}
       // 그림 둘레의 빈 여백만큼 칸보다 크게 그리되, 방 여섯 개가 스크롤 없이 들어가게 줄인다
       className={cn(
-        "wide:w-[max(7rem,66cqh-6rem)] -my-1.5 h-auto w-[min(122%,max(5.5rem,44cqh-5.25rem))] max-w-72 shrink-0",
+        "wide:w-[max(5.5rem,66cqh-7.5rem)] -my-1.5 h-auto w-[min(122%,max(4.5rem,44cqh-6.75rem))] max-w-72 shrink-0",
         className,
       )}
     />

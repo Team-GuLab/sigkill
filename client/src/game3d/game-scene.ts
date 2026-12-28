@@ -853,7 +853,7 @@ export class GameScene {
     if (this.shouldReduceMotion) return;
 
     position.multiplyScalar(1 - this.tension * 0.05);
-    const amount = this.shake ** 2 * 0.25;
+    const amount = this.shake ** 2 * 0.36;
     const now = this.lastFrameAt / 1000;
     position.x += Math.sin(now * 70) * amount;
     position.y += Math.cos(now * 90) * amount;
@@ -878,6 +878,13 @@ export class GameScene {
     }
     fpsWindow.startedAt = now;
     fpsWindow.frames = 0;
+  }
+
+  /** 발밑에 이름표를 두면 앞사람의 얼굴을 가리는지 여부 */
+  private hasSomeoneInFront({ destination: { x, z } }: Character) {
+    return this.getDestinations().some(
+      other => other.z > z + 0.1 && isCrowded(other, [{ x, z }], 1.6),
+    );
   }
 
   private placeLabels() {
@@ -920,14 +927,14 @@ export class GameScene {
         y: headY,
         ...labelSize,
       };
-      // 이름이 겹치면 발밑에 두고, 거기도 겹치면 한 줄씩 위로 올린다
+      // 이름이 겹치면 발밑에 두고, 거기도 자리가 없으면 한 줄씩 위로 올린다
       const findOverlap = () =>
         boxes.find(
           other =>
             Math.abs(other.x - box.x) < (other.width + box.width) / 2 &&
             Math.abs(other.y - box.y) < box.height,
         );
-      if (findOverlap()) {
+      if (findOverlap() && !this.hasSomeoneInFront(character)) {
         point.copy(character.group.position).project(this.camera);
         box.y = ((1 - point.y) / 2) * height + box.height + FEET_GAP;
         if (findOverlap()) box.y = headY;

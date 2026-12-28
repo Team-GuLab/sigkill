@@ -17,7 +17,7 @@ export default function QuizBanner() {
   );
 
   const getNotice = () => {
-    if (gameEnd) return "게임 종료";
+    if (gameEnd) return "";
     if (quiz) return `${quiz.currentQuizIndex}/${quiz.totalQuizCount}`;
     return "곧 문제가 나와요";
   };
@@ -30,7 +30,11 @@ export default function QuizBanner() {
         <Ping />
       </div>
       <SoundButton className="wide:col-start-3 wide:row-start-1 pointer-events-auto justify-self-end" />
-      {!gameEnd && (
+      {gameEnd ? (
+        <p className="animate-sign-pop font-display text-primary shadow-soft wide:col-start-2 wide:row-start-1 col-span-2 justify-self-center rounded-3xl bg-white px-9 py-3 text-[2.75rem] leading-tight">
+          게임 종료!
+        </p>
+      ) : (
         <section
           key={quiz?.quizId}
           className="animate-in fade-in slide-in-from-top-1 wide:col-span-1 wide:col-start-2 wide:row-start-1 pointer-events-auto relative isolate z-10 col-span-2 duration-300"

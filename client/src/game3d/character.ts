@@ -23,10 +23,12 @@ import { type Face, MINE_RING, Slime } from "./slime";
 
 const X_AXIS = new Vector3(1, 0, 0);
 const GHOST_HEIGHT = 0.8;
+/** 유령의 고리 위로 이름표를 띄우는 높이 */
+const GHOST_LABEL_HEIGHT = 1.5;
 /** 세로 화면은 경기장이 작게 보여 캐릭터를 키운다 */
 const SIZE = IS_PORTRAIT ? 1.02 : 0.95;
 /** 여럿이 모여도 내 캐릭터가 먼저 보이게 키우는 배율 */
-const MY_SIZE = SIZE * 1.25;
+const MY_SIZE = SIZE * 1.17;
 /** 높이 뜨면 뒷줄 키캡 위에 있는 것처럼 보여, 구역에 선 유령은 낮게 뜬다 */
 const GHOST_ZONE_HEIGHT = 0.15;
 const GHOST_RISE_TIME = 0.5;
@@ -226,7 +228,9 @@ export class Character {
   get labelOffset() {
     if (!this.group.visible || this.isFaded) return null;
     if (this.ghost.visible) {
-      return new Vector3(0, this.ghost.position.y + 1.35, 0);
+      return new Vector3(0, GHOST_LABEL_HEIGHT, 0)
+        .applyAxisAngle(X_AXIS, this.ghost.rotation.x)
+        .add(this.ghost.position);
     }
     if (this.death) {
       return this.death.isCarriedAway ? null : new Vector3(0, 0.7, 0);
