@@ -30,7 +30,7 @@ public record Look(@NotNull Color color, @NotNull Accessory accessory) {
         return new Look(color, accessory);
     }
 
-    public boolean isBotOnly() {
+    public boolean usesBotAccessory() {
         return accessory == Accessory.ANTENNA;
     }
 }

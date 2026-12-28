@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
 import com.gulab.sigkillserver.domain.user.exception.UserErrorCode;
@@ -244,11 +245,18 @@ class UserServiceTest {
             assertThat(userRepository.findById(user.getUserId()).orElseThrow().getLook()).isEqualTo(user.getLook());
         }
 
+        @Test
+        void 외형은_색과_장신구만_전달한다() throws Exception {
+            // When & Then
+            assertThat(new ObjectMapper().writeValueAsString(TEST_LOOK))
+                    .isEqualTo("{\"color\":\"PINK\",\"accessory\":\"CAP\"}");
+        }
+
         @RepeatedTest(50)
         void 봇만_안테나를_달고_태어난다() {
             // When & Then
-            assertThat(Look.random(UserRole.BOT).isBotOnly()).isTrue();
-            assertThat(Look.random(UserRole.GUEST).isBotOnly()).isFalse();
+            assertThat(Look.random(UserRole.BOT).usesBotAccessory()).isTrue();
+            assertThat(Look.random(UserRole.GUEST).usesBotAccessory()).isFalse();
         }
 
         @Test
