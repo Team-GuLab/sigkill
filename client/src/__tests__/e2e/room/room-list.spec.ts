@@ -50,7 +50,7 @@ test.describe("방 목록 화면", () => {
 
       await expect(page.getByRole("listitem")).toHaveCount(roomCount);
       await expect(
-        page.getByText("방을 만들면 봇과 게임할 수 있습니다"),
+        page.getByText("봇을 추가해 혼자서도 할 수 있어요!"),
       ).toBeVisible({ visible: roomCount === 0 });
       await expect(
         page.getByRole("button", { name: "방 생성" }),
