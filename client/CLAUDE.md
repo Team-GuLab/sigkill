@@ -10,7 +10,7 @@ npm run build      # tsc + vite build
 npm run lint       # ESLint
 npm run test       # Vitest (unit/component tests)
 npm run preview    # Preview production build
-npm run images     # Re-render src/assets from the game models (needs macOS and Google Chrome)
+npm run images     # Re-render src/assets and public/og-image.jpg from the game models (needs macOS and Google Chrome)
 npm run fonts      # Rebuild src/assets/fonts from the characters the app uses
 ```
 
@@ -93,6 +93,8 @@ Domain-specific subscriptions (e.g. `subscribeRoom`, `subscribeError`) wrap `sub
 
 The server keeps a player in the room while its game is running, even if the socket drops, and removes them 5 seconds after the game ends if they have not come back. So when the socket drops or the page is refreshed mid-game, send the user back to that waiting room (room id is in the `/game` route's `location.state`), not to the room list. Creating or joining another room without an open socket leaves the old one, even mid-game.
 
+The host can kick players and bots (`KickButton`); the server refuses to let a kicked user back into that room. `useHostIdle` makes a host with no input for 3 minutes leave, so the next player becomes the host.
+
 Quick start (`useQuickStart`) joins the first open room, or creates one and fills it with bots. "한 판 더" on the result screen returns to the waiting room and readies the player. Both pass an `entryAction` in the route state, which `useEntryAction` runs once after entering.
 
 ### 3D Arena
@@ -120,6 +122,10 @@ The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the k
 - Screens outside the arena show characters as images: `SlimeFace` stacks an accessory image on a body image, and `RoomTray` shows a whole room. Run `npm run images` after changing `palette.ts`, `slime.ts` or `key-block.ts`.
 - Page layouts are `fixed inset-0`, not `dvh`: the document never scrolls, so a mobile browser's address bar cannot push the footer off screen. Only the inner list scrolls when content overflows. The room list sizes its trays with `cqh` so that six rooms fit.
 - `wide:` targets landscape screens (aspect ratio of at least 8/5), including phones held sideways.
+
+### Sharing and Search
+
+`index.html` holds the link preview and search tags. The preview image is a screenshot of `scripts/og-image.html`. `VITE_APP_DOMAIN` sets the host of its URL: production by default, overridden in the dev deploy. `public/robots.txt` and `public/sitemap.xml` always point to production.
 
 ### Sound
 

@@ -924,6 +924,28 @@ class RoomServiceTest {
     @Nested
     class LeaveRoomTests {
         @Test
+        void 방장은_자신이나_게임중인_플레이어를_내보낼_수_없다() {
+            // given
+            User host = createAndSaveUser("host-session", "호스트유저");
+            User guest = createAndSaveUser("guest-session", "게스트유저");
+            Room room = Room.create(TEST_ROOM_ID, TEST_ROOM_TITLE, host.getUserId(), TEST_CAPACITY);
+            roomRepository.save(room);
+            playerRepository.create(activePlayer(host.getUserId(), TEST_ROOM_ID, host.getNickname()));
+            playerRepository.create(activePlayer(guest.getUserId(), TEST_ROOM_ID, guest.getNickname()));
+
+            // when then
+            assertThrowsCustomExceptionWithCode(
+                    () -> roomService.kickPlayer(TEST_ROOM_ID, host.getUserId(), host.getUserId()),
+                    RoomErrorCode.HOST_CANNOT_KICK_SELF.name());
+            room.startGame();
+            assertThrowsCustomExceptionWithCode(
+                    () -> roomService.kickPlayer(TEST_ROOM_ID, host.getUserId(), guest.getUserId()),
+                    RoomErrorCode.ROOM_IN_GAME.name());
+            assertThat(playerRepository.countByRoomId(TEST_ROOM_ID)).isEqualTo(2);
+            assertThat(room.hasKicked(guest.getUserId())).isFalse();
+        }
+
+        @Test
         void 플레이어가_방에서_정상적으로_퇴장한다() {
             // given
             User host = createAndSaveUser("host-session", "호스트유저");

@@ -127,6 +127,7 @@
 - 목록 조회는 전체 방 반환, 입장 가능 방(WAITING + 정원 미달) 우선 정렬
 - `INGAME` 상태 방은 입장 불가
 - 정원 초과 시 입장 불가
+- 방장이 내보낸 사람은 같은 방에 다시 입장 불가 (`Room.kickedUserIds`)
 
 ## Game Domain Working Memory
 

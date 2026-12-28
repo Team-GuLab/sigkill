@@ -22,6 +22,10 @@ public class Room extends BaseEntity {
      * 이 방에서 이미 낸 퀴즈. 다음 게임에서 같은 퀴즈가 나오지 않게 한다
      */
     private final Set<Long> askedQuizIds = new HashSet<>();
+    /**
+     * 방장이 내보낸 사람. 이 방에는 다시 들어올 수 없다
+     */
+    private final Set<Long> kickedUserIds = new HashSet<>();
 
     /**
      * private 생성자
@@ -73,6 +77,14 @@ public class Room extends BaseEntity {
      */
     public void changeHost(Long newHostId) {
         this.hostId = newHostId;
+    }
+
+    public void kick(Long userId) {
+        kickedUserIds.add(userId);
+    }
+
+    public boolean hasKicked(Long userId) {
+        return kickedUserIds.contains(userId);
     }
 
     public Set<Long> getAskedQuizIds() {

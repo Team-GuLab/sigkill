@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { setupRoom } from "../utils";
+import { ROUTE_PATHS } from "@/routes/paths";
+import { expectToBeVisibleInToast, setupRoom } from "../utils";
 
 test.describe("대기방 관련 웹소켓(STOMP) 이벤트 처리", () => {
   let contextB: BrowserContext;
@@ -51,6 +52,29 @@ test.describe("대기방 관련 웹소켓(STOMP) 이벤트 처리", () => {
       await expect(pageB.getByText("2/6")).toBeVisible();
       await expect(page.getByText("2/6")).toBeVisible();
 
+      await contextB.close();
+    });
+  });
+
+  test.describe("내보내기", () => {
+    test("방장이 내보낸 사람은 방 목록으로 돌아가고 다시 들어올 수 없다", async ({
+      page,
+      browser,
+    }) => {
+      const { contextB, pageB, roomTitle } = await setupRoom(page, browser);
+      await page.getByRole("button", { name: "참가자 내보내기" }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("listitem")
+        .getByRole("button")
+        .click();
+
+      await expectToBeVisibleInToast(pageB, "방장이 방에서 내보냈습니다.");
+      await expect(pageB).toHaveURL(ROUTE_PATHS.ROOM_LIST);
+      await expect(page.getByText("1/6")).toBeVisible();
+
+      await pageB.getByText(roomTitle).first().click();
+      await expectToBeVisibleInToast(pageB, "다시 들어갈 수 없습니다");
       await contextB.close();
     });
   });

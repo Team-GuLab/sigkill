@@ -65,6 +65,16 @@ public class RoomExitCoordinator {
         });
     }
 
+    public void kickPlayer(String roomId, Long hostId, Long targetUserId) {
+        roomLockManager.runWithLock(roomId, () -> {
+            Player target = playerRepository.findById(targetUserId).orElse(null);
+            completeExit(roomId, targetUserId, target, roomService.kickPlayer(roomId, hostId, targetUserId));
+            if (botUserService.isBotUser(targetUserId)) {
+                botUserService.deleteBotUser(targetUserId);
+            }
+        });
+    }
+
     /**
      * 연결이 끊긴 플레이어를 잠시 기다렸다가, 그때까지 돌아오지 않으면 내보낸다
      */

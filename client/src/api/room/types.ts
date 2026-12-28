@@ -59,6 +59,8 @@ export interface PlayerJoinMessage {
 export interface PlayerLeaveMessage {
   type: "PLAYER_LEFT";
   player: Player;
+  /** KICKED는 방장이 내보낸 것이다 */
+  reason: "LEFT" | "KICKED";
 }
 
 export interface PlayerReadyMessage {

@@ -4,7 +4,7 @@
 
 ## 1. 범위
 
-- 현재 구현/계약 범위: Room 도메인 이벤트 (`join`, `snapshot`, `bot`, `leave`, `ready`, `unready`), Game 도메인 이벤트 (`game/start`,
+- 현재 구현/계약 범위: Room 도메인 이벤트 (`join`, `snapshot`, `bot`, `leave`, `kick`, `ready`, `unready`), Game 도메인 이벤트 (`game/start`,
   `quiz/start`, `submit`, `quiz/end`, `game/end`), 연결 상태 확인 이벤트 (`ping`)
 - 마이그레이션 노트:
     - REST `GET /api/v1/rooms/{roomId}/availability` 삭제
@@ -256,12 +256,14 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
     "status": "READY",
     "role": "GUEST",
     "choiceNumber": 2
-  }
+  },
+  "reason": "LEFT"
 }
 ```
 
 추가 규칙:
 
+- `reason`: `LEFT`(스스로 나갔거나 연결이 끊김) | `KICKED`(방장이 내보냄)
 - 퇴장한 사용자가 방장이면 같은 채널로 `HOST_CHANGED`를 추가 전송한다.
   단, 새 방장 후보가 pending(입장 확정 전) 상태면 `HOST_CHANGED`는 즉시 전송되지 않고, 이후 `confirmJoin` 시점의 `PLAYER_JOIN`에서 `HOST` 역할로 관찰된다.
 - 마지막 1명이 퇴장하면 방이 삭제되며 `HOST_CHANGED`는 전송되지 않는다.
@@ -271,6 +273,23 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 - `PENDING` 플레이어는 room topic의 공개 멤버가 아니므로, 명시 퇴장/자동 퇴장/timeout 정리 어느 경우에도 `PLAYER_LEFT`나 `HOST_CHANGED`를 브로드캐스트하지 않는다.
 - 마지막 사람이 나가고 waiting room에 봇만 남으면 방은 내부적으로 closing 상태로 전환되며 새 입장은 `ROOM_CLOSING`으로 거부된다.
 - `leave` 또는 연결 종료 자체로는 서버가 game topic에 `GAME_LOADED`를 만들지 않는다.
+
+### 5.2.1 내보내기
+
+- SEND: `/app/room/kick`
+- SUBSCRIBE: `/topic/room/{roomId}`
+- Response type: `PLAYER_LEFT` (`reason`은 `KICKED`)
+
+```json
+{
+  "roomId": "1234",
+  "targetUserId": 2
+}
+```
+
+- 방장만 `WAITING` 상태의 방에서 다른 플레이어나 봇을 내보낼 수 있다. 어기면 `ONLY_HOST_CAN_KICK`, `HOST_CANNOT_KICK_SELF`, `ROOM_IN_GAME`으로 실패한다
+- 내보낸 사람이 그 방에 다시 REST 입장을 요청하면 `403 KICKED_FROM_ROOM`으로 거절한다
+- 화면은 방장이 3분 동안 아무 입력도 하지 않으면 대신 `leave`를 보낸다. 서버는 이를 스스로 나간 것과 구분하지 않는다
 
 ### 5.3 방장 변경(자동 이벤트)
 
@@ -778,7 +797,7 @@ Response type: `ERROR`
 주요 코드:
 
 - 비즈니스: `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_IN_GAME`, `HOST_CANNOT_READY`, `PLAYER_NOT_IN_ANY_ROOM`,
-  `PLAYER_NOT_IN_ROOM`, `PLAYER_NOT_ACTIVE`, `CANNOT_CREATE_BOT`, `CANNOT_LEAVE_DURING_GAME`,
+  `PLAYER_NOT_IN_ROOM`, `PLAYER_NOT_ACTIVE`, `CANNOT_CREATE_BOT`, `ONLY_HOST_CAN_KICK`, `HOST_CANNOT_KICK_SELF`, `CANNOT_LEAVE_DURING_GAME`,
   `NOT_ENOUGH_PLAYERS_TO_START`,
   `PLAYERS_NOT_READY`,
   `USER_ALREADY_IN_ROOM`,

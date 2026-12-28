@@ -11,8 +11,11 @@ import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAY
 import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ANY_ROOM;
 import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ROOM;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.CANNOT_LEAVE_DURING_GAME;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.HOST_CANNOT_KICK_SELF;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.HOST_CANNOT_READY;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.KICKED_FROM_ROOM;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.NOT_ENOUGH_PLAYERS_TO_START;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ONLY_HOST_CAN_KICK;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ONLY_HOST_CAN_START_GAME;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.PLAYERS_NOT_READY;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_CAPACITY_INVALID;
@@ -248,6 +251,9 @@ public class RoomService {
             }
 
             validateRoomJoinable(room);
+            if (room.hasKicked(userId)) {
+                throw new CustomException(KICKED_FROM_ROOM);
+            }
             Player player = Player.create(userId, roomId, user.getNickname(), user.getLook());
             playerRepository.create(player);
             return JoinRoomResult.createdPending(RoomInfoResponse.of(room));
@@ -356,6 +362,27 @@ public class RoomService {
      */
     public LeaveRoomResult abandonRoom(String roomId, Long userId) {
         return leaveRoom(roomId, userId, true);
+    }
+
+    /**
+     * 방장이 플레이어를 내보낸다. 내보낸 사람은 이 방에 다시 들어올 수 없다
+     */
+    public LeaveRoomResult kickPlayer(String roomId, Long hostId, Long targetUserId) {
+        validateRoomId(roomId);
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = getRoomOrThrow(roomId);
+            if (!room.getHostId().equals(hostId)) {
+                throw new CustomException(ONLY_HOST_CAN_KICK);
+            }
+            if (hostId.equals(targetUserId)) {
+                throw new CustomException(HOST_CANNOT_KICK_SELF);
+            }
+            validateRoomNotInGame(room);
+
+            PlayerLeftEvent playerLeftEvent = leaveRoom(roomId, targetUserId).playerLeftEvent();
+            room.kick(targetUserId);
+            return LeaveRoomResult.of(playerLeftEvent.asKicked());
+        });
     }
 
     private LeaveRoomResult leaveRoom(String roomId, Long userId, boolean isAllowedDuringGame) {

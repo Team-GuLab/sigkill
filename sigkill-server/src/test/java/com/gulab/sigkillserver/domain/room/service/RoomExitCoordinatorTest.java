@@ -137,6 +137,23 @@ class RoomExitCoordinatorTest {
         verify(messagingTemplate).convertAndSend("/topic/room/" + roomId, leaveRoomResult.playerLeftEvent());
     }
 
+    @Test
+    void 봇을_내보내면_봇_사용자도_지운다() {
+        // given
+        String roomId = "1001";
+        Player bot = saveActivePlayer(2L, roomId);
+        LeaveRoomResult result = LeaveRoomResult.of(PlayerLeftEvent.of(bot, 1L).asKicked());
+        when(roomService.kickPlayer(roomId, 1L, 2L)).thenReturn(result);
+        when(botUserService.isBotUser(2L)).thenReturn(true);
+
+        // when
+        roomExitCoordinator.kickPlayer(roomId, 1L, 2L);
+
+        // then
+        verify(messagingTemplate).convertAndSend("/topic/room/" + roomId, result.playerLeftEvent());
+        verify(botUserService).deleteBotUser(2L);
+    }
+
     @Nested
     class DisconnectTests {
 

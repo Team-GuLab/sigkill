@@ -235,6 +235,29 @@ class RoomLifecycleStompTest {
     }
 
     @Test
+    void 방장이_내보낸_사람은_방에서_빠지고_다시_들어올_수_없다() throws Exception {
+        // given
+        Client host = new Client();
+        String roomId = host.createRoom(6);
+        host.enter(roomId);
+        Client guest = new Client();
+        guest.join(roomId);
+        guest.enter(roomId);
+        host.waitForMessage("PLAYER_JOIN", guest);
+
+        // when: 방장이 아닌 사람의 요청은 거절된다
+        guest.sendJson("/app/room/kick", Map.of("roomId", roomId, "targetUserId", host.userId));
+        assertThat(guest.waitForMessage("ERROR").path("code").asText()).isEqualTo("ONLY_HOST_CAN_KICK");
+        host.sendJson("/app/room/kick", Map.of("roomId", roomId, "targetUserId", guest.userId));
+
+        // then
+        guest.waitForMessage("PLAYER_LEFT", guest);
+        assertThat(guest.messages("PLAYER_LEFT").getLast().path("reason").asText()).isEqualTo("KICKED");
+        assertThat(guest.join(roomId)).isEqualTo(403);
+        assertThat(host.playerIdsInRoom(roomId)).containsExactly(host.userId);
+    }
+
+    @Test
     void 가득_찬_방에_봇을_더_추가해도_방장은_방에_남는다() throws Exception {
         // given
         Client host = new Client();

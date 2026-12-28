@@ -5,10 +5,12 @@ import SoundButton from "@/components/common/sound-button";
 import AddBotButton from "@/components/room/add-bot-button";
 import GameStartButton from "@/components/room/game-start-button";
 import InviteButton from "@/components/room/invite-button";
+import KickButton from "@/components/room/kick-button";
 import LeaveButton from "@/components/room/leave-button";
 import LobbyStage from "@/components/room/lobby-stage";
 import ReadyButton from "@/components/room/ready-button";
 import { useEntryAction } from "@/hooks/room/use-entry-action";
+import { useHostIdle } from "@/hooks/room/use-host-idle";
 import { useMusic } from "@/hooks/use-music";
 import { useSubscribeRoom } from "@/hooks/room/use-subscribe-room";
 import { useRoomInfo, usePlayers } from "@/store/room-store";
@@ -26,6 +28,7 @@ export default function WaitingRoom() {
   const me = players.find(({ userId }) => userId === myUserId);
   const isHost = me?.role === "HOST";
   useEntryAction(roomId, me);
+  useHostIdle(roomId, isHost);
   const guests = players.filter(({ role }) => role === "GUEST");
   const isAllGuestsReady =
     guests.length > 0 && guests.every(({ status }) => status === "READY");
@@ -44,6 +47,7 @@ export default function WaitingRoom() {
             </p>
           )}
         </div>
+        {isHost && <KickButton roomId={roomId} guests={guests} />}
         <SoundButton />
       </header>
 
