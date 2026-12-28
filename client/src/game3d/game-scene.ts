@@ -461,6 +461,7 @@ export class GameScene {
       this.removePlayer(userId);
     }
 
+    const isWatching = actors.some(({ isMe, isAlive }) => isMe && !isAlive);
     actors.forEach((actor, index) => {
       const player =
         this.players.get(actor.userId) ??
@@ -498,6 +499,9 @@ export class GameScene {
         if (stage === "RESULT") return;
         if (character.isAlive || character.isDying) character.becomeGhost();
       }
+      // 갓 탈락한 유령은 결과를 보는 동안 또렷하고, 다음 문제부터 생존자의 화면에서 옅어진다
+      if (isWatching) character.isFaded = false;
+      else if (stage === "ANSWERING") character.isFaded = !actor.isAlive;
       if (actor.choiceNumber !== undefined) {
         this.sendTo(character, actor.choiceNumber);
       }
@@ -556,7 +560,8 @@ export class GameScene {
       .filter(
         ({ character }) =>
           character !== except &&
-          (character.isAlive || character.zone !== null),
+          // 생존자는 유령이 차지한 자리에도 설 수 있다
+          (character.isAlive || (character.zone !== null && !except?.isAlive)),
       )
       .map(({ character }) => character.destination);
   }
@@ -565,7 +570,7 @@ export class GameScene {
   private sendTo(character: Character, zone: number) {
     if (character.zone === zone) return;
     character.zone = zone;
-    this.onSound("MOVE", character.isMe ? 1 : 0.35);
+    if (!character.isFaded) this.onSound("MOVE", character.isMe ? 1 : 0.35);
     character.moveTo(this.findSlot(zone, character));
   }
 

@@ -127,7 +127,7 @@ public class BotOrchestrator {
     @EventListener
     public void onQuizStarted(QuizStartEvent event) {
         try {
-            // 탈락한 봇도 사람처럼 끝까지 답을 고른다
+            // 탈락한 봇도 사람처럼 게임이 끝날 때까지 답을 고른다
             List<Long> botUserIds = gamePlayerRepository.getByGameId(event.gameId()).stream()
                     .map(GamePlayer::getUserId)
                     .filter(botUserService::isBotUser)

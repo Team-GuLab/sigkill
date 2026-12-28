@@ -304,7 +304,7 @@ public class GameService {
                 boolean isCorrect = correctUserIds.contains(gp.getUserId());
                 QuizResult quizResult = isCorrect ? QuizResult.CORRECT : QuizResult.WRONG;
 
-                // 탈락한 사람도 계속 풀고 결과를 받지만, 순위를 정하는 점수는 오르지 않는다
+                // 생존자가 있는 동안 탈락한 사람도 풀고 결과를 받지만, 순위를 정하는 점수는 오르지 않는다
                 if (gp.isAlive()) {
                     if (isCorrect) {
                         gp.addScore(1);
@@ -328,7 +328,7 @@ public class GameService {
 
             // 게임 종료 판별
             GameEndEvent gameEndEvent = null;
-            if (isLastQuiz(game)) {
+            if (isGameOver(game, gamePlayers)) {
                 gameEndEvent = endGame(player.getUserId(), room.getRoomId(), game.getGameId());
             }
 
@@ -352,12 +352,12 @@ public class GameService {
             Game game = getGameOrThrow(gameId);
             validateGameInProgress(room, game);
 
-            if (!isLastQuiz(game)) {
+            List<GamePlayer> gamePlayers = gamePlayerRepository.getByGameId(gameId);
+            if (!isGameOver(game, gamePlayers)) {
                 throw new CustomException(GAME_IN_PROGRESS);
             }
 
             // 게임 결과 확인
-            List<GamePlayer> gamePlayers = gamePlayerRepository.getByGameId(gameId);
             GameEndReason reason = determineGameEndReason(gamePlayers);
             List<GameRankingInfo> rankings = gameEventBuilder.buildRankings(gamePlayers);
             long occurredAt = Instant.now().toEpochMilli();
@@ -392,6 +392,13 @@ public class GameService {
         }
         room.addAskedQuizzes(quizIds);
         return quizIds;
+    }
+
+    /**
+     * 생존자가 없으면 문제가 남았어도 끝난다
+     */
+    private boolean isGameOver(Game game, List<GamePlayer> gamePlayers) {
+        return isLastQuiz(game) || gamePlayers.stream().noneMatch(GamePlayer::isAlive);
     }
 
     private boolean isLastQuiz(Game game) {

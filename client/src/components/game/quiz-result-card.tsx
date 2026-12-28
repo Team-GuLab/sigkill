@@ -39,7 +39,9 @@ export default function QuizResultCard() {
   const deadCount = records.filter(({ playerResults }) =>
     playerResults.some(p => p.userId === user?.userId && p.status === "DEAD"),
   ).length;
-  const isLastQuiz = quiz.currentQuizIndex === quiz.totalQuizCount;
+  const isGameOver =
+    quiz.currentQuizIndex === quiz.totalQuizCount ||
+    playerResults.every(({ status }) => status === "DEAD");
   const correctChoice = quiz.choices.find(
     ({ number }) => number === answer.correctChoiceNumber,
   );
@@ -66,9 +68,9 @@ export default function QuizResultCard() {
       <p className="text-muted-foreground mt-0.5 break-keep">
         {answer.explanation}
       </p>
-      {deadCount === 1 && !isLastQuiz && (
+      {deadCount === 1 && !isGameOver && (
         <p className="text-primary mt-2 font-medium break-keep">
-          유령이 되어도 남은 문제를 계속 풀 수 있어요.
+          게임이 끝날 때까지 유령으로 계속 풀 수 있어요.
         </p>
       )}
     </div>
