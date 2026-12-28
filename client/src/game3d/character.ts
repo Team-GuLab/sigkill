@@ -1,4 +1,5 @@
 import {
+  Color,
   Group,
   LatheGeometry,
   MathUtils,
@@ -96,16 +97,29 @@ const createGhostDetails = () => {
   return mergeParts(root);
 };
 
-const GHOST_GEOMETRY = createGhostGeometry();
-const GHOST_DETAILS = createGhostDetails();
-const GHOST_OPACITY = 0.78;
+const GHOST_SIZE = 1.2;
+const GHOST_GEOMETRY = createGhostGeometry().scale(
+  GHOST_SIZE,
+  GHOST_SIZE,
+  GHOST_SIZE,
+);
+const GHOST_DETAILS = createGhostDetails().scale(
+  GHOST_SIZE,
+  GHOST_SIZE,
+  GHOST_SIZE,
+);
+/** 누구였는지 알 수 있게 유령에 남기는 몸 색의 비율 */
+const GHOST_TINT = 0.45;
+/** 구역에 떠 있는 유령의 그림자 진하기 */
+const GHOST_SHADOW = 0.6;
+const GHOST_OPACITY = 0.88;
 /** 생존자의 화면을 가리지 않도록 옅어진 유령 */
 const FADED_OPACITY = 0.4;
 const GHOST_MATERIAL = new MeshStandardMaterial({
   color: "#f5f8ff",
   roughness: 0.8,
   emissive: "#9db8ff",
-  emissiveIntensity: 0.25,
+  emissiveIntensity: 0.12,
   transparent: true,
   opacity: GHOST_OPACITY,
 });
@@ -133,8 +147,6 @@ export class Character {
   /** 생존자의 화면에서 옅게 보이는 유령인지 여부 */
   isFaded = false;
   cheerUntil = 0;
-  /** 갓 탈락한 유령이 다음 문제를 기다리는 자리 */
-  ghostSlot: Point = { x: 0, z: 0 };
 
   private readonly slime: Slime;
   private readonly ghost = new Group();
@@ -172,6 +184,7 @@ export class Character {
     this.destination = start;
     this.effects = effects;
     this.slime = new Slime(look);
+    this.ghostMaterial.color.lerp(new Color(this.color), GHOST_TINT);
 
     addMesh(this.ghost, GHOST_GEOMETRY, this.ghostMaterial);
     addMesh(this.ghost, GHOST_DETAILS, this.ghostDetailMaterial);
@@ -198,7 +211,7 @@ export class Character {
   get labelOffset() {
     if (!this.group.visible || this.isFaded) return null;
     if (this.ghost.visible) {
-      return new Vector3(0, this.ghost.position.y + 1.15, 0);
+      return new Vector3(0, this.ghost.position.y + 1.35, 0);
     }
     if (this.death) {
       return this.death.isCarriedAway ? null : new Vector3(0, 0.7, 0);
@@ -271,11 +284,12 @@ export class Character {
     this.group.visible = true;
     this.slime.group.visible = false;
     this.mine.visible = this.isMe;
-    this.contact.visible = false;
+    this.contact.material.opacity = 0;
+    this.contact.scale.setScalar(1);
     this.ghost.visible = true;
     this.ghost.scale.setScalar(1);
-    this.zone = null;
-    this.moveTo(this.ghostSlot);
+    // 함정이 멀리 데려갔어도 서 있던 자리로 돌아온다
+    this.moveTo(this.destination);
   }
 
   wearCrown() {
@@ -313,6 +327,13 @@ export class Character {
     );
     this.ghostMaterial.opacity = opacity;
     this.ghostDetailMaterial.opacity = opacity / GHOST_OPACITY;
+
+    this.contact.material.opacity = MathUtils.damp(
+      this.contact.material.opacity,
+      this.zone === null || this.isFaded ? 0 : GHOST_SHADOW,
+      6,
+      delta,
+    );
 
     let arc = 0;
     let speedX = 0;

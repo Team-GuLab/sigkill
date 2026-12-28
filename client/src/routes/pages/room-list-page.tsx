@@ -45,7 +45,7 @@ export default function RoomListPage() {
     <div className="wide:max-w-6xl wide:grid-cols-[minmax(0,1fr)_minmax(16rem,24%)] wide:gap-x-10 wide:px-8 mx-auto grid min-h-0 w-full max-w-5xl flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-x-3 px-4">
       <header className="flex items-center gap-2 pt-6 pb-2">
         <h1 className="font-display text-[1.8125rem] leading-tight">방 목록</h1>
-        <SoundButton className="size-9" />
+        <SoundButton />
       </header>
       <div className="wide:row-span-2 wide:self-end wide:justify-self-center wide:pt-4 max-w-full min-w-0 self-end justify-self-end">
         <Profile />

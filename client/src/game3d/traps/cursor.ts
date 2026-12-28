@@ -50,17 +50,17 @@ const createCursorGeometry = () => {
 
 const createBinGeometry = () => {
   const root = new Group();
-  const color = "#dfe8f7";
+  const color = "#8592b4";
   for (let i = 0; i < 4; i++) {
     const hoop = new TorusGeometry(
       0.8 + i * 0.09,
-      i === 3 ? 0.07 : 0.03,
+      i === 3 ? 0.09 : 0.045,
       6,
       28,
     );
     addPart(root, hoop, color, 0, 0.05 + i * 0.55, 0).rotation.x = Math.PI / 2;
   }
-  const wire = new CylinderGeometry(0.018, 0.018, 1.72, 4);
+  const wire = new CylinderGeometry(0.032, 0.032, 1.72, 4);
   for (let i = 0; i < 20; i++) {
     const angle = (i / 20) * Math.PI * 2;
     const outward = new Vector3(Math.cos(angle), 0, Math.sin(angle));

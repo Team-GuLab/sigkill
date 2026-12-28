@@ -19,7 +19,7 @@ import { getDirection, ramp, STRIKE_DELAY, type TrapFactory } from "./trap";
 
 const ARM = 3.3;
 const SWING_TIME = 0.13;
-const RAISED_ANGLE = 1.5;
+const RAISED_ANGLE = 1;
 
 const SIDE_GEOMETRY = new CylinderGeometry(1.06, 1.06, 1.05, 40, 1, true);
 const SIDE_MATERIAL = new MeshStandardMaterial({

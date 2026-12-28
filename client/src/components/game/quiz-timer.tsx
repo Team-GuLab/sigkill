@@ -33,7 +33,7 @@ export default function QuizTimer() {
   const isUrgent = seconds <= URGENT_SECONDS;
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex w-full items-center gap-3">
       <div className="bg-muted h-3 flex-1 overflow-hidden rounded-full">
         <div
           className="animate-quiz-gauge h-full"
@@ -52,7 +52,7 @@ export default function QuizTimer() {
         key={isUrgent ? seconds : undefined}
         role="timer"
         className={cn(
-          "font-display w-9 text-center text-[2rem] leading-none tabular-nums",
+          "font-display w-11 text-center text-[2.5rem] leading-none tabular-nums",
           isUrgent && "text-destructive animate-sign-pop",
         )}
       >

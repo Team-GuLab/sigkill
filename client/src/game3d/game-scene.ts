@@ -25,11 +25,11 @@ import { Keycap, type KeyTone } from "./keycap";
 import {
   ARENA_DEPTH,
   findZoneAt,
-  getGhostSlot,
   getRandomSpot,
   getZoneCenter,
   getZoneSlot,
   isCrowded,
+  SLOT_COUNT,
   type Point,
 } from "./layout";
 import { DROP_DELAYS, Podium, PODIUM_FIT_POINTS } from "./podium";
@@ -55,7 +55,7 @@ const TRAP_DELAY = 0.45;
 /** 구역마다 함정이 차례로 떨어지는 간격(초) */
 const TRAP_STAGGER = 0.12;
 /** 타격 순간 화면을 멈춰 무게감을 주는 시간(초) */
-const HIT_STOP = 0.05;
+const HIT_STOP = 0.1;
 /** 남은 시간을 초마다 소리로 알리기 시작하는 시점(초) */
 const TICK_FROM = 3;
 const PRESS_DEPTH = 0.22;
@@ -72,11 +72,11 @@ const CONFETTI_INTERVAL = 0.7;
 const CONFETTI_COUNT = 3;
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 
-// 화면 안에 항상 들어와야 하는 지점 (경기장 모서리 + 뒤편 유령 머리)
+// 화면 안에 항상 들어와야 하는 지점 (경기장 모서리 + 뒤편에 선 캐릭터의 이름표)
 const FIT_POINTS = [-1, 1].flatMap(side => [
   new Vector3((side * CASE_WIDTH) / 2, DESK_Y, CASE_DEPTH / 2),
   new Vector3((side * CASE_WIDTH) / 2, 0, -CASE_DEPTH / 2),
-  new Vector3(side * 3, 3.2, -ARENA_DEPTH / 2 - 0.6),
+  new Vector3(side * 3, 2.4, -ARENA_DEPTH / 2),
 ]);
 
 const MAX_PIXEL_RATIO = 2;
@@ -84,12 +84,12 @@ const LOW_PIXEL_RATIO = 1.25;
 const SLOW_FPS = 40;
 const FPS_WINDOW = 2000;
 
-const LABEL_GAP = 2;
+const LABEL_GAP = 4;
 /** 이름표가 화면 옆으로 잘리지 않게 두는 여백(px) */
-const LABEL_MARGIN = 4;
+const LABEL_MARGIN = 10;
 // 가로로 눕힌 휴대폰은 경기장이 작아 글자를 키우지 않는다
 const LABEL_CLASS =
-  "font-display shadow-label absolute top-0 left-0 flex max-w-34 items-center gap-1 rounded-full px-2 py-0.5 text-xs [@media(min-width:40rem)_and_(min-height:37rem)]:text-sm";
+  "font-display shadow-label absolute top-0 left-0 flex max-w-34 items-center gap-1 rounded-full px-2 py-0.5 text-xs [@media(min-width:40rem)_and_(min-height:37rem)]:max-w-52 [@media(min-width:40rem)_and_(min-height:37rem)]:text-sm";
 /** 내 이름표는 파란 바탕이라 아이콘도 글자처럼 희게 둔다 */
 const createLabelIcon = (path: string, color: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 ${color} in-data-mine:text-white"><path d="${path}"/></svg>`;
@@ -443,7 +443,6 @@ export class GameScene {
         this.players.get(actor.userId) ??
         this.addPlayer(actor, isFirst ? 0.2 + index * DROP_STAGGER : 0);
       const { character, label } = player;
-      character.ghostSlot = getGhostSlot(index, actors.length);
 
       const isReady = Boolean(actor.isReady);
       if (isReady && !player.isReady) character.cheerUntil = this.time + 0.6;
@@ -459,9 +458,8 @@ export class GameScene {
       ]
         .filter(Boolean)
         .join("");
-      // 문제를 푸는 동안에는 이름이 선지를 가리므로 숨기고, 정답을 볼 때는 내 이름만 띄운다
-      if (stage === "ANSWERING" || (stage === "RESULT" && !actor.isMe))
-        html = "";
+      // 문제가 나와 있는 동안에는 이름이 선지와 다른 캐릭터를 가리므로 숨긴다
+      if (stage === "ANSWERING" || stage === "RESULT") html = "";
       if (player.labelHtml !== html) {
         player.labelHtml = html;
         label.innerHTML = html;
@@ -538,8 +536,10 @@ export class GameScene {
   private findSlot(zone: number, except?: Character) {
     const others = this.getDestinations(except);
     // 앞뒤 줄 간격(0.9)보다 작아야 뒷줄이 비어 있을 때 찬 자리로 오해하지 않는다
+    const last = SLOT_COUNT - 1;
     let slot = 0;
-    while (slot < 5 && isCrowded(getZoneSlot(zone, slot), others, 0.8)) slot++;
+    while (slot < last && isCrowded(getZoneSlot(zone, slot), others, 0.8))
+      slot++;
     return getZoneSlot(zone, slot);
   }
 
@@ -744,8 +744,8 @@ export class GameScene {
       const spare = frameHeight * 0.97 - (bottom - top);
       if (right > (0.97 * frame.width) / width || spare < 0) continue;
 
-      // 남는 공간은 결과 알림이 뜨는 위쪽에 더 많이 둔다
-      const target = frame.top + frameHeight * 0.985 - spare * 0.3;
+      // 남는 공간은 결과 알림과 유령이 있는 위쪽에 더 많이 둔다
+      const target = frame.top + frameHeight * 0.985 - spare * 0.1;
       this.fit = {
         distance,
         offsetX: width / 2 - (frame.left + frame.width / 2),

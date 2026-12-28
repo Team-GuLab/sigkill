@@ -86,7 +86,9 @@ export default function GameResult({ gameEnd }: GameResultProps) {
                   <li
                     key={userId}
                     className={cn(
-                      "flex h-10 items-center gap-2 text-[0.9375rem]",
+                      "flex h-11 items-center gap-2 text-[0.9375rem]",
+                      isMe &&
+                        "bg-accent -mx-2.5 rounded-2xl px-2.5 text-[1.0625rem] font-bold",
                       // 시상대에 보이는 사람은 스크린리더만 읽는다
                       scene && position < PODIUM_SIZE && "sr-only",
                     )}
@@ -102,13 +104,13 @@ export default function GameResult({ gameEnd }: GameResultProps) {
                     <span
                       className={cn(
                         "min-w-0 flex-1 truncate",
-                        isMe && "text-primary font-bold",
+                        isMe && "text-primary",
                       )}
                     >
                       {nickname}
                       {isDead && <span className="sr-only">(탈락)</span>}
                     </span>
-                    <span className="font-medium">{score}점</span>
+                    <span>{score}점</span>
                   </li>
                 );
               },

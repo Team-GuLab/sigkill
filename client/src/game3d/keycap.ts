@@ -13,9 +13,8 @@ export type KeyTone = "NEUTRAL" | "SELECTED" | "CORRECT" | "WRONG";
 
 const FONT = `"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
 const PIXELS_PER_UNIT = 180;
-const TEXT_AREA_HEIGHT = 215;
 /** 색을 구분하기 어려워도 알 수 있게, 캐릭터에 가리지 않는 선지 앞에 붙이는 표시 */
-const MARKS: Partial<Record<KeyTone, string>> = {
+const MARKS: Partial<Record<KeyTone, string>> & { CORRECT: string } = {
   CORRECT: "✓\u00a0",
   WRONG: "×\u00a0",
 };
@@ -23,6 +22,10 @@ const MARKS: Partial<Record<KeyTone, string>> = {
 // 옆면을 비스듬히 깎은 만큼 윗면이 작다
 const TOP_WIDTH = KEY_WIDTH - 0.46;
 const TOP_DEPTH = KEY_DEPTH - 0.46;
+/** 캐릭터가 서는 뒤쪽을 뺀, 선지가 들어가는 앞쪽의 높이(px) */
+const TEXT_AREA_HEIGHT = TOP_DEPTH * PIXELS_PER_UNIT - 350;
+const MAX_FONT_SIZE = Math.min(138, Math.floor(TEXT_AREA_HEIGHT / 2));
+const LINE_HEIGHT = 1.15;
 const STIFFNESS = 420;
 const DAMPING = 24;
 
@@ -76,7 +79,7 @@ const wrapText = (
     }
     const breakAt = line.lastIndexOf(" ");
     lines.push(breakAt > 0 ? line.slice(0, breakAt) : line);
-    line = (breakAt > 0 ? line.slice(breakAt + 1) : "") + char;
+    line = ((breakAt > 0 ? line.slice(breakAt + 1) : "") + char).trimStart();
   }
   return [...lines, line.trim()].filter(Boolean);
 };
@@ -176,32 +179,43 @@ export class Keycap {
     context.textAlign = "left";
     context.fillText(String(this.zone), 48, 42);
 
-    // 단어가 잘리지 않고 아래쪽 영역에 들어갈 때까지 글자를 줄인다 (긴 선지는 세 줄)
-    const label = `${MARKS[tone] ?? ""}${text}`;
+    if (text) this.drawText(context, text, MARKS[tone] ?? "");
+    this.texture.needsUpdate = true;
+  }
+
+  /** 캐릭터가 서지 않는 앞쪽에 선지를 적는다 */
+  private drawText(
+    context: CanvasRenderingContext2D,
+    text: string,
+    mark: string,
+  ) {
+    const { width, height } = this.canvas;
     const maxWidth = width - 80;
+    // 표시가 붙을 때 글자 크기와 줄이 바뀌지 않게 늘 그 자리까지 셈한다
+    const label = `${MARKS.CORRECT}${text}`;
     const isTooLong = (word: string) =>
       context.measureText(word).width > maxWidth;
-    let fontSize = 108;
+    let fontSize = MAX_FONT_SIZE;
     let lines: string[];
+    // 단어가 잘리지 않고 영역에 들어갈 때까지 줄인다 (긴 선지는 세 줄)
     do {
       fontSize -= 6;
       context.font = `800 ${fontSize}px ${FONT}`;
       lines = wrapText(context, label, maxWidth);
     } while (
       fontSize > 36 &&
-      (lines.length * fontSize > TEXT_AREA_HEIGHT ||
+      (lines.length * fontSize * LINE_HEIGHT > TEXT_AREA_HEIGHT ||
         label.split(" ").some(isTooLong))
     );
+    lines[0] = lines[0].replace(MARKS.CORRECT, mark);
 
     context.fillStyle = CAP_TEXT;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    const lineHeight = fontSize * 1.15;
+    const middle = height - 30 - TEXT_AREA_HEIGHT / 2;
     lines.forEach((line, index) => {
-      const offset = (index - (lines.length - 1) / 2) * lineHeight;
-      context.fillText(line, width / 2, height - 138 + offset);
+      const offset = (index - (lines.length - 1) / 2) * fontSize * LINE_HEIGHT;
+      context.fillText(line, width / 2, middle + offset);
     });
-
-    this.texture.needsUpdate = true;
   }
 }

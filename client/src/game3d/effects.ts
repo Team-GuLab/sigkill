@@ -169,7 +169,7 @@ export class Effects {
           velocity: direction
             .multiplyScalar(speed)
             .setY(0.5 + Math.random() * 0.8),
-          size: 0.05 + Math.random() * 0.04 * Math.min(2.5, speed),
+          size: 0.06 + Math.random() * 0.07 * Math.min(2.5, speed),
           life: 0.5 + Math.random() * 0.4,
         },
         "#ffffff",
@@ -242,7 +242,7 @@ export class Effects {
       const { mesh, size, elapsed } = shockwave;
       const progress = Math.min(1, elapsed / SHOCKWAVE_TIME);
       mesh.scale.setScalar(size * (0.4 + 0.6 * (1 - (1 - progress) ** 3)));
-      mesh.material.opacity = (1 - progress) * 0.3;
+      mesh.material.opacity = (1 - progress) * 0.8;
       if (progress < 1) return true;
       this.group.remove(mesh);
       mesh.material.dispose();

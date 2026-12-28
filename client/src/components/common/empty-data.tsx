@@ -18,7 +18,7 @@ export function EmptyData({
   onButtonClick,
 }: EmptyDataProps) {
   return (
-    <div className="wide:flex-row wide:gap-8 wide:py-0 my-auto flex flex-col items-center justify-center gap-5 p-4 text-center">
+    <div className="my-auto flex flex-col items-center justify-center gap-5 p-4 text-center [@media(max-height:30rem)]:flex-row [@media(max-height:30rem)]:gap-8 [@media(max-height:30rem)]:py-0">
       {image}
       <div className="flex flex-col items-center gap-5">
         <p className="font-display text-xl break-keep">{title}</p>
