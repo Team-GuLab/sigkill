@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
 import { addBots, createRoom, expectToBeVisibleInToast, login } from "../utils";
 
-/** 연결이 끊긴 플레이어를 서버가 내보내는 5초보다 넉넉히 긴 시간(ms) */
+/** 연결이 끊긴 플레이어를 테스트 서버가 내보내는 5초보다 넉넉히 긴 시간(ms) */
 const AFTER_GRACE = 7000;
 
 /** 다섯 문제를 모두 풀고 결과가 나올 때까지의 시간(ms). 모두 탈락하면 더 일찍 끝난다 */

@@ -49,7 +49,7 @@ class RoomLifecycleStompTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     /**
-     * 연결이 끊긴 플레이어를 내보내는 5초보다 넉넉히 긴 시간
+     * 연결이 끊긴 플레이어를 내보내는 시간(테스트 설정 5초)보다 넉넉히 긴 시간
      */
     private static final Duration AFTER_GRACE = Duration.ofSeconds(7);
 
@@ -63,7 +63,7 @@ class RoomLifecycleStompTest {
     private SimpUserRegistry userRegistry;
 
     @Test
-    void 연결이_끊겨도_5초_안에_다시_연결하면_방에_남는다() throws Exception {
+    void 연결이_끊겨도_대기_시간_안에_다시_연결하면_방에_남는다() throws Exception {
         // given
         Client host = new Client();
         String roomId = host.createRoom(6);

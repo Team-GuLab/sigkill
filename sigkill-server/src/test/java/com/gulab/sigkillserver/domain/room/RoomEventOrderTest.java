@@ -31,6 +31,7 @@ import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.security.Principal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -77,7 +78,8 @@ class RoomEventOrderTest {
             new PendingRoomJoinOrchestrator(taskScheduler, roomService, cleanupService);
     private final RoomExitCoordinator roomExitCoordinator = new RoomExitCoordinator(
             roomService, roomLockManager, pendingRoomJoinOrchestrator, playerRepository, messagingTemplate,
-            cleanupService, botUserService, mock(SimpUserRegistry.class), taskScheduler
+            cleanupService, botUserService, mock(SimpUserRegistry.class), taskScheduler,
+            Duration.ofSeconds(30)
     );
     private final BotOrchestrator botOrchestrator = new BotOrchestrator(
             botUserService, roomService, roomRepository, playerRepository, roomLockManager, gameService,

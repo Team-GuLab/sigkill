@@ -3,6 +3,7 @@ package com.gulab.sigkillserver.domain.room.service;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -18,6 +19,7 @@ import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerLeftEvent;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -48,7 +50,8 @@ class RoomExitCoordinatorTest {
             waitingBotRoomCleanupService,
             botUserService,
             simpUserRegistry,
-            taskScheduler
+            taskScheduler,
+            Duration.ofSeconds(30)
     );
 
     private Player saveActivePlayer(Long userId, String roomId) {
@@ -179,6 +182,26 @@ class RoomExitCoordinatorTest {
 
             // then
             verify(roomService, never()).leaveRoom(ROOM_ID, USER_ID);
+        }
+
+        @Test
+        void 돌아왔다가_또_끊기면_마지막에_끊긴_때부터_다시_기다린다() {
+            // given
+            Player player = saveActivePlayer(USER_ID, ROOM_ID);
+            ArgumentCaptor<Runnable> leaves = ArgumentCaptor.forClass(Runnable.class);
+            when(roomService.leaveRoom(ROOM_ID, USER_ID))
+                    .thenReturn(LeaveRoomResult.of(PlayerLeftEvent.of(player, 99L)));
+
+            // when
+            roomExitCoordinator.scheduleLeaveByDisconnect(player);
+            roomExitCoordinator.scheduleLeaveByDisconnect(player);
+            verify(taskScheduler, times(2)).schedule(leaves.capture(), any(Instant.class));
+
+            // then
+            leaves.getAllValues().getFirst().run();
+            verify(roomService, never()).leaveRoom(ROOM_ID, USER_ID);
+            leaves.getAllValues().getLast().run();
+            verify(roomService).leaveRoom(ROOM_ID, USER_ID);
         }
 
         @Test

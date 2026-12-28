@@ -1,7 +1,5 @@
 package com.gulab.sigkillserver.domain.room.service;
 
-import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.DISCONNECT_GRACE_MILLIS;
-
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.bot.service.BotUserService;
 import com.gulab.sigkillserver.domain.bot.service.WaitingBotRoomCleanupService;
@@ -10,11 +8,13 @@ import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.dto.rest.response.LeaveRoomResult;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.function.BiFunction;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -38,6 +38,8 @@ public class RoomExitCoordinator {
     private final SimpUserRegistry simpUserRegistry;
     @Qualifier("gameTaskScheduler")
     private final TaskScheduler taskScheduler;
+    @Value("${app.disconnect-grace}")
+    private final Duration disconnectGrace;
 
     public void leaveRoom(String roomId, Long userId) {
         roomLockManager.runWithLock(roomId, () -> {
@@ -57,13 +59,18 @@ public class RoomExitCoordinator {
     }
 
     /**
-     * 연결이 끊긴 플레이어를 잠시 기다렸다가, 그때까지 돌아오지 않으면 내보낸다
+     * 연결이 끊긴 플레이어를 잠시 기다렸다가, 그때까지 돌아오지 않으면 내보낸다. 그사이 또 끊기면 그때부터 다시 기다린다
      */
     public void scheduleLeaveByDisconnect(Player player) {
+        int disconnectCount = player.countDisconnect();
         try {
             taskScheduler.schedule(
-                    () -> leaveIfStillDisconnected(player),
-                    Instant.now().plusMillis(DISCONNECT_GRACE_MILLIS)
+                    () -> {
+                        if (player.isLastDisconnect(disconnectCount)) {
+                            leaveIfStillDisconnected(player);
+                        }
+                    },
+                    Instant.now().plus(disconnectGrace)
             );
         } catch (TaskRejectedException e) {
             // 서버가 꺼지면서 연결이 끊긴 경우. 방 정보도 함께 사라지므로 할 일이 없다
