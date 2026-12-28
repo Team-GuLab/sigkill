@@ -153,9 +153,6 @@ export const useGamePlayers = () => useGameStore(state => state.players);
 export const useGameQuizRecords = () =>
   useGameStore(state => state.quizRecords);
 
-export const useIsInGame = () =>
-  useGameStore(state => state.phase.status !== "IDLE");
-
 export const useGameQuiz = () =>
   useGameStore(state => {
     const { phase } = state;

@@ -17,7 +17,6 @@ import com.gulab.sigkillserver.domain.user.exception.UserErrorCode;
 import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
-import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import jakarta.servlet.http.HttpSession;
 import java.util.Optional;
@@ -44,7 +43,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setup() {
-        userRepository = new UserMemoryRepository();
+        userRepository = new UserRepository();
         userService = new UserService(userRepository);
         mockSession = mock(HttpSession.class);
         SecurityContextHolder.clearContext();
@@ -323,7 +322,7 @@ class UserServiceTest {
         // given
         long oldUserId = createGuestUserWithSession("old-session").userId();
         Thread.sleep(5);
-        UserRepository restarted = new UserMemoryRepository();
+        UserRepository restarted = new UserRepository();
 
         // when
         User newUser = restarted.save(User.create("new-session", TEST_NICKNAME, TEST_ROLE));

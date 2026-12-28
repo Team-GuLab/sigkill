@@ -17,10 +17,9 @@ import {
 } from "../shapes";
 import {
   getDirection,
-  LEAVE_AT,
+  getLeave,
   ramp,
   STRIKE_DELAY,
-  TRAP_DURATION,
   type TrapFactory,
 } from "./trap";
 
@@ -155,7 +154,7 @@ export const createHammer: TrapFactory = (
       const bounce = Math.exp(-after * 9) * Math.abs(Math.sin(after * 16));
       // 때린 뒤 바로 들어 올려 납작해진 모습을 보여준다
       const lift = MathUtils.smoothstep(after, 0.3, 0.6) * 0.95;
-      const leave = MathUtils.smoothstep(elapsed, LEAVE_AT, TRAP_DURATION);
+      const leave = getLeave(elapsed);
 
       arm.rotation.z =
         (RAISED_ANGLE + pull) * (1 - swing ** 3) +

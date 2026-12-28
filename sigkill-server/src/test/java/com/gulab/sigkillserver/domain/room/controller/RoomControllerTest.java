@@ -41,7 +41,7 @@ class RoomControllerTest {
         // given
         RoomInfoResponse roomInfoResponse = new RoomInfoResponse(ROOM_ID, "테스트 방", USER_ID, 6, RoomStatus.WAITING);
         when(roomService.joinRoom(ROOM_ID, USER_ID)).thenReturn(
-                RoomService.JoinRoomResult.createdPending(roomInfoResponse)
+                new RoomService.JoinRoomResult(roomInfoResponse, true)
         );
 
         // when
@@ -57,7 +57,7 @@ class RoomControllerTest {
         // given
         RoomInfoResponse roomInfoResponse = new RoomInfoResponse(ROOM_ID, "테스트 방", USER_ID, 6, RoomStatus.WAITING);
         when(roomService.joinRoom(ROOM_ID, USER_ID)).thenReturn(
-                RoomService.JoinRoomResult.replayPending(roomInfoResponse)
+                new RoomService.JoinRoomResult(roomInfoResponse, false)
         );
 
         // when
@@ -73,7 +73,7 @@ class RoomControllerTest {
         // given
         RoomInfoResponse roomInfoResponse = new RoomInfoResponse(ROOM_ID, "테스트 방", USER_ID, 6, RoomStatus.WAITING);
         when(roomService.joinRoom(ROOM_ID, USER_ID)).thenReturn(
-                RoomService.JoinRoomResult.createdPending(roomInfoResponse)
+                new RoomService.JoinRoomResult(roomInfoResponse, true)
         );
 
         // when

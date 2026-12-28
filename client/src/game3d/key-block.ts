@@ -1,6 +1,6 @@
 import { Group, MeshStandardMaterial } from "three";
 import { CAP, CAP_TEXT } from "./palette";
-import { addMesh, createCanvasTexture, createLoft } from "./shapes";
+import { addMesh, createCanvasTexture, createLoft, paintCap } from "./shapes";
 
 const PIXELS_PER_UNIT = 220;
 /** 옆면을 비스듬히 깎은 만큼 윗면이 작다 */
@@ -46,20 +46,7 @@ export const createKeyBlock = ({
     Math.round(topDepth * PIXELS_PER_UNIT),
     context => {
       const { width: w, height: h } = context.canvas;
-      context.fillStyle = cap;
-      context.fillRect(0, 0, w, h);
-      const tint = context.createRadialGradient(
-        w / 2,
-        h * 0.45,
-        h * 0.2,
-        w / 2,
-        h / 2,
-        w * 0.62,
-      );
-      tint.addColorStop(0, `${skirt}00`);
-      tint.addColorStop(1, `${skirt}38`);
-      context.fillStyle = tint;
-      context.fillRect(0, 0, w, h);
+      paintCap(context, cap, skirt, "38");
       context.fillStyle = CAP_TEXT;
       context.font = `700 ${h * 0.62}px "Avenir Next", sans-serif`;
       context.textAlign = "center";

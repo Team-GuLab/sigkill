@@ -51,6 +51,7 @@ describe("대기방 웹소켓 구독 테스트", () => {
         roomTitle: "테스트 방",
         capacity: 10,
         status: "WAITING",
+        hostId: 1,
       },
       player: {
         userId: 1,

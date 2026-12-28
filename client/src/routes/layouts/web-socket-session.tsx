@@ -1,13 +1,13 @@
+import { useEffect } from "react";
 import { Outlet } from "react-router";
-import { WebSocketSessionProvider } from "@/app/provider/web-socket-session-provider";
+import { disconnectWebSocket } from "@/app/config/web-socket-client";
 
 /**
- * WebSocket 세션이 필요한 라우트(WaitingRoom, GameRoom)의 공통 부모
+ * WebSocket 연결을 함께 쓰는 라우트(WaitingRoom, GameRoom)의 공통 부모
  */
 export default function WebSocketSessionLayout() {
-  return (
-    <WebSocketSessionProvider>
-      <Outlet />
-    </WebSocketSessionProvider>
-  );
+  // 게임 중에 다른 화면으로 나가도 뒤에서 재연결을 반복하지 않게 한다
+  useEffect(() => () => void disconnectWebSocket(), []);
+
+  return <Outlet />;
 }

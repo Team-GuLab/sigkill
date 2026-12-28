@@ -35,10 +35,6 @@ public class RoomLockManager {
         });
     }
 
-    int lockCount() {
-        return roomLocks.length;
-    }
-
     private ReentrantLock acquire(String roomId) {
         Objects.requireNonNull(roomId, "roomId must not be null");
         ReentrantLock lock = roomLocks[toLockIndex(roomId)];

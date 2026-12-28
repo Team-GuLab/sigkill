@@ -16,7 +16,7 @@ public class Room extends BaseEntity {
     private final String roomTitle;
     private final Integer capacity;
     private Long hostId;
-    private RoomStatus status;
+    private RoomStatus status = RoomStatus.WAITING;
     private boolean closing;
     /**
      * 이 방에서 이미 낸 퀴즈. 다음 게임에서 같은 퀴즈가 나오지 않게 한다
@@ -27,16 +27,11 @@ public class Room extends BaseEntity {
      */
     private final Set<Long> kickedUserIds = new HashSet<>();
 
-    /**
-     * private 생성자
-     */
-    private Room(String roomId, String roomTitle, Long hostId, Integer capacity, RoomStatus status, boolean closing) {
+    private Room(String roomId, String roomTitle, Long hostId, Integer capacity) {
         this.roomId = roomId;
         this.roomTitle = roomTitle;
         this.hostId = hostId;
         this.capacity = capacity;
-        this.status = status;
-        this.closing = closing;
     }
 
     /**
@@ -49,11 +44,23 @@ public class Room extends BaseEntity {
      * @return 생성된 Room 객체
      */
     public static Room create(String id, String title, Long hostId, Integer capacity) {
-        return new Room(id, title, hostId, capacity, RoomStatus.WAITING, false);
+        return new Room(id, title, hostId, capacity);
     }
 
     public boolean isInGame() {
         return status == RoomStatus.INGAME;
+    }
+
+    public boolean isHost(Long userId) {
+        return hostId.equals(userId);
+    }
+
+    public boolean isFull(int playerCount) {
+        return playerCount >= capacity;
+    }
+
+    public boolean canJoin(int playerCount) {
+        return !closing && !isInGame() && !isFull(playerCount);
     }
 
     /**
@@ -99,11 +106,10 @@ public class Room extends BaseEntity {
         askedQuizIds.clear();
     }
 
-    public void markClosing() {
-        this.closing = true;
-    }
-
-    public void clearClosing() {
-        this.closing = false;
+    /**
+     * 대기 중인 방에 봇만 남으면 닫는다
+     */
+    public void updateClosing(List<Player> players) {
+        this.closing = !isInGame() && !players.isEmpty() && players.stream().allMatch(Player::isBot);
     }
 }

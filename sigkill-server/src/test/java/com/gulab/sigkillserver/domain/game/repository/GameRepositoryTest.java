@@ -11,13 +11,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class GameMemoryRepositoryTest {
+class GameRepositoryTest {
 
     private GameRepository gameRepository;
 
     @BeforeEach
     void setUp() {
-        gameRepository = new GameMemoryRepository();
+        gameRepository = new GameRepository();
     }
 
     @Nested
@@ -54,10 +54,10 @@ class GameMemoryRepositoryTest {
         @Test
         void 게임을_삭제하면_조회되지_않는다() {
             // given
-            gameRepository.save(Game.create("1234", List.of(11L, 12L)));
+            Game game = gameRepository.save(Game.create("1234", List.of(11L, 12L)));
 
             // when
-            gameRepository.deleteByRoomId("1234");
+            gameRepository.deleteById(game.getGameId());
 
             // then
             assertThat(gameRepository.findByRoomId("1234")).isEmpty();

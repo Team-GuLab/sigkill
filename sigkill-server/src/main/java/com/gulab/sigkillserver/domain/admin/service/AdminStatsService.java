@@ -39,9 +39,11 @@ public class AdminStatsService {
     private final EventLog eventLog;
 
     /**
+     * 기록 전체를 메모리에 올리므로 한 번에 하나씩만 계산한다
+     *
      * @param includesDevelopers 개발자로 표시한 브라우저도 셀지 여부. 오류는 항상 모두 보인다
      */
-    public AdminStatsResponse getStats(boolean includesDevelopers) {
+    public synchronized AdminStatsResponse getStats(boolean includesDevelopers) {
         List<Event> events = eventLog.readAll();
         Set<String> developerIds = findDeveloperIds(events);
 

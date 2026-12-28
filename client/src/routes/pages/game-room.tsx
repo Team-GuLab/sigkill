@@ -1,4 +1,4 @@
-import { AppError } from "@/api/axios";
+import { AppError } from "@/api/http";
 import { useGameEnd, useGameId, useResetGame } from "@/store/game-store";
 import { useResetRoom } from "@/store/room-store";
 import { useSubscribeGame } from "@/hooks/game/use-subscribe-game";

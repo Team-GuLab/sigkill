@@ -12,13 +12,8 @@ import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameResponseType;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
-import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
+import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameService;
@@ -37,16 +32,13 @@ import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.model.ReadyStatus;
 import com.gulab.sigkillserver.domain.room.model.Room;
 import com.gulab.sigkillserver.domain.room.model.RoomStatus;
-import com.gulab.sigkillserver.domain.room.repository.PlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
-import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.user.exception.UserErrorCode;
-import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
-import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -68,7 +60,6 @@ class RoomServiceTest {
     private QuizRepository quizRepository;
     private PlayerRepository playerRepository;
     private RoomRepository roomRepository;
-    private QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
     private GamePlayerRepository gamePlayerRepository;
     private GameEventBuilder gameEventBuilder;
     private RoomLockManager roomLockManager;
@@ -78,24 +69,21 @@ class RoomServiceTest {
 
     @BeforeEach
     void setup() {
-        userRepository = new UserMemoryRepository();
-        gameRepository = new GameMemoryRepository();
-        quizRepository = new QuizMemoryRepository(new ObjectMapper(),
+        userRepository = new UserRepository();
+        gameRepository = new GameRepository();
+        quizRepository = new QuizRepository(new ObjectMapper(),
                 new ClassPathResource("quiz/quiz.json"));
-        playerRepository = new PlayerMemoryRepository();
-        roomRepository = new RoomMemoryRepository();
-        quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingMemoryRepository();
-        gamePlayerRepository = new GamePlayerMemoryRepository();
+        playerRepository = new PlayerRepository();
+        roomRepository = new RoomRepository();
+        gamePlayerRepository = new GamePlayerRepository();
         gameEventBuilder = new GameEventBuilder();
         roomLockManager = new RoomLockManager();
 
         gameService = new GameService(
-                userRepository,
                 gameRepository,
                 quizRepository,
                 playerRepository,
                 roomRepository,
-                quizChoiceNumberMappingRepository,
                 gamePlayerRepository,
                 gameEventBuilder,
                 roomLockManager
@@ -139,7 +127,7 @@ class RoomServiceTest {
     }
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
+        Player player = Player.create(userRepository.getOrThrow(userId), roomId);
         player.activate();
         return player;
     }
@@ -435,7 +423,8 @@ class RoomServiceTest {
             // given
             User host = createAndSaveUser("closing-room-host-session", "호스트");
             Room room = createAndSaveRoomWithHost("5555", "닫히는 방", 6, host);
-            room.markClosing();
+            User bot = User.create(null, "봇", UserRole.BOT).withUserId(999L);
+            room.updateClosing(List.of(Player.create(bot, room.getRoomId())));
 
             // when
             RoomListResponse response = roomService.fetchRooms(0, 10);
@@ -545,7 +534,7 @@ class RoomServiceTest {
 
             // 호스트가 Player로 자동 참가되었는지 확인
             assertThat(playerRepository.countByRoomId(room.getRoomId())).isEqualTo(1);
-            assertThat(playerRepository.existsByRoomIdAndUserId(room.getRoomId(), host.getUserId())).isTrue();
+            assertThat(playerRepository.getInRoomOrThrow(host.getUserId(), room.getRoomId())).isNotNull();
 
             // 응답 DTO 확인
             assertThat(response.roomId()).isEqualTo(room.getRoomId());
@@ -606,7 +595,7 @@ class RoomServiceTest {
             // 기존 데이터 유지
             assertThat(roomRepository.findAll()).hasSize(1);
             assertThat(playerRepository.findAll()).hasSize(1);
-            assertThat(playerRepository.existsByRoomIdAndUserId("9999", host.getUserId())).isTrue();
+            assertThat(playerRepository.getInRoomOrThrow(host.getUserId(), "9999")).isNotNull();
         }
 
         @Test
@@ -701,7 +690,7 @@ class RoomServiceTest {
             // then
             assertThat(response.roomId()).matches("\\d{4}");
             assertThat(response.roomTitle()).isEqualTo("재시도 방");
-            assertThat(playerRepository.existsByRoomIdAndUserId(response.roomId(), host.getUserId())).isTrue();
+            assertThat(playerRepository.getInRoomOrThrow(host.getUserId(), response.roomId())).isNotNull();
         }
     }
 
@@ -719,7 +708,7 @@ class RoomServiceTest {
 
             // then
             assertThat(result).isNotNull();
-            assertThat(result.outcome()).isEqualTo(RoomService.JoinRoomOutcome.CREATED_PENDING);
+            assertThat(result.isNew()).isTrue();
             assertThat(result.roomInfoResponse().roomId()).isEqualTo(TEST_ROOM_ID);
             assertThat(result.roomInfoResponse().roomTitle()).isEqualTo(TEST_ROOM_TITLE);
             assertThat(result.roomInfoResponse().hostId()).isEqualTo(host.getUserId());
@@ -778,7 +767,7 @@ class RoomServiceTest {
             RoomService.JoinRoomResult result = joinRoomResult(TEST_ROOM_ID, guest.getUserId());
 
             // then
-            assertThat(result.outcome()).isEqualTo(RoomService.JoinRoomOutcome.REPLAY_PENDING);
+            assertThat(result.isNew()).isFalse();
             assertThat(result.roomInfoResponse().roomId()).isEqualTo(TEST_ROOM_ID);
             assertThat(playerRepository.countByRoomId(TEST_ROOM_ID)).isEqualTo(2);
         }
@@ -795,7 +784,7 @@ class RoomServiceTest {
             RoomService.JoinRoomResult result = joinRoomResult(TEST_ROOM_ID, guest.getUserId());
 
             // then
-            assertThat(result.outcome()).isEqualTo(RoomService.JoinRoomOutcome.REPLAY_ACTIVE);
+            assertThat(result.isNew()).isFalse();
             assertThat(result.roomInfoResponse().roomId()).isEqualTo(TEST_ROOM_ID);
             assertThat(playerRepository.countByRoomId(TEST_ROOM_ID)).isEqualTo(2);
         }
@@ -847,7 +836,7 @@ class RoomServiceTest {
             RoomService.JoinRoomResult result = joinRoomResult(room.getRoomId(), guest.getUserId());
 
             // then
-            assertThat(result.outcome()).isEqualTo(RoomService.JoinRoomOutcome.REPLAY_ACTIVE);
+            assertThat(result.isNew()).isFalse();
             assertThat(result.roomInfoResponse().roomId()).isEqualTo(room.getRoomId());
             assertThat(playerRepository.countByRoomId(room.getRoomId())).isEqualTo(2);
         }
@@ -879,7 +868,7 @@ class RoomServiceTest {
             RoomService.JoinRoomResult result = joinRoomResult(TEST_ROOM_ID, guest.getUserId());
 
             // then
-            assertThat(result.outcome()).isEqualTo(RoomService.JoinRoomOutcome.REPLAY_ACTIVE);
+            assertThat(result.isNew()).isFalse();
             assertThat(result.roomInfoResponse().status()).isEqualTo(RoomStatus.INGAME);
             assertThat(playerRepository.countByRoomId(room.getRoomId())).isEqualTo(2);
         }
@@ -1146,7 +1135,7 @@ class RoomServiceTest {
             LeaveRoomResult result = roomService.leaveRoom(TEST_ROOM_ID, host.getUserId());
 
             // then
-            assertThat(result.hasHostChangedEvent()).isTrue();
+            assertThat(result.hostChangedEvent()).isNotNull();
             assertThat(result.hostChangedEvent().newHost().userId()).isEqualTo(humanGuest.getUserId());
             assertThat(roomRepository.findById(TEST_ROOM_ID)).isPresent();
             assertThat(roomRepository.findById(TEST_ROOM_ID).orElseThrow().getHostId()).isEqualTo(humanGuest.getUserId());
@@ -1581,7 +1570,7 @@ class RoomServiceTest {
 
             // then
             assertThat(result.roomId()).isEqualTo(roomId);
-            assertThat(playerRepository.existsByRoomIdAndUserId(roomId, guest.getUserId())).isTrue();
+            assertThat(playerRepository.getInRoomOrThrow(guest.getUserId(), roomId)).isNotNull();
         }
 
         @Test
@@ -1648,7 +1637,7 @@ class RoomServiceTest {
             assertThat(roomRepository.findById(roomId)).isPresent();
             assertThat(roomRepository.findById(roomId).orElseThrow().getHostId()).isEqualTo(pendingGuest.getUserId());
             assertThat(playerRepository.findById(pendingGuest.getUserId())).isPresent();
-            assertThat(result.hasHostChangedEvent()).isFalse();
+            assertThat(result.hostChangedEvent()).isNull();
             assertThat(roomService.confirmJoin(roomId, pendingGuest.getUserId()))
                     .isPresent()
                     .get()
@@ -1672,7 +1661,7 @@ class RoomServiceTest {
             // then
             assertThat(roomRepository.findById(roomId)).isPresent();
             assertThat(roomRepository.findById(roomId).orElseThrow().getHostId()).isEqualTo(activeBot.getUserId());
-            assertThat(result.hasHostChangedEvent()).isTrue();
+            assertThat(result.hostChangedEvent()).isNotNull();
             assertThat(result.hostChangedEvent().newHost().userId()).isEqualTo(activeBot.getUserId());
         }
 

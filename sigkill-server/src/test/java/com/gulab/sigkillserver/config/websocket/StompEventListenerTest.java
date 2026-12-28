@@ -7,9 +7,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gulab.sigkillserver.domain.room.model.Player;
+import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.service.RoomExitCoordinator;
-import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import java.security.Principal;
 import java.util.Optional;
@@ -31,7 +31,7 @@ class StompEventListenerTest {
     );
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
+        Player player = Player.create(User.create(null, nickname, UserRole.GUEST).withUserId(userId), roomId);
         player.activate();
         return player;
     }
@@ -56,7 +56,7 @@ class StompEventListenerTest {
     void disconnect_시_pending_플레이어도_자동_퇴장_처리를_위임한다() {
         // given
         Long userId = 1L;
-        Player pendingPlayer = Player.create(userId, "1001", "pending", Look.random(UserRole.GUEST));
+        Player pendingPlayer = Player.create(User.create(null, "pending", UserRole.GUEST).withUserId(userId), "1001");
         when(playerRepository.findById(userId)).thenReturn(Optional.of(pendingPlayer));
 
         SessionDisconnectEvent event = createDisconnectEvent("session-1", () -> String.valueOf(userId));
@@ -72,7 +72,7 @@ class StompEventListenerTest {
     void disconnect_시_pending_호스트도_자동_퇴장_처리를_위임한다() {
         // given
         Long userId = 1L;
-        Player pendingHost = Player.create(userId, "1001", "pendingHost", Look.random(UserRole.GUEST));
+        Player pendingHost = Player.create(User.create(null, "pendingHost", UserRole.GUEST).withUserId(userId), "1001");
         when(playerRepository.findById(userId)).thenReturn(Optional.of(pendingHost));
 
         SessionDisconnectEvent event = createDisconnectEvent("session-1", () -> String.valueOf(userId));

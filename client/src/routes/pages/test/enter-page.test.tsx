@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import TanstackQueryClientProvider from "@/app/provider/tanstack-query-client-provider";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { toast } from "sonner";
-import { AppError } from "@/api/axios";
+import { AppError } from "@/api/http";
 import { joinRoom } from "@/api/room";
 import { ROUTE_PATHS } from "@/routes/paths";
 import EnterPage from "../enter-page";
@@ -13,7 +13,7 @@ vi.mock("@/api/room", () => ({ joinRoom: vi.fn() }));
 vi.mock("@/api/user", () => ({
   guestLogin: vi.fn().mockResolvedValue({ userId: 1, nickname: "나" }),
 }));
-vi.mock("@/store/user-store", () => ({ useLogin: () => vi.fn() }));
+vi.mock("@/store/user-store", () => ({ useSetUser: () => vi.fn() }));
 
 const enter = async (path: string) => {
   const router = createMemoryRouter(

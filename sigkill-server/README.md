@@ -12,36 +12,19 @@
 ### 실행
 
 ```bash
-./gradlew bootRun
+./gradlew bootTestRun
 ```
 
-Redis 세션을 사용하므로 Redis가 먼저 떠 있어야 합니다.
-
-```bash
-docker run -d --name sigkill-redis -p 6379:6379 redis:7-alpine
-./gradlew bootRun
-```
-
-Redis 접속 정보는 환경변수로 덮어쓸 수 있습니다.
-
-```bash
-SPRING_DATA_REDIS_HOST=localhost
-SPRING_DATA_REDIS_PORT=6379
-SPRING_DATA_REDIS_PASSWORD=
-```
-
-앱과 Redis를 함께 컨테이너로 띄우려면 아래를 사용합니다.
+로컬 화면(`http://localhost:*`)에서 접속할 수 있는 dev 설정으로 켭니다. 클라이언트 e2e 테스트도 이 서버를 씁니다.
+배포와 같은 컨테이너로 띄우려면 아래를 사용합니다.
 
 ```bash
 ./gradlew clean build
 docker compose up --build
 ```
 
-Redis 없이 켜려면 아래를 사용합니다. 로그인 세션을 메모리에 저장하며, 클라이언트 e2e 테스트도 이 서버를 씁니다.
-
-```bash
-./gradlew bootTestRun
-```
+방, 게임, 사용자, 로그인 세션은 모두 서버 메모리에 있습니다. 서버를 다시 켜면 사라지므로 접속해 있던 사람은 다시 로그인합니다.
+서버를 여러 대로 늘리려면 이 저장소들을 먼저 밖으로 옮겨야 합니다.
 
 ### 테스트
 
@@ -57,7 +40,6 @@ Redis 없이 켜려면 아래를 사용합니다. 로그인 세션을 메모리�
 
 ## 주요 링크
 
-- WebSocket 테스트 페이지: [http://localhost:8080/room-ws-test.html](http://localhost:8080/room-ws-test.html)
 - Swagger UI: [http://localhost:8080/swagger-ui/index.html#/](http://localhost:8080/swagger-ui/index.html#/)
 - STOMP 계약 문서: [docs/STOMP_MESSAGE_SPEC.md](docs/STOMP_MESSAGE_SPEC.md)
 
@@ -66,7 +48,7 @@ Redis 없이 켜려면 아래를 사용합니다. 로그인 세션을 메모리�
 - 파일 위치: `src/main/resources/quiz/quiz.json`
 - 작성 원칙: [docs/QUIZ_GUIDE.md](docs/QUIZ_GUIDE.md)
 - 로딩 시점: 애플리케이션 시작 시 1회 로딩
-- 관리 방식: `QuizMemoryRepository`가 시작 시 메모리 `Map` 인덱스로 로드 후 조회
+- 관리 방식: `QuizRepository`가 시작 시 메모리 `Map` 인덱스로 로드 후 조회
 - 로딩 실패/스키마 오류: 시작 단계에서 예외를 발생시켜 fail-fast
 - 예외 코드: 로드/검증 실패는 `QuizErrorCode` 기반 `CustomException` 사용
 
@@ -75,7 +57,7 @@ Redis 없이 켜려면 아래를 사용합니다. 로그인 세션을 메모리�
 ### 인증
 
 - `POST /api/v1/users/guest-login`
-  - Redis 기반 HTTP 세션 게스트 로그인
+  - HTTP 세션 게스트 로그인
 
 ### 관리자
 
@@ -142,14 +124,6 @@ Redis 없이 켜려면 아래를 사용합니다. 로그인 세션을 메모리�
 - `PONG`
 - `ERROR` (예외 응답 type)
 
-## Redis 세션 운영 메모
-
-- HTTP 세션은 Redis에 저장되므로 non-sticky 환경에서도 인증 세션 자체는 공유됩니다.
-- WebSocket/STOMP 연결도 동일한 `JSESSIONID`를 기준으로 인증됩니다.
-- 현재 `User`, `Room`, `Player`, `Game` 저장소는 여전히 WAS 로컬 메모리입니다.
-- 따라서 다른 WAS로 라우팅되면 인증은 복원돼도 `USER_NOT_FOUND`, 방/게임 상태 불일치가 발생할 수 있습니다.
-- 이 제한은 도메인 저장소를 외부 저장소로 이전하기 전까지 유지됩니다.
-
 ## 최근 추가된 실시간 안정성 기능
 
 ### 1) STOMP Heartbeat
@@ -195,62 +169,12 @@ Redis 없이 켜려면 아래를 사용합니다. 로그인 세션을 메모리�
 - 마지막 사람이 나가거나 `GAME_END` 후 사람 없이 봇만 남으면 방은 내부적으로 closing 상태가 되고, 새 입장은 `ROOM_CLOSING`으로 거부됩니다.
 - `GAME_END` 후 사람이 남아 있으면 봇은 다시 `PLAYER_READY`를 브로드캐스트하고, 사람이 없으면 bot-only waiting room을 기존 `leaveRoom()` 경로로 정리합니다.
 
-## WebSocket 테스트 페이지 사용 흐름
-
-1. 게스트 로그인 실행
-2. 방 목록 조회 또는 테스트 데이터 생성
-3. 방 생성 통합 실행
-   - `POST /api/v1/rooms` 실행
-   - 생성 응답에서 `roomId` 추출
-   - `/ws` 연결 후 `/user/queue/errors`, `/user/queue/pong`, `/topic/room/{roomId}` 구독
-4. 방 참가 통합 실행
-   - `POST /api/v1/rooms/{roomId}/join` 실행
-   - `/user/queue/errors`, `/user/queue/pong`, `/topic/room/{roomId}` 구독
-   - `SEND /app/room/join` (구독 중인 room topic으로 `PLAYER_JOIN` 수신)
-5. 게임 시작 및 로딩 완료 전송
-   - `SEND /app/room/start`로 `GAME_START` 수신
-   - `GAME_START` 수신 후 자동 구독된 game topic에서 `SEND /app/game/load`
-6. `READY/UNREADY`, `정답 제출`, `LEAVE + DISCONNECT` 테스트
-7. `PING 전송`으로 pong 응답 확인
-
-정확한 payload, 에러 코드, 이벤트 계약은 `docs/STOMP_MESSAGE_SPEC.md`를 기준으로 확인하세요.
-
 ## Docker 실행 기본값
 
-- `Dockerfile` 기본 JVM 옵션:
-  - 타임존: `Asia/Seoul` (`TZ`, `-Duser.timezone`)
-  - 애플리케이션 로그 파일: `/var/log/sigkill/app.log` (`LOGGING_FILE_NAME`)
-  - 힙: `-Xms512m -Xmx1024m`
-  - GC: `G1GC` + `MaxGCPauseMillis=200`
-  - OOM: `-XX:+HeapDumpOnOutOfMemoryError`, `-XX:HeapDumpPath=/app/logs`, `-XX:+ExitOnOutOfMemoryError`
-  - 권장 컨테이너 제한(개발 서버 4GB, 추후 RDB/Redis 공존 고려): `--memory=1536m --memory-swap=1536m`
+JVM 옵션은 [`Dockerfile`](./Dockerfile) 한 곳에서 정합니다.
 
-테스트용으로 앱과 Redis를 같이 띄울 때는 [`docker-compose.yml`](./docker-compose.yml) 사용을 기준으로 합니다.
-
-```bash
-./gradlew clean build
-SPRING_PROFILES_ACTIVE=dev docker compose up --build
-```
-
-Redis는 비밀번호 없이 `redis:7-alpine`로 올라오고, 앱 컨테이너는 내부 DNS 이름 `redis:6379`로 접속합니다.
-
-단일 앱 컨테이너만 수동 실행하려면 여전히 아래처럼 별도 Redis를 준비한 뒤 `docker run`을 사용할 수 있습니다.
-
-```bash
-docker build -t sigkill-server .
-
-docker run -d --name sigkill-server -p 8080:8080 \
-  --memory=1536m --memory-swap=1536m \
-  -e TZ=Asia/Seoul \
-  -e SPRING_PROFILES_ACTIVE=dev \
-  -e SPRING_DATA_REDIS_HOST=host.docker.internal \
-  -e SPRING_DATA_REDIS_PORT=6379 \
-  -e LOGGING_FILE_NAME=/var/log/sigkill/app.log \
-  -e JAVA_TOOL_OPTIONS="-Duser.timezone=Asia/Seoul -Xms512m -Xmx1024m -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+ParallelRefProcEnabled -XX:+UseStringDeduplication -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/app/logs -XX:+ExitOnOutOfMemoryError" \
-  -v "$(pwd)/logs:/app/logs" \
-  -v "$(pwd)/runtime-logs:/var/log/sigkill" \
-  sigkill-server
-```
+- 힙 `-Xmx384m`, `SerialGC`, 컨테이너 제한 `768m`. 40개 방(사람과 봇 240명)이 동시에 플레이할 때 약 220MB를 씁니다
+- 로그 폴더: `/var/log/sigkill`
 
 ## 자동배포(GitHub Actions) 메모
 
@@ -269,10 +193,9 @@ docker run -d --name sigkill-server -p 8080:8080 \
 
 - 대상 인스턴스: 테스트용 dev 인스턴스
 - 업로드 파일: [`./deploy/dev/docker-compose.yml`](./deploy/dev/docker-compose.yml)
-- 배포 방식: `SPRING_PROFILES_ACTIVE=dev`를 명시한 뒤 앱 + Redis를 같은 인스턴스에서 `docker compose up -d --remove-orphans`
+- 배포 방식: `SPRING_PROFILES_ACTIVE=dev`를 명시한 뒤 `docker compose up -d --remove-orphans`
 - 기동 서비스:
   - `sigkill-server`
-  - `sigkill-redis`
 
 필요 GitHub Secrets:
 
@@ -288,24 +211,16 @@ docker run -d --name sigkill-server -p 8080:8080 \
 
 - 대상 인스턴스:
   - Spring Boot 앱: `was-1`
-  - Redis 세션: DB/Redis 서버에서 운영 중인 기존 `redis-session` 컨테이너
 - 업로드 파일: [`./deploy/prod/app/docker-compose.yml`](./deploy/prod/app/docker-compose.yml)
 - 배포 방식:
   - 앱은 `was-1`에서 단독 기동
-  - Redis 컨테이너는 GitHub Actions가 건드리지 않고, 앱이 기존 `redis-session:6379`에 연결
   - 앱 컨테이너는 원격 `docker login` 후 `SPRING_PROFILES_ACTIVE=prod docker compose up --pull always --remove-orphans`로 갱신
 
 필요 GitHub Secrets:
 
 - `PROD_WAS_HOST`
-- `PROD_REDIS_HOST`
-  - DB/Redis 서버의 private IP
 - `OCI_USER`
 - `OCI_SSH_KEY`
-- `REDIS_PASSWORD`
-  - 현재 운영 Redis 세션 비밀번호
 - `ADMIN_PASSWORD_PROD`
 - `DOCKERHUB_USERNAME`
 - `DOCKERHUB_TOKEN`
-
-prod 앱 컨테이너는 `SPRING_DATA_REDIS_HOST=<DB/Redis private IP>`, `SPRING_DATA_REDIS_PORT=6379`, `SPRING_DATA_REDIS_PASSWORD=<REDIS_PASSWORD>`로 기존 Redis 세션 인스턴스에 연결합니다.

@@ -814,7 +814,6 @@ Response type: `ERROR`
 ```java
 public enum RoomResponseType {
     PLAYER_JOIN,
-    OTHER_PLAYER_JOIN, // 현재 미사용
     PLAYER_LEFT,
     HOST_CHANGED,
     PLAYER_READY,

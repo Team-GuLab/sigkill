@@ -1,5 +1,5 @@
 import type { RoomItem } from "@/api/room/types";
-import { AppError } from "@/api/axios";
+import { getErrorMessage } from "@/api/http";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
 import { ROUTE_GENERATORS } from "@/routes/paths";
@@ -26,11 +26,12 @@ export default function RoomItem({
 
       navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId), { replace: true });
     } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(error.message);
-        return;
-      }
-      toast.error("방 입장 중 에러가 발생했습니다. 잠시후 다시 시도해주세요.");
+      toast.error(
+        getErrorMessage(
+          error,
+          "방 입장 중 에러가 발생했습니다. 잠시후 다시 시도해주세요.",
+        ),
+      );
     }
   };
 

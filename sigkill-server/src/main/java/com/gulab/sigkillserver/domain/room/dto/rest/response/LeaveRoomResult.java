@@ -2,6 +2,7 @@ package com.gulab.sigkillserver.domain.room.dto.rest.response;
 
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.HostChangedEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerLeftEvent;
+import java.util.List;
 import java.util.Objects;
 
 public record LeaveRoomResult(
@@ -20,7 +21,10 @@ public record LeaveRoomResult(
         return new LeaveRoomResult(playerLeftEvent, hostChangedEvent);
     }
 
-    public boolean hasHostChangedEvent() {
-        return hostChangedEvent != null;
+    /**
+     * 방에 알릴 이벤트. 보내는 순서대로 담는다
+     */
+    public List<Object> events() {
+        return hostChangedEvent == null ? List.of(playerLeftEvent) : List.of(playerLeftEvent, hostChangedEvent);
     }
 }

@@ -1,11 +1,11 @@
 import { getClient } from "./stomp-client";
 
-/**
- * WebSocket 연결
- * @param onConnected - 초기 연결 및 재연결 시마다 호출되는 콜백
- */
+/** 연결되어 있지 않으면 새로 연결한다 */
 export const connectWebSocket = async (): Promise<void> => {
   const wsClient = getClient();
+  if (wsClient.active && wsClient.connected) return;
+  // 재연결을 기다리는 중이면 기다리지 않고 바로 새로 연결한다
+  await disconnectWebSocket();
 
   return new Promise((resolve, reject) => {
     wsClient.onConnect = () => {

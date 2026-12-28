@@ -6,7 +6,7 @@ import type { Point } from "../layout";
 
 /** 함정이 등장한 뒤 실제로 타격하기까지 걸리는 시간(초) */
 export const STRIKE_DELAY = 0.7;
-export const LEAVE_AT = 1.7;
+const LEAVE_AT = 1.7;
 export const TRAP_DURATION = 2.1;
 
 export interface TrapTarget {
@@ -39,6 +39,10 @@ export type TrapFactory = (target: TrapTarget, stage: TrapStage) => Trap;
 /** start에서 end까지 0에서 1로 일정하게 증가 */
 export const ramp = (value: number, start: number, end: number) =>
   MathUtils.clamp((value - start) / (end - start), 0, 1);
+
+/** 함정이 물러나는 정도. 0이면 그대로, 1이면 사라졌다 */
+export const getLeave = (elapsed: number) =>
+  MathUtils.smoothstep(elapsed, LEAVE_AT, TRAP_DURATION);
 
 /** 가까운 옆쪽에서 들어오도록 정한 방향. 1이면 왼쪽에서 오른쪽으로 */
 export const getDirection = ({ x }: Point) => (x <= 0 ? 1 : -1);

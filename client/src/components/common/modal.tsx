@@ -19,7 +19,7 @@ interface ModalProps {
 export default function Modal({ title, onClose, children }: ModalProps) {
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent showCloseButton={false} aria-describedby={undefined}>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle>{title}</DialogTitle>
           <DialogClose asChild>

@@ -12,7 +12,7 @@ import type { Effects } from "./effects";
 import { createKeyBlock } from "./key-block";
 import type { Look } from "./look";
 import { PODIUM_COLORS } from "./palette";
-import { createCanvasTexture } from "./shapes";
+import { createCanvasTexture, disposeMeshes } from "./shapes";
 
 /** 1등은 가운데, 2등은 왼쪽, 3등은 오른쪽 */
 const SLOTS = [0, -2.3, 2.3];
@@ -113,12 +113,7 @@ export class Podium {
   dispose() {
     for (const { block, character } of this.steps) {
       character.dispose();
-      block.traverse(object => {
-        if (!(object instanceof Mesh)) return;
-        object.geometry.dispose();
-        object.material.map?.dispose();
-        object.material.dispose();
-      });
+      disposeMeshes(block);
     }
   }
 }

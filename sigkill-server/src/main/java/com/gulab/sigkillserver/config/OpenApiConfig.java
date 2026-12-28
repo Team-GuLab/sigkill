@@ -17,10 +17,10 @@ public class OpenApiConfig {
 
     @Bean
     public OpenAPI customOpenAPI() {
-        List<Server> servers = appProfileProperties.getOpenApi().getServers().stream()
+        List<Server> servers = appProfileProperties.openApi().servers().stream()
                 .map(serverSpec -> new Server()
-                        .url(serverSpec.getUrl())
-                        .description(serverSpec.getDescription()))
+                        .url(serverSpec.url())
+                        .description(serverSpec.description()))
                 .toList();
 
         return new OpenAPI().servers(servers);

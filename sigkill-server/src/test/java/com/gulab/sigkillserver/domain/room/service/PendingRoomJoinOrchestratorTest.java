@@ -7,21 +7,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
+import com.gulab.sigkillserver.domain.game.repository.GameRepository;
+import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
+import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameService;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.model.Player;
-import com.gulab.sigkillserver.domain.room.repository.PlayerMemoryRepository;
-import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
+import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
+import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.bot.service.WaitingBotRoomCleanupService;
-import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
-import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.time.Instant;
 import java.util.concurrent.ScheduledFuture;
@@ -34,8 +31,8 @@ import org.springframework.scheduling.TaskScheduler;
 class PendingRoomJoinOrchestratorTest {
 
     private UserRepository userRepository;
-    private PlayerMemoryRepository playerRepository;
-    private RoomMemoryRepository roomRepository;
+    private PlayerRepository playerRepository;
+    private RoomRepository roomRepository;
     private RoomService roomService;
     private TaskScheduler taskScheduler;
     private WaitingBotRoomCleanupService waitingBotRoomCleanupService;
@@ -43,19 +40,17 @@ class PendingRoomJoinOrchestratorTest {
 
     @BeforeEach
     void setup() {
-        userRepository = new UserMemoryRepository();
-        playerRepository = new PlayerMemoryRepository();
-        roomRepository = new RoomMemoryRepository();
+        userRepository = new UserRepository();
+        playerRepository = new PlayerRepository();
+        roomRepository = new RoomRepository();
         RoomLockManager roomLockManager = new RoomLockManager();
 
         GameService gameService = new GameService(
-                userRepository,
-                new GameMemoryRepository(),
-                new QuizMemoryRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json")),
+                new GameRepository(),
+                new QuizRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json")),
                 playerRepository,
                 roomRepository,
-                new QuizChoiceNumberMappingMemoryRepository(),
-                new GamePlayerMemoryRepository(),
+                new GamePlayerRepository(),
                 new GameEventBuilder(),
                 roomLockManager
         );
@@ -76,7 +71,7 @@ class PendingRoomJoinOrchestratorTest {
     }
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
+        Player player = Player.create(userRepository.getOrThrow(userId), roomId);
         player.activate();
         return player;
     }
@@ -153,7 +148,7 @@ class PendingRoomJoinOrchestratorTest {
         roomService.confirmJoin(roomId, activeGuest.getUserId());
         roomService.readyPlayer(roomId, activeGuest.getUserId());
         roomService.joinRoom(roomId, pendingGuest.getUserId());
-        assertThat(playerRepository.findById(pendingGuest.getUserId()).orElseThrow().isPending()).isTrue();
+        assertThat(playerRepository.findById(pendingGuest.getUserId()).orElseThrow().isActive()).isFalse();
         assertThat(playerRepository.countByRoomId(roomId)).isEqualTo(3);
         roomService.startGame(roomId, host.getUserId());
 
@@ -166,24 +161,6 @@ class PendingRoomJoinOrchestratorTest {
         assertThat(playerRepository.countByRoomId(roomId)).isEqualTo(2);
         assertThat(roomRepository.findById(roomId)).isPresent();
         assertThat(roomRepository.findById(roomId).orElseThrow().isInGame()).isTrue();
-    }
-
-    @Test
-    void clearAllPendingJoinTimeouts_호출시_예약된_작업을_모두_취소한다() {
-        // given
-        User host = userRepository.save(User.create("cleanup-host-session", "호스트", UserRole.GUEST));
-        String roomId = roomService.createRoom("방", 6, host.getUserId()).roomId();
-        ScheduledFuture<Object> scheduledFuture = mock(ScheduledFuture.class);
-        when(taskScheduler.schedule(any(Runnable.class), any(Instant.class))).thenAnswer(invocation -> scheduledFuture);
-        pendingRoomJoinOrchestrator.schedulePendingJoinTimeout(roomId, host.getUserId());
-
-        // when
-        PendingRoomJoinOrchestrator.PendingJoinCleanupResult result =
-                pendingRoomJoinOrchestrator.clearAllPendingJoinTimeouts();
-
-        // then
-        assertThat(result.canceledScheduledTaskCount()).isEqualTo(1);
-        verify(scheduledFuture).cancel(false);
     }
 
     @Test

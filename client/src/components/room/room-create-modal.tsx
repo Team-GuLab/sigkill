@@ -1,7 +1,7 @@
 import FormDialog from "@/components/common/form-dialog";
 import { Input } from "@/ui/input";
-import { Field, FieldLabel } from "@/ui/field";
-import { useCreateRoom } from "@/hooks/room/use-create-room";
+import { useMutation } from "@tanstack/react-query";
+import { createRoom } from "@/api/room";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ROUTE_GENERATORS } from "@/routes/paths";
@@ -20,7 +20,8 @@ export function RoomCreateModal({ onClose }: RoomCreateModalProps) {
   const setRoomInfo = useSetRoomInfo();
   const defaultTitle = getDefaultRoomTitle(useUser()?.nickname);
 
-  const { mutate: createRoom, isPending: isCreatingRoom } = useCreateRoom({
+  const { mutate, isPending } = useMutation({
+    mutationFn: createRoom,
     onSuccess: ({ room }) => {
       setRoomInfo(room);
       onClose();
@@ -35,21 +36,19 @@ export function RoomCreateModal({ onClose }: RoomCreateModalProps) {
     <FormDialog
       title="방 생성"
       submitText="생성하기"
-      isSubmitDisabled={isCreatingRoom}
-      onSubmit={() => createRoom({ roomTitle: title.trim() || defaultTitle })}
+      isSubmitDisabled={isPending}
+      onSubmit={() => mutate({ roomTitle: title.trim() || defaultTitle })}
       onClose={onClose}
     >
-      <Field>
-        <FieldLabel htmlFor="room-title" className="sr-only">
-          방 제목
-        </FieldLabel>
-        <Input
-          id="room-title"
-          placeholder={defaultTitle}
-          onChange={e => setTitle(e.target.value)}
-          autoComplete="off"
-        />
-      </Field>
+      <label htmlFor="room-title" className="sr-only">
+        방 제목
+      </label>
+      <Input
+        id="room-title"
+        placeholder={defaultTitle}
+        onChange={e => setTitle(e.target.value)}
+        autoComplete="off"
+      />
     </FormDialog>
   );
 }

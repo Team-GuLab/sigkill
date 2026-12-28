@@ -2,11 +2,10 @@ import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getAdminStats, markDeveloper } from "@/api/admin";
-import { AppError } from "@/api/axios";
+import { AppError } from "@/api/http";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import { AdminLogin } from "@/components/admin/admin-login";
 import ErrorFallback from "@/components/common/error-fallback";
-import { QUERY_KEYS } from "@/lib/constants";
 import { Button } from "@/ui/button";
 
 const isLoginRequired = (error: unknown) =>
@@ -15,10 +14,12 @@ const isLoginRequired = (error: unknown) =>
 export default function AdminPage() {
   const [includesDevelopers, setIncludesDevelopers] = useState(false);
   const { data, error, refetch, isFetching } = useQuery({
-    queryKey: QUERY_KEYS.admin.stats(includesDevelopers),
+    queryKey: ["admin", "stats", includesDevelopers],
     queryFn: () => getAdminStats(includesDevelopers),
     placeholderData: keepPreviousData,
     retry: false,
+    // 기록 전체를 읽어 계산하므로 창을 오갈 때마다 다시 부르지 않는다
+    refetchOnWindowFocus: false,
   });
 
   const handleMarkDeveloper = async (

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { AppError, isLoginExpired } from "@/api/axios";
+import { AppError, isLoginExpired } from "@/api/http";
 import { joinRoom } from "@/api/room";
 import { subscribeRoom } from "@/api/room/subscribe-room";
 import { handleRoomMessage } from "@/api/room/handle-room-message";
@@ -10,8 +10,13 @@ import { handleErrorMessage } from "@/api/error/handle-error-message";
 import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
 import { useGameTransition } from "@/store/game-store";
 import { useUserStore } from "@/store/user-store";
-import { useWebSocketSession } from "@/app/provider/web-socket-session-provider";
-import { getClient, publishMessage } from "@/app/config/web-socket-client";
+import { useResetRoom } from "@/store/room-store";
+import {
+  connectWebSocket,
+  disconnectWebSocket,
+  getClient,
+  publishMessage,
+} from "@/app/config/web-socket-client";
 
 const RETRY_DELAY = 1000;
 const MAX_RETRY = 8;
@@ -29,7 +34,7 @@ interface UseSubscribeRoomProps {
 export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
   const navigate = useNavigate();
   const transition = useGameTransition();
-  const { connectSession, disconnectSession } = useWebSocketSession();
+  const resetRoom = useResetRoom();
 
   const roomUnsubscribe = useRef<(() => void) | undefined>(undefined);
   const errorUnsubscribe = useRef<(() => void) | undefined>(undefined);
@@ -65,7 +70,7 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
         // 이미 참가한 방이면 서버가 그대로 성공으로 답한다
         if (!getClient().connected) await joinRoom(roomId);
         if (isLeft) return;
-        await connectSession(roomId);
+        await connectWebSocket();
         if (isLeft) return;
       } catch (error) {
         if (isLeft) return;
@@ -123,9 +128,9 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
         handleRoomMessage(message);
       });
 
-      errorUnsubscribe.current = subscribeError(error => {
-        handleErrorMessage(error);
-      });
+      errorUnsubscribe.current = subscribeError(error =>
+        handleErrorMessage(error, goToRoomList),
+      );
 
       publishMessage("/app/room/join", { roomId });
       publishMessage("/app/room/snapshot", { roomId });
@@ -144,7 +149,7 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
       toast.dismiss(RECONNECT_TOAST_ID);
       roomUnsubscribe.current?.();
       errorUnsubscribe.current?.();
-      disconnectSession();
+      void disconnectWebSocket().then(resetRoom);
     };
-  }, [roomId, navigate, connectSession, disconnectSession, transition]);
+  }, [roomId, navigate, resetRoom, transition]);
 };

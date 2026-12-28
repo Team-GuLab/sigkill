@@ -14,14 +14,13 @@ public record RoomResponse(
         boolean canJoin
 ) {
     public static RoomResponse of(Room room, int playerCount) {
-        boolean canJoin = !room.isClosing() && !room.isInGame() && playerCount < room.getCapacity();
         return new RoomResponse(
                 room.getRoomId(),
                 room.getRoomTitle(),
                 playerCount,
                 room.getCapacity(),
                 room.getStatus().name(),
-                canJoin
+                room.canJoin(playerCount)
         );
     }
 }

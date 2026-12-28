@@ -30,7 +30,6 @@ import com.gulab.sigkillserver.domain.game.model.GamePlayer;
 import com.gulab.sigkillserver.domain.game.model.GamePlayerStatus;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
 import com.gulab.sigkillserver.domain.room.model.Player;
-import com.gulab.sigkillserver.domain.room.model.Room;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -39,7 +38,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameEventBuilder {
 
-    public GameStartEvent toGameStartEvent(Room room, Game game, List<Player> players) {
+    public GameStartEvent toGameStartEvent(Game game, List<Player> players) {
         List<QuizEndPlayerInfo> playerInfos = players.stream()
                 .map(player -> new QuizEndPlayerInfo(
                         player.getUserId(),
@@ -51,7 +50,7 @@ public class GameEventBuilder {
                 ))
                 .toList();
         return GameStartEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 new GameStartPayload(
                         new GameStartQuizInfo(0, game.getTotalQuizCount()),
@@ -60,7 +59,7 @@ public class GameEventBuilder {
         );
     }
 
-    public GameLoadEvent toGameLoadEvent(Room room, Game game, List<GamePlayer> gamePlayers) {
+    public GameLoadEvent toGameLoadEvent(Game game, List<GamePlayer> gamePlayers) {
         List<PlayerLoadInfo> playerLoadInfos = new ArrayList<>();
         boolean isAllLoaded = true;
         for (GamePlayer gamePlayer : gamePlayers) {
@@ -76,14 +75,13 @@ public class GameEventBuilder {
         }
         GameLoadPayload gameLoadPayload = new GameLoadPayload(playerLoadInfos, isAllLoaded);
         return GameLoadEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 gameLoadPayload
         );
     }
 
     public QuizStartEvent toQuizStartEvent(
-            Room room,
             Game game,
             Quiz quiz,
             long quizStartTime,
@@ -105,7 +103,7 @@ public class GameEventBuilder {
                 .toList();
 
         return QuizStartEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 quizStartTime,
                 new QuizStartPayload(quizStartInfo, playerInfos)
@@ -113,7 +111,6 @@ public class GameEventBuilder {
     }
 
     public ChoiceSubmitEvent toChoiceSubmitEvent(
-            Room room,
             Game game,
             Quiz quiz,
             Player player,
@@ -128,7 +125,7 @@ public class GameEventBuilder {
         ActorInfo actorInfo = new ActorInfo(player.getUserId(), player.getNickname());
         ChoiceSubmitPayload choiceSubmitPayload = new ChoiceSubmitPayload(quizProgressInfo, actorInfo, choiceNumber);
         return ChoiceSubmitEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 occurredAt,
                 choiceSubmitPayload
@@ -136,7 +133,6 @@ public class GameEventBuilder {
     }
 
     public QuizEndEvent toQuizEndEvent(
-            Room room,
             Game game,
             Quiz quiz,
             List<QuizEndPlayerInfo> quizAnswerInfoList,
@@ -155,7 +151,7 @@ public class GameEventBuilder {
                 quizAnswerInfoList
         );
         return QuizEndEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 occurredAt,
                 quizEndPayload
@@ -169,21 +165,20 @@ public class GameEventBuilder {
                 gamePlayer.getUserId(),
                 gamePlayer.getNickname(),
                 gamePlayer.getLook(),
-                gamePlayer.isAlive() ? GamePlayerStatus.ALIVE : GamePlayerStatus.DEAD,
+                gamePlayer.getStatus(),
                 quizResult,
                 gamePlayer.getScore()
         );
     }
 
     public GameEndEvent toGameEndEvent(
-            Room room,
             Game game,
             GameEndReason reason,
             List<GameRankingInfo> rankings,
             long occurredAt
     ) {
         return GameEndEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 occurredAt,
                 new GameEndPayload(reason, rankings)

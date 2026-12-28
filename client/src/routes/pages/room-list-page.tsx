@@ -4,7 +4,7 @@ import { Play, Plus } from "lucide-react";
 import { Button } from "@/ui/button";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
-import { AppError } from "@/api/axios";
+import { getErrorMessage } from "@/api/http";
 import SoundButton from "@/components/common/sound-button";
 import Rooms from "@/components/room/rooms";
 import ErrorFallback from "@/components/common/error-fallback";
@@ -28,15 +28,13 @@ export default function RoomListPage() {
     error,
     resetErrorBoundary,
   }: FallbackProps) => {
-    const errorMessage =
-      error instanceof AppError
-        ? error.message
-        : "데이터를 불러오는 중 오류가 발생했습니다.";
-
     return (
       <ErrorFallback
         title="방 목록을 불러올 수 없습니다"
-        description={errorMessage}
+        description={getErrorMessage(
+          error,
+          "데이터를 불러오는 중 오류가 발생했습니다.",
+        )}
         onButtonClick={resetErrorBoundary}
       />
     );
