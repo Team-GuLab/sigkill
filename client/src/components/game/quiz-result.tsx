@@ -13,7 +13,7 @@ const NO_RESULT = {
 const DEAD = {
   title: "탈락!",
   Icon: Skull,
-  className: "text-destructive",
+  className: "bg-destructive text-white",
 };
 
 const RESULTS: Record<QuizResult, typeof NO_RESULT> = {
@@ -83,7 +83,7 @@ export function QuizExplanation() {
     <div
       key={quizId}
       role="alert"
-      className="animate-in fade-in slide-in-from-top-6 fill-mode-both shadow-soft flat:fixed flat:inset-x-auto flat:top-36 flat:left-4 flat:mt-0 flat:w-[calc(50vw-52vh)] flat:rounded-3xl flat:pt-3 absolute inset-x-0 top-full -z-10 -mt-6 rounded-b-3xl bg-white px-5 pt-7 pb-3 text-center text-base leading-snug text-balance break-keep delay-2700 duration-300 [@media(max-height:38rem)]:text-sm"
+      className="animate-in fade-in slide-in-from-top-6 fill-mode-both shadow-soft flat:fixed flat:inset-x-auto flat:top-36 flat:left-4 flat:mt-0 flat:w-[calc(50vw-52vh)] flat:rounded-3xl flat:pt-3 absolute inset-x-0 top-full -z-10 -mt-6 rounded-b-3xl bg-white px-5 pt-7 pb-3 text-center text-base leading-snug text-balance break-keep delay-3100 duration-300 [@media(max-height:38rem)]:text-sm"
     >
       <span className="sr-only">{title}</span>
       {explanation}

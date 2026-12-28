@@ -56,8 +56,6 @@ export interface Death {
   ghostFrom?: Point;
   /** 키캡과 함께 오르내리는지 여부 */
   isOnKeycap?: boolean;
-  /** 닉네임이 몸을 따라가지 않아 숨겨야 하는지 여부 */
-  isCarriedAway?: boolean;
   /**
    * 매 프레임 몸의 자세를 정한다
    * @param remain - 유령이 빠져나오는 동안 1에서 0으로 줄어드는 값
@@ -226,14 +224,11 @@ export class Character {
 
   /** 닉네임을 띄울 자리. 캐릭터의 발밑에서 얼마나 떨어졌는지이며, 숨겨야 하면 null */
   get labelOffset() {
-    if (!this.group.visible || this.isFaded) return null;
+    if (!this.group.visible || this.isFaded || this.death) return null;
     if (this.ghost.visible) {
       return new Vector3(0, GHOST_LABEL_HEIGHT, 0)
         .applyAxisAngle(X_AXIS, this.ghost.rotation.x)
         .add(this.ghost.position);
-    }
-    if (this.death) {
-      return this.death.isCarriedAway ? null : new Vector3(0, 0.7, 0);
     }
     // 카메라 쪽으로 몸을 젖힌 만큼 머리 끝도 뒤로 간다
     const offset = new Vector3(0, this.slime.height + 0.08, 0);

@@ -58,6 +58,10 @@ const TRAP_STAGGER = 0.12;
 const HIT_STOP = 0.1;
 /** 남은 시간을 초마다 소리로 알리기 시작하는 시점(초) */
 const TICK_FROM = 3;
+/** 주인공에게 다가갈 때 줄이는 거리의 비율 */
+const CLOSE_UP = 0.36;
+/** 내가 탈락하는 장면을 비추는 시간(초) */
+const CLOSE_UP_TIME = 2;
 const PRESS_DEPTH = 0.22;
 const SELECTED_DEPTH = 0.1;
 const FRAME_INTERVAL = 1000 / 60;
@@ -91,7 +95,7 @@ const FEET_GAP = 10;
 const LABEL_MARGIN = 10;
 // 가로로 눕힌 휴대폰은 경기장이 작아 글자를 키우지 않는다
 const LABEL_CLASS =
-  "font-display shadow-label absolute top-0 left-0 flex max-w-34 not-data-mine:max-w-23 items-center gap-1 rounded-full px-2 py-0.5 text-xs after:absolute after:top-full after:left-1/2 after:h-(--tail) after:w-0.5 after:bg-inherit [@media(min-width:40rem)_and_(min-height:37rem)]:max-w-52! [@media(min-width:40rem)_and_(min-height:37rem)]:text-sm";
+  "font-display shadow-label absolute top-0 left-0 flex max-w-34 not-data-mine:max-w-23 items-center gap-1 rounded-full px-2 py-0.5 text-xs data-mine:text-sm after:absolute after:top-full after:left-1/2 after:h-(--tail) after:w-0.5 after:bg-inherit [@media(min-width:40rem)_and_(min-height:37rem)]:max-w-52! [@media(min-width:40rem)_and_(min-height:37rem)]:text-sm";
 /** 내 이름표는 파란 바탕이라 아이콘도 글자처럼 희게 둔다 */
 const createLabelIcon = (path: string, color: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 ${color} in-data-mine:text-white"><path d="${path}"/></svg>`;
@@ -183,6 +187,8 @@ export class GameScene {
   private hitStop = 0;
   private tension = 0;
   private tilt = 0;
+  /** 카메라가 다가가 비추는 캐릭터의 자리와 다가간 정도(0~1) */
+  private closeUp = { target: null as Point | null, x: 0, z: 0, amount: 0 };
   private fpsWindow = { startedAt: 0, frames: 0 };
 
   /** @throws WebGL을 사용할 수 없는 환경이면 예외가 발생한다 */
@@ -256,6 +262,7 @@ export class GameScene {
     // 탭이 백그라운드였거나 화면을 빨리 넘기면 이전 단계의 연출이 남아 있을 수 있어 버린다
     if (previous && previous.stage !== state.stage) {
       this.schedule = [];
+      this.closeUp.target = null;
       this.traps.forEach(({ group }) => this.scene.remove(group));
       this.traps = [];
       this.keycaps.forEach(({ offset }) => offset.set(0, 0));
@@ -463,6 +470,8 @@ export class GameScene {
       // 문제가 나와 있는 동안에는 이름이 선지와 다른 캐릭터를 가리므로 나만 짧게 알린다
       if (stage === "ANSWERING" || stage === "RESULT")
         html = actor.isMe ? "나" : "";
+      // 마지막에는 우승자와 나만 알린다
+      if (stage === "FINISHED" && !actor.isAlive && !actor.isMe) html = "";
       if (player.labelHtml !== html) {
         player.labelHtml = html;
         label.innerHTML = html;
@@ -600,6 +609,12 @@ export class GameScene {
       victims.forEach(victim => {
         victim.isScared = true;
       });
+      const me = victims.find(({ isMe }) => isMe);
+      if (!me) return;
+      this.closeUp.target = me.destination;
+      this.after(CLOSE_UP_TIME, () => {
+        this.closeUp.target = null;
+      });
     });
 
     this.after(TRAP_DELAY + STRIKE_DELAY + 0.35, () => {
@@ -621,6 +636,7 @@ export class GameScene {
       return;
     }
     this.onSound("WIN");
+    if (survivors.length === 1) this.closeUp.target = survivors[0].destination;
     survivors.forEach(survivor => {
       survivor.cheerUntil = Infinity;
       survivor.wearCrown();
@@ -852,7 +868,15 @@ export class GameScene {
     position.copy(this.cameraDirection).multiplyScalar(this.view.distance);
     if (this.shouldReduceMotion) return;
 
-    position.multiplyScalar(1 - this.tension * 0.05);
+    const { closeUp } = this;
+    const { target } = closeUp;
+    if (target) Object.assign(closeUp, { x: target.x, z: target.z });
+    closeUp.amount = MathUtils.damp(closeUp.amount, target ? 1 : 0, 7, delta);
+    position.multiplyScalar(
+      1 - this.tension * 0.05 - closeUp.amount * CLOSE_UP,
+    );
+    position.x += closeUp.x * closeUp.amount;
+    position.z += closeUp.z * closeUp.amount;
     const amount = this.shake ** 2 * 0.36;
     const now = this.lastFrameAt / 1000;
     position.x += Math.sin(now * 70) * amount;

@@ -118,6 +118,7 @@ const createCrown = () => {
   return mergeParts(root);
 };
 const CROWN = createCrown();
+const CROWNED_HEIGHT = 1.35;
 
 /** 가장자리와 아래쪽으로 빛이 새어 나오는 젤리 재질 */
 const createJellyMaterial = (color: string) => {
@@ -155,8 +156,7 @@ export const MINE_RING = createMineRing();
 export class Slime {
   readonly group = new Group();
   private readonly faces: Record<Face, Object3D>;
-  /** 장신구까지 포함한 키 */
-  readonly height: number;
+  private readonly bareHeight: number;
   private readonly accessory = new Group();
   private readonly isCostume: boolean;
   private readonly crown: Object3D;
@@ -186,7 +186,7 @@ export class Slime {
       this.propeller = addMesh(this.accessory, PROPELLER, SATIN, 0, 1.01, 0);
     }
     this.group.add(this.accessory);
-    this.height = new Box3().setFromObject(this.group).max.y;
+    this.bareHeight = new Box3().setFromObject(this.group).max.y;
     this.crown = addMesh(this.group, CROWN, METAL, 0, 0.8, 0.06);
     this.crown.rotation.x = 0.3;
     this.crown.scale.setScalar(1.25);
@@ -197,6 +197,11 @@ export class Slime {
     for (const [name, mesh] of Object.entries(this.faces)) {
       mesh.visible = name === face;
     }
+  }
+
+  /** 장신구나 왕관까지 포함한 키 */
+  get height() {
+    return this.crown.visible ? CROWNED_HEIGHT : this.bareHeight;
   }
 
   wearCrown(isWorn: boolean) {

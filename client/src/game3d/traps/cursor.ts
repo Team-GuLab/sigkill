@@ -89,7 +89,6 @@ const createDragDeath = ({ x, z }: Point): Death => {
     face: "scared",
     ghostAt: 0.85,
     ghostFrom: BIN,
-    isCarriedAway: true,
     pose: (body, elapsed) => {
       const drag = MathUtils.smoothstep(elapsed, DRAG_START, DRAG_END);
       const fall = ramp(elapsed, DRAG_END, DROP_END);
