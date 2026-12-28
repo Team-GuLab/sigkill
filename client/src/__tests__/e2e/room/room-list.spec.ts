@@ -8,8 +8,8 @@ test.describe("방 목록 화면", () => {
     await login(page);
     await page.getByRole("button", { name: "캐릭터 꾸미기" }).click();
     await page.getByLabel("이름", { exact: true }).fill("새 이름");
-    await page.getByRole("radio", { name: "보라" }).press("Space");
-    await page.getByRole("radio", { name: "안경" }).press("Space");
+    await page.getByRole("radio", { name: "하늘" }).press("Space");
+    await page.getByRole("radio", { name: "상어" }).press("Space");
     await page.getByRole("button", { name: "저장하기" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page.getByText("새 이름", { exact: true })).toBeVisible();

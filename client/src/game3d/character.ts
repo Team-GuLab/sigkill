@@ -9,6 +9,7 @@ import {
   SphereGeometry,
   TorusGeometry,
   Vector2,
+  Vector3,
 } from "three";
 import type { Effects } from "./effects";
 import type { Point } from "./layout";
@@ -18,6 +19,7 @@ import { addMesh, addPart, createCanvasTexture, mergeParts } from "./shapes";
 import { INK, SLIMES } from "./palette";
 import { type Face, MINE_RING, Slime } from "./slime";
 
+const X_AXIS = new Vector3(1, 0, 0);
 const GHOST_HEIGHT = 0.8;
 /** 높이 뜨면 뒷줄 키캡 위에 있는 것처럼 보여, 구역에 선 유령은 낮게 뜬다 */
 const GHOST_ZONE_HEIGHT = 0.15;
@@ -192,12 +194,20 @@ export class Character {
     this.group.position.set(start.x, 0, start.z);
   }
 
-  /** 닉네임을 띄울 높이. 숨겨야 하면 null */
-  get labelHeight() {
+  /** 닉네임을 띄울 자리. 캐릭터의 발밑에서 얼마나 떨어졌는지이며, 숨겨야 하면 null */
+  get labelOffset() {
     if (!this.group.visible || this.isFaded) return null;
-    if (this.ghost.visible) return this.ghost.position.y + 1.15;
-    if (this.death) return this.death.isCarriedAway ? null : 0.7;
-    return 1.1 + this.height * 0.9;
+    if (this.ghost.visible) {
+      return new Vector3(0, this.ghost.position.y + 1.15, 0);
+    }
+    if (this.death) {
+      return this.death.isCarriedAway ? null : new Vector3(0, 0.7, 0);
+    }
+    // 카메라 쪽으로 몸을 젖힌 만큼 머리 끝도 뒤로 간다
+    const offset = new Vector3(0, this.slime.height + 0.08, 0);
+    offset.applyAxisAngle(X_AXIS, this.slime.group.rotation.x);
+    offset.y += this.height * 0.9;
+    return offset;
   }
 
   get isOnKeycap() {

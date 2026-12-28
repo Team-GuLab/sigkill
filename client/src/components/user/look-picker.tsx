@@ -17,10 +17,26 @@ const COLOR_NAMES: Record<SlimeColor, string> = {
   PURPLE: "보라",
   ORANGE: "주황",
   YELLOW: "노랑",
+  RED: "빨강",
+  LIME: "연두",
+  SKY: "하늘",
+  MAGENTA: "자홍",
+  CHOCO: "초코",
+  GRAY: "회색",
 };
 
 const ACCESSORY_NAMES: Record<Exclude<Accessory, "ANTENNA">, string> = {
   NONE: "없음",
+  HERO: "히어로 가면",
+  SANTA: "산타",
+  NINJA: "닌자",
+  WIZARD: "마법사",
+  VIKING: "바이킹",
+  SHARK: "상어",
+  FROG: "개구리",
+  PUMPKIN: "호박",
+  ASTRONAUT: "우주인",
+  UNICORN: "유니콘",
   HEADPHONES: "헤드폰",
   RIBBON: "리본",
   SPROUT: "새싹",
@@ -75,8 +91,8 @@ interface LookPickerProps {
 export default function LookPicker({ look, onChange }: LookPickerProps) {
   return (
     <div className="flex flex-col gap-4">
-      <SlimeFace look={look} className="mx-auto size-28" />
-      <fieldset className="flex justify-between">
+      <SlimeFace look={look} className="mx-auto size-24" />
+      <fieldset className="grid grid-cols-6 justify-items-center gap-y-3">
         <legend className="sr-only">색</legend>
         {SLIME_COLORS.map(color => (
           <Option
@@ -94,7 +110,7 @@ export default function LookPicker({ look, onChange }: LookPickerProps) {
           </Option>
         ))}
       </fieldset>
-      <fieldset className="grid grid-cols-4 gap-2">
+      <fieldset className="-mx-2 grid max-h-[clamp(8rem,100dvh-31.5rem,17rem)] grid-cols-4 gap-2 overflow-y-auto p-2">
         <legend className="sr-only">장신구</legend>
         {ACCESSORIES.map(accessory => (
           <Option

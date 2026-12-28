@@ -95,8 +95,8 @@
 - `PlayerInfo.status`: `READY | NOT_READY`
 - `PlayerInfo.role`: `HOST | GUEST`
 - `look`: 캐릭터 외형. 방에 입장한 때의 값이 게임과 결과까지 이어진다
-  - `color`: `BLUE | PINK | GREEN | PURPLE | ORANGE | YELLOW`
-  - `accessory`: `NONE | HEADPHONES | RIBBON | SPROUT | GLASSES | CAP | PROPELLER | ANTENNA`. `ANTENNA`는 봇만 쓴다
+  - `color`: `BLUE | PINK | GREEN | PURPLE | ORANGE | YELLOW | RED | LIME | SKY | MAGENTA | CHOCO | GRAY`
+  - `accessory`: `NONE | HERO | SANTA | NINJA | WIZARD | VIKING | SHARK | FROG | PUMPKIN | ASTRONAUT | UNICORN | HEADPHONES | RIBBON | SPROUT | GLASSES | CAP | PROPELLER | ANTENNA`. `ANTENNA`는 봇만 쓴다
 
 ### 4.4 Game Request DTO
 

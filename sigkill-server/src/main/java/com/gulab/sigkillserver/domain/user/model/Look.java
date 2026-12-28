@@ -9,11 +9,12 @@ import java.util.concurrent.ThreadLocalRandom;
 public record Look(@NotNull Color color, @NotNull Accessory accessory) {
 
     public enum Color {
-        BLUE, PINK, GREEN, PURPLE, ORANGE, YELLOW
+        BLUE, PINK, GREEN, PURPLE, ORANGE, YELLOW, RED, LIME, SKY, MAGENTA, CHOCO, GRAY
     }
 
     public enum Accessory {
-        NONE, HEADPHONES, RIBBON, SPROUT, GLASSES, CAP, PROPELLER,
+        NONE, HERO, SANTA, NINJA, WIZARD, VIKING, SHARK, FROG, PUMPKIN, ASTRONAUT, UNICORN,
+        HEADPHONES, RIBBON, SPROUT, GLASSES, CAP, PROPELLER,
         /** 봇 전용. 사람은 쓸 수 없다 */
         ANTENNA
     }

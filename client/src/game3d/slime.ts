@@ -1,82 +1,29 @@
 import {
-  BoxGeometry,
-  type BufferGeometry,
+  Box3,
   CapsuleGeometry,
   CircleGeometry,
   ConeGeometry,
-  CylinderGeometry,
   Group,
-  MathUtils,
   MeshStandardMaterial,
   type Object3D,
-  Quaternion,
   RingGeometry,
-  SphereGeometry,
-  SplineCurve,
   TorusGeometry,
-  Vector2,
-  Vector3,
 } from "three";
-import type { Accessory, Look } from "./look";
+import { ACCESSORY_GEOMETRIES, COSTUMES, PROPELLER } from "./accessories";
+import type { Look } from "./look";
 import { FLAT, SATIN, METAL } from "./materials";
-import {
-  GOLD,
-  INK,
-  LEAF,
-  MINE,
-  NAVY,
-  PINK,
-  RED,
-  SLIMES,
-  STEEL,
-} from "./palette";
+import { GOLD, INK, MINE, PINK, RED, SLIMES } from "./palette";
 import { addMesh, addPart, createLathe, mergeParts } from "./shapes";
+import { BALL, PROFILE, stick } from "./slime-shape";
 
 export type Face = "open" | "blink" | "scared" | "happy" | "dead";
 
 const MOUTH = "#3a1226";
 
-/** 물방울 모양 몸의 옆선 (바닥 중심 → 꼭대기) */
-const PROFILE = new SplineCurve(
-  [
-    [0, 0],
-    [0.36, 0],
-    [0.53, 0.05],
-    [0.575, 0.2],
-    [0.53, 0.4],
-    [0.4, 0.6],
-    [0.22, 0.74],
-    [0.09, 0.82],
-    [0, 0.85],
-  ].map(([x, y]) => new Vector2(x, y)),
-).getPoints(24);
-
 const SLIME_GEOMETRY = createLathe(
   PROFILE.map(({ x, y }) => [Math.max(0, x), y]),
   32,
 );
-const BALL = new SphereGeometry(1, 14, 10);
-
-/** 몸 표면의 (높이, 좌우 각도) 위치에 바깥을 보도록 붙인다 */
-const stick = (part: Object3D, height: number, angle: number, gap = 0) => {
-  const upper = PROFILE.findIndex(({ x, y }) => y > height && x < 0.575);
-  const a = PROFILE[upper - 1];
-  const b = PROFILE[upper];
-  const ratio = MathUtils.clamp((height - a.y) / (b.y - a.y), 0, 1);
-  const radius = MathUtils.lerp(a.x, b.x, ratio);
-  const normal = new Vector3(
-    Math.sin(angle) * (b.y - a.y),
-    a.x - b.x,
-    Math.cos(angle) * (b.y - a.y),
-  ).normalize();
-  part.position
-    .set(Math.sin(angle) * radius, height, Math.cos(angle) * radius)
-    .addScaledVector(normal, gap);
-  part.quaternion.copy(
-    new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), normal),
-  );
-};
-
 const createFace = (face: Face) => {
   const root = new Group();
   const smile = new TorusGeometry(0.05, 0.015, 6, 12, Math.PI).rotateZ(Math.PI);
@@ -141,105 +88,6 @@ const FACES = {
   dead: createFace("dead"),
 };
 
-const dome = (radius: number) =>
-  new SphereGeometry(radius, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-
-const createHeadphones = (root: Group) => {
-  const band = new TorusGeometry(0.5, 0.045, 8, 20, Math.PI);
-  addPart(root, band, NAVY, 0, 0.42, 0);
-  const cup = new CylinderGeometry(0.17, 0.17, 0.13, 18).rotateZ(Math.PI / 2);
-  const cover = new CylinderGeometry(0.11, 0.11, 0.03, 18).rotateZ(Math.PI / 2);
-  for (const side of [-1, 1]) {
-    addPart(root, cup, NAVY, side * 0.54, 0.4, 0);
-    addPart(root, cover, GOLD, side * 0.61, 0.4, 0);
-  }
-};
-
-const createRibbon = (root: Group) => {
-  for (const side of [-1, 1]) {
-    const loop = addPart(root, BALL, RED, side * 0.15, 0.86, 0);
-    loop.scale.set(0.15, 0.1, 0.07);
-    loop.rotation.z = side * 0.5;
-  }
-  addPart(root, BALL, RED, 0, 0.84, 0.02).scale.setScalar(0.07);
-};
-
-const createSprout = (root: Group) => {
-  addPart(root, new CylinderGeometry(0.018, 0.024, 0.18, 6), LEAF, 0, 0.9, 0);
-  for (const side of [-1, 1]) {
-    const leaf = addPart(root, BALL, LEAF, side * 0.12, 1.01, 0);
-    leaf.scale.set(0.14, 0.035, 0.08);
-    leaf.rotation.z = side * 0.45;
-  }
-};
-
-const createGlasses = (root: Group) => {
-  const rim = new TorusGeometry(0.135, 0.022, 8, 22);
-  for (const side of [-1, 1]) {
-    stick(addPart(root, rim, NAVY), 0.47, side * 0.4, 0.05);
-  }
-  const bridge = new CylinderGeometry(0.018, 0.018, 0.12, 6).rotateZ(
-    Math.PI / 2,
-  );
-  addPart(root, bridge, NAVY, 0, 0.5, 0.53);
-};
-
-/** 챙이 눈을 가리지 않도록 뒤로 돌려 쓴다 */
-const createCap = (root: Group) => {
-  addPart(root, dome(0.43), NAVY, 0, 0.55, 0.02).scale.y = 0.78;
-  const brim = new CylinderGeometry(0.3, 0.3, 0.035, 20);
-  const part = addPart(root, brim, RED, 0, 0.6, -0.36);
-  part.scale.z = 0.8;
-  part.rotation.x = -0.18;
-  addPart(root, BALL, RED, 0, 0.89, 0.02).scale.setScalar(0.05);
-};
-
-const createPropellerHat = (root: Group) => {
-  addPart(root, dome(0.3), RED, 0, 0.66, 0).scale.y = 0.8;
-  addPart(root, new CylinderGeometry(0.015, 0.015, 0.14, 6), NAVY, 0, 0.95, 0);
-};
-
-/** 봇 전용. 몸은 사람과 같고 안테나와 양옆의 나사로 구분한다 */
-const createAntenna = (root: Group) => {
-  addPart(root, dome(0.13), STEEL, 0, 0.79, 0).scale.y = 0.6;
-  addPart(root, new CylinderGeometry(0.02, 0.026, 0.26, 8), STEEL, 0, 0.96, 0);
-  addPart(root, BALL, RED, 0, 1.12, 0).scale.setScalar(0.075);
-  const plate = new CylinderGeometry(0.14, 0.14, 0.08, 18).rotateZ(Math.PI / 2);
-  const bolt = new CylinderGeometry(0.075, 0.075, 0.1, 6).rotateZ(Math.PI / 2);
-  for (const side of [-1, 1]) {
-    addPart(root, plate, STEEL, side * 0.53, 0.42, 0);
-    addPart(root, bolt, NAVY, side * 0.59, 0.42, 0);
-  }
-};
-
-const createAccessory = (build: (root: Group) => void) => {
-  const root = new Group();
-  build(root);
-  return mergeParts(root);
-};
-
-const ACCESSORY_GEOMETRIES: Record<
-  Exclude<Accessory, "NONE">,
-  BufferGeometry
-> = {
-  HEADPHONES: createAccessory(createHeadphones),
-  RIBBON: createAccessory(createRibbon),
-  SPROUT: createAccessory(createSprout),
-  GLASSES: createAccessory(createGlasses),
-  CAP: createAccessory(createCap),
-  PROPELLER: createAccessory(createPropellerHat),
-  ANTENNA: createAccessory(createAntenna),
-};
-
-const createPropeller = () => {
-  const root = new Group();
-  for (const angle of [0, Math.PI / 2]) {
-    addPart(root, new BoxGeometry(0.5, 0.018, 0.08), GOLD).rotation.y = angle;
-  }
-  return mergeParts(root);
-};
-const PROPELLER = createPropeller();
-
 const createCrown = () => {
   const root = new Group();
   addPart(root, new TorusGeometry(0.22, 0.05, 6, 24), GOLD).rotation.x =
@@ -291,12 +139,16 @@ export const MINE_RING = createMineRing();
 export class Slime {
   readonly group = new Group();
   private readonly faces: Record<Face, Object3D>;
+  /** 장신구까지 포함한 키 */
+  readonly height: number;
   private readonly accessory = new Group();
+  private readonly isCostume: boolean;
   private readonly crown: Object3D;
   private readonly propeller: Object3D | null = null;
   private readonly material: MeshStandardMaterial;
 
   constructor({ color, accessory }: Look) {
+    this.isCostume = COSTUMES.has(accessory);
     this.material = createJellyMaterial(SLIMES[color]);
     const body = addMesh(this.group, SLIME_GEOMETRY, this.material);
     body.castShadow = true;
@@ -317,11 +169,12 @@ export class Slime {
     if (accessory === "PROPELLER") {
       this.propeller = addMesh(this.accessory, PROPELLER, SATIN, 0, 1.01, 0);
     }
+    this.group.add(this.accessory);
+    this.height = new Box3().setFromObject(this.group).max.y;
     this.crown = addMesh(this.group, CROWN, METAL, 0, 0.8, 0.06);
     this.crown.rotation.x = 0.3;
     this.crown.scale.setScalar(1.25);
     this.crown.visible = false;
-    this.group.add(this.accessory);
   }
 
   setFace(face: Face) {
@@ -331,7 +184,7 @@ export class Slime {
   }
 
   wearCrown(isWorn: boolean) {
-    this.accessory.visible = !isWorn;
+    this.accessory.visible = !isWorn || this.isCostume;
     this.crown.visible = isWorn;
   }
 

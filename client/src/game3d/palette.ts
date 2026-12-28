@@ -35,6 +35,12 @@ export const SLIMES: Record<SlimeColor, string> = {
   PURPLE: "#a58eea",
   ORANGE: "#ef9a60",
   YELLOW: "#ecc653",
+  RED: "#e2535f",
+  LIME: "#a9d24a",
+  SKY: "#62cdec",
+  MAGENTA: "#cf62c4",
+  CHOCO: "#a8745a",
+  GRAY: "#8791a8",
 };
 
 export const INK = "#1d2438";
@@ -45,3 +51,10 @@ export const GOLD = "#e8c26f";
 export const LEAF = "#64c378";
 export const PINK = "#f39dac";
 export const WOOD = "#bd8757";
+/** 눈에 확 띄어야 하는 코스튬의 색. 소품보다 진하다 */
+export const WHITE = "#ffffff";
+export const SCARLET = "#e23340";
+export const VIOLET = "#5b45c9";
+export const SHARK_BLUE = "#5f86a8";
+export const FROG_GREEN = "#5cc04a";
+export const PUMPKIN_ORANGE = "#f5882b";

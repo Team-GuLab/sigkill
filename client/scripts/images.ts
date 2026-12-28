@@ -15,23 +15,22 @@ import {
 } from "three";
 import { createEnvironment } from "../src/game3d/board";
 import { createKeyBlock } from "../src/game3d/key-block";
-import {
-  ACCESSORIES,
-  type Accessory,
-  type Look,
-  SLIME_COLORS,
-} from "../src/game3d/look";
-import { SATIN } from "../src/game3d/materials";
+import { ACCESSORIES, type Look, SLIME_COLORS } from "../src/game3d/look";
+import { FLAT, SATIN } from "../src/game3d/materials";
 import { CASE, DESK_SHADOW, ZONES } from "../src/game3d/palette";
 import { addMesh, createLoft } from "../src/game3d/shapes";
 import { type Face, Slime } from "../src/game3d/slime";
 
 const ROOM_CAPACITY = 6;
 /** 로고와 방 그림에 나오는 캐릭터. 색마다 다른 장신구를 쓴다 */
-const CAST: Look[] = SLIME_COLORS.map((color, i) => ({
-  color,
-  accessory: ACCESSORIES[i + 1],
-}));
+const CAST: Look[] = [
+  { color: "BLUE", accessory: "HEADPHONES" },
+  { color: "PINK", accessory: "RIBBON" },
+  { color: "GREEN", accessory: "SPROUT" },
+  { color: "PURPLE", accessory: "GLASSES" },
+  { color: "ORANGE", accessory: "CAP" },
+  { color: "YELLOW", accessory: "PROPELLER" },
+];
 
 type Build = (scene: Group, camera: PerspectiveCamera) => void;
 
@@ -204,24 +203,25 @@ const drawRoom =
     camera.lookAt(0, -0.05, -0.05);
   };
 
-/** 화면에서 장신구를 겹치므로 모두 같은 각도로 그린다 */
+/**
+ * 화면에서 겹쳐 쓰도록 몸, 또는 표정과 장신구만 같은 각도로 그린다
+ * - 나머지는 색 없이 그려, 뒤에 가려지는 부분이 비치지 않게 한다
+ */
 const drawSlime =
-  (look: Look, face: Face): Build =>
+  (look: Look, face: Face, layer: "body" | "outfit"): Build =>
   (root, camera) => {
     addSlime(root, look, face, [0, 0, 0], 1, 0.12);
     camera.position.set(0, 1.25, 3.6);
     camera.lookAt(0, 0.5, 0);
-  };
 
-/** 몸에 가려지는 부분을 뺀 장신구만 그린다 */
-const drawAccessory =
-  (accessory: Accessory): Build =>
-  (root, camera) => {
-    drawSlime({ color: "BLUE", accessory }, "open")(root, camera);
     const hidden = new MeshStandardMaterial({ colorWrite: false });
     root.traverse(object => {
-      if (object instanceof Mesh && object.material !== SATIN) {
+      if (!(object instanceof Mesh)) return;
+      const isOutfit = object.material === SATIN || object.material === FLAT;
+      if (layer === "body" && isOutfit) object.visible = false;
+      if (layer === "outfit" && !isOutfit) {
         object.material = hidden;
+        object.renderOrder = -1;
       }
     });
   };
@@ -237,14 +237,14 @@ export const render = () => {
   }
   const drawFace = (build: Build) => shoot(384, 384, 2, build, "image/webp");
   for (const color of SLIME_COLORS) {
-    for (const face of ["open", "dead"] as const) {
-      const build = drawSlime({ color, accessory: "NONE" }, face);
-      images[`slimes/${color}-${face}.webp`] = drawFace(build);
-    }
+    const body = drawSlime({ color, accessory: "NONE" }, "open", "body");
+    images[`slimes/${color}.webp`] = drawFace(body);
   }
   for (const accessory of [...ACCESSORIES, "ANTENNA"] as const) {
-    if (accessory === "NONE") continue;
-    images[`slimes/${accessory}.webp`] = drawFace(drawAccessory(accessory));
+    for (const face of ["open", "dead"] as const) {
+      const outfit = drawSlime({ color: "BLUE", accessory }, face, "outfit");
+      images[`slimes/${accessory}-${face}.webp`] = drawFace(outfit);
+    }
   }
   return images;
 };

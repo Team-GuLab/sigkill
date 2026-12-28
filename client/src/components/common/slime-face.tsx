@@ -12,14 +12,13 @@ interface SlimeFaceProps {
   className?: string;
 }
 
-/** 3D 캐릭터를 미리 그려둔 그림. 같은 각도로 그린 몸 위에 장신구를 겹친다 */
+/** 3D 캐릭터를 미리 그려둔 그림. 같은 각도로 그린 몸 위에 표정과 장신구를 겹친다 */
 export default function SlimeFace({
   look: { color, accessory },
   isDead = false,
   className,
 }: SlimeFaceProps) {
-  const layers = [`${color}-${isDead ? "dead" : "open"}`];
-  if (accessory !== "NONE") layers.push(accessory);
+  const layers = [color, `${accessory}-${isDead ? "dead" : "open"}`];
 
   return (
     <span className={cn("relative block size-14 shrink-0", className)}>

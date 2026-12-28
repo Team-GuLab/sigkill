@@ -895,14 +895,13 @@ export class GameScene {
       labelHtml,
       labelSize,
     } of this.players.values()) {
-      const { labelHeight } = character;
+      const { labelOffset } = character;
       const isHidden =
-        labelHeight === null || !labelHtml || this.podium !== null;
+        labelOffset === null || !labelHtml || this.podium !== null;
       label.style.visibility = isHidden ? "hidden" : "visible";
       if (isHidden) continue;
 
-      point.copy(character.group.position);
-      point.y += labelHeight;
+      point.copy(character.group.position).add(labelOffset);
       point.project(this.camera);
       const minX = labelSize.width / 2 + LABEL_MARGIN;
       const box = {
