@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse;
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.Daily;
+import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.Feedback;
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.Summary;
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.Visitor;
 import com.gulab.sigkillserver.domain.analytics.model.Event;
@@ -106,6 +107,20 @@ class AdminStatsServiceTest {
         assertThat(service.getStats(false).daily()).containsExactly(
                 new Daily(LocalDate.of(2026, 12, 28), 1, 0, 0),
                 new Daily(LocalDate.of(2026, 12, 27), 1, 0, 0));
+    }
+
+    @Test
+    void 피드백은_최근부터_보이고_개발자가_남긴_것은_빠진다() {
+        // given
+        events.add(new Event(NOW, EventType.FEEDBACK, "a", Map.of("nickname", "a", "message", "먼저")));
+        events.add(new Event(NOW.plusSeconds(1), EventType.FEEDBACK, null, Map.of("nickname", "b", "message", "나중")));
+        add(EventType.FEEDBACK, DEVELOPER, Map.of("nickname", "c", "message", "시험"));
+        mark(DEVELOPER, true);
+
+        // when & then
+        assertThat(service.getStats(false).feedback()).extracting(Feedback::message)
+                .containsExactly("나중", "먼저");
+        assertThat(service.getStats(true).feedback()).hasSize(3);
     }
 
     @Test

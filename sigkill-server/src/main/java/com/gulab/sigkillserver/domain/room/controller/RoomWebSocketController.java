@@ -4,6 +4,7 @@ import com.gulab.sigkillserver.domain.bot.service.BotOrchestrator;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.dto.rest.response.LeaveRoomResult;
+import com.gulab.sigkillserver.domain.room.dto.stomp.command.PlayerKickCommand;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.PlayerMoveCommand;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.RoomIdCommand;
 import com.gulab.sigkillserver.domain.room.service.PendingRoomJoinOrchestrator;
@@ -59,6 +60,14 @@ public class RoomWebSocketController {
         Long userId = Long.parseLong(principal.getName());
         roomExitCoordinator.leaveRoom(request.roomId(), userId);
         log.debug("방 퇴장 브로드캐스트 완료 - roomId: {}, userId: {}", request.roomId(), userId);
+    }
+
+    @MessageMapping("/room/kick")
+    public void kickPlayer(@Valid @Payload PlayerKickCommand request, Principal principal) {
+        Long userId = Long.parseLong(principal.getName());
+        roomExitCoordinator.kickPlayer(request.roomId(), userId, request.targetUserId());
+        log.debug("내보내기 완료 - roomId: {}, userId: {}, targetUserId: {}",
+                request.roomId(), userId, request.targetUserId());
     }
 
     @MessageMapping("/room/ready")

@@ -43,12 +43,16 @@ class AdminApiTest {
     }
 
     @Test
-    void 비밀번호로_들어오면_서버와_화면의_오류를_볼_수_있다() throws Exception {
+    void 비밀번호로_들어오면_오류와_피드백을_볼_수_있다() throws Exception {
         // given
         String marker = UUID.randomUUID().toString();
         LoggerFactory.getLogger(AdminApiTest.class).error("서버 {}", marker, new IllegalStateException());
         mockMvc.perform(post("/api/v1/client-errors").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"message\":\"화면 " + marker + "\",\"stack\":\"\",\"path\":\"/rooms\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/feedback").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"message\":\"피드백 " + marker + "\"}"))
                 .andExpect(status().isOk());
 
         // when
@@ -60,6 +64,7 @@ class AdminApiTest {
         mockMvc.perform(get("/api/v1/admin/stats").cookie(login.getCookies()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.errors[*].message").value(hasItem("서버 " + marker)))
-                .andExpect(jsonPath("$.result.errors[*].message").value(hasItem("화면 " + marker)));
+                .andExpect(jsonPath("$.result.errors[*].message").value(hasItem("화면 " + marker)))
+                .andExpect(jsonPath("$.result.feedback[*].message").value(hasItem("피드백 " + marker)));
     }
 }

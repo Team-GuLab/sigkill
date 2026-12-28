@@ -4,13 +4,14 @@ import smallLogo from "@/assets/logo-small.avif";
 import { joinRoom } from "@/api/room";
 import { guestLogin } from "@/api/user";
 import { useLogin } from "@/store/user-store";
+import FeedbackButton from "@/components/common/feedback-button";
 import { Button } from "@/ui/button";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
 
 /** 문서 주소의 번호 순서와 같다 */
-const DOCUMENTS = ["이용약관", "운영정책", "개인정보처리방침", "오픈소스 안내"];
+const DOCUMENTS = ["이용약관", "운영정책", "개인정보처리방침", "오픈소스"];
 
 export default function EnterPage() {
   const navigate = useNavigate();
@@ -77,7 +78,7 @@ export default function EnterPage() {
         </div>
       </div>
 
-      <footer className="text-muted-foreground wide:justify-center wide:gap-8 flex justify-between text-[0.8125rem]">
+      <footer className="text-muted-foreground wide:justify-center wide:gap-8 wide:text-[0.8125rem] flex flex-wrap justify-between gap-x-2 text-xs whitespace-nowrap">
         {DOCUMENTS.map((title, index) => (
           <a
             key={title}
@@ -89,6 +90,7 @@ export default function EnterPage() {
             {title}
           </a>
         ))}
+        <FeedbackButton />
       </footer>
     </main>
   );

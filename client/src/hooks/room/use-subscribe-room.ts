@@ -113,7 +113,10 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
           message.type === "PLAYER_LEFT" &&
           message.player.userId === useUserStore.getState().user?.userId
         ) {
-          // 다른 탭에서 방을 나간 경우
+          // 다른 탭에서 방을 나갔거나 방장이 내보낸 경우
+          if (message.reason === "KICKED") {
+            toast.error("방장이 방에서 내보냈습니다.");
+          }
           goToRoomList();
           return;
         }

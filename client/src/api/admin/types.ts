@@ -29,6 +29,12 @@ export interface AdminVisitor {
   sharesDeveloperIp: boolean;
 }
 
+export interface AdminFeedback {
+  at: string;
+  nickname: string;
+  message: string;
+}
+
 export interface AdminErrorGroup {
   source: "SERVER" | "CLIENT";
   message: string;
@@ -42,5 +48,6 @@ export interface AdminStats {
   summary: AdminSummary;
   daily: AdminDaily[];
   visitors: AdminVisitor[];
+  feedback: AdminFeedback[];
   errors: AdminErrorGroup[];
 }

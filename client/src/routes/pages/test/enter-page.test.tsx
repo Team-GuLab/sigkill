@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import TanstackQueryClientProvider from "@/app/provider/tanstack-query-client-provider";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { toast } from "sonner";
 import { AppError } from "@/api/axios";
@@ -23,8 +24,12 @@ const enter = async (path: string) => {
     ],
     { initialEntries: [path] },
   );
-  render(<RouterProvider router={router} />);
-  await userEvent.click(screen.getByRole("button"));
+  render(
+    <TanstackQueryClientProvider>
+      <RouterProvider router={router} />
+    </TanstackQueryClientProvider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: /하기$/ }));
   return router.state.location.pathname;
 };
 

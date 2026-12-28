@@ -10,7 +10,7 @@ npm run build      # tsc + vite build
 npm run lint       # ESLint
 npm run test       # Vitest (unit/component tests)
 npm run preview    # Preview production build
-npm run images     # Re-render src/assets from the game models (needs macOS and Google Chrome)
+npm run images     # Re-render src/assets and public/og-image.jpg from the game models (needs macOS and Google Chrome)
 npm run fonts      # Rebuild src/assets/fonts from the characters the app uses
 ```
 
@@ -74,6 +74,8 @@ Routes are defined in `src/routes/index.tsx` using `createBrowserRouter`. Path c
 
 `/invite/:roomId` reuses `EnterPage`: one click logs in as a guest, joins the room and opens the waiting room. Opening a waiting-room URL without logging in redirects there.
 
+`FeedbackButton` (landing footer and result screen only, deliberately low-key) sends free text to the server; it appears in the admin page.
+
 `/admin` (`AdminPage`) is loaded on demand and has its own password login. The rules for what is recorded are in `sigkill-server/AGENTS.md`. `reportError` (`src/lib/report-error.ts`) sends uncaught screen errors to the server; `main.tsx` hooks it up, so components do not call it.
 
 Pages: `EnterPage` (`/`) → `RoomListPage` (`/rooms`) → `WaitingRoom` (`/waiting-room/:roomId`). The waiting room and the game share `ArenaLayout`, so the 3D arena survives the move between them.
@@ -92,6 +94,8 @@ Domain-specific subscriptions (e.g. `subscribeRoom`, `subscribeError`) wrap `sub
 `useSubscribeRoom` first calls the REST join (safe to repeat, so a refresh or a pasted URL works), then connects, subscribes, and sends `/app/room/join`. If the socket drops in the waiting room it retries instead of leaving: the server keeps a disconnected player for 5 seconds. `ENTER_TIMEOUT` gives up on a stalled join or connection early enough to retry within that time. The connection and room subscription stay alive through the game; `WebSocketSessionProvider` disconnects when the user leaves both pages.
 
 The server keeps a player in the room while its game is running, even if the socket drops, and removes them 5 seconds after the game ends if they have not come back. So when the socket drops or the page is refreshed mid-game, send the user back to that waiting room (room id is in the `/game` route's `location.state`), not to the room list. Creating or joining another room without an open socket leaves the old one, even mid-game.
+
+The host can kick players and bots (`KickButton`); the server refuses to let a kicked user back into that room. `useHostIdle` makes a host with no input for 3 minutes leave, so the next player becomes the host.
 
 Quick start (`useQuickStart`) joins the first open room, or creates one and fills it with bots. "한 판 더" on the result screen returns to the waiting room and readies the player. Both pass an `entryAction` in the route state, which `useEntryAction` runs once after entering.
 
@@ -120,6 +124,10 @@ The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the k
 - Screens outside the arena show characters as images: `SlimeFace` stacks an accessory image on a body image, and `RoomTray` shows a whole room. Run `npm run images` after changing `palette.ts`, `slime.ts` or `key-block.ts`.
 - Page layouts are `fixed inset-0`, not `dvh`: the document never scrolls, so a mobile browser's address bar cannot push the footer off screen. Only the inner list scrolls when content overflows. The room list sizes its trays with `cqh` so that six rooms fit.
 - `wide:` targets landscape screens (aspect ratio of at least 8/5), including phones held sideways.
+
+### Sharing and Search
+
+`index.html` holds the link preview and search tags. The preview image is a screenshot of `scripts/og-image.html`. `VITE_APP_DOMAIN` sets the host of its URL: production by default, overridden in the dev deploy. `public/robots.txt` and `public/sitemap.xml` always point to production.
 
 ### Sound
 
