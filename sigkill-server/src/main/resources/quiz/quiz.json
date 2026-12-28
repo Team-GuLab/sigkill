@@ -1075,7 +1075,6 @@
     "question": "인터럽트가 발생했을 때 CPU가 일반적으로 먼저 하는 일은?",
     "explanation": "현재 작업을 나중에 재개할 수 있도록 실행 문맥을 저장한 뒤 인터럽트 서비스 루틴으로 이동한다.",
     "correctChoiceId": 162,
-    "confusingChoiceId": 164,
     "difficulty": 4,
     "choices": [
       {
@@ -1236,7 +1235,6 @@
     "question": "FOREIGN KEY의 주된 목적은?",
     "explanation": "FOREIGN KEY는 테이블 간 참조 관계를 강제해 참조 무결성을 유지한다.",
     "correctChoiceId": 188,
-    "confusingChoiceId": 186,
     "difficulty": 2,
     "choices": [
       {
@@ -1529,7 +1527,6 @@
     "question": "NAT(Network Address Translation)를 사용하는 주된 이유는?",
     "explanation": "NAT는 여러 사설 IP 호스트가 적은 수의 공인 IP를 공유하도록 도와 IPv4 주소를 절약한다.",
     "correctChoiceId": 230,
-    "confusingChoiceId": 229,
     "difficulty": 3,
     "choices": [
       {
@@ -1635,7 +1632,6 @@
     "question": "TCP의 혼잡 제어에서 일반적으로 패킷 손실 신호로 간주하는 것은?",
     "explanation": "TCP는 주로 타임아웃이나 중복 ACK를 혼잡 징후로 보고 전송 속도를 줄인다.",
     "correctChoiceId": 246,
-    "confusingChoiceId": 248,
     "difficulty": 4,
     "choices": [
       {

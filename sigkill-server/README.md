@@ -64,6 +64,7 @@ Redis 없이 켜려면 아래를 사용합니다. 로그인 세션을 메모리�
 ## 정적 퀴즈 데이터
 
 - 파일 위치: `src/main/resources/quiz/quiz.json`
+- 작성 원칙: [docs/QUIZ_GUIDE.md](docs/QUIZ_GUIDE.md)
 - 로딩 시점: 애플리케이션 시작 시 1회 로딩
 - 관리 방식: `QuizMemoryRepository`가 시작 시 메모리 `Map` 인덱스로 로드 후 조회
 - 로딩 실패/스키마 오류: 시작 단계에서 예외를 발생시켜 fail-fast
