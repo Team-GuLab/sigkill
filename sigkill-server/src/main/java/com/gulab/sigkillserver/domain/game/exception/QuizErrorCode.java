@@ -17,6 +17,7 @@ public enum QuizErrorCode implements CustomErrorCodeInterface {
     QUIZ_CHOICES_INVALID("퀴즈 선택지가 올바르지 않습니다", HttpStatus.INTERNAL_SERVER_ERROR),
     QUIZ_CHOICE_ID_DUPLICATED("퀴즈 선택지 ID가 중복되었습니다", HttpStatus.INTERNAL_SERVER_ERROR),
     QUIZ_CORRECT_CHOICE_INVALID("정답 선택지가 존재하지 않습니다", HttpStatus.INTERNAL_SERVER_ERROR),
+    QUIZ_CONFUSING_CHOICE_INVALID("헷갈리는 선택지가 올바르지 않습니다", HttpStatus.INTERNAL_SERVER_ERROR),
     QUIZ_ID_DUPLICATED("퀴즈 ID가 중복되었습니다", HttpStatus.INTERNAL_SERVER_ERROR),
     QUIZ_CHOICE_NUMBER_MAPPING_NOT_FOUND("퀴즈 선택지 번호 매핑을 찾을 수 없습니다", HttpStatus.NOT_FOUND),
     QUIZ_CHOICE_NUMBER_MAPPING_ERROR("퀴즈 선택지 번호 매핑에 오류가 있습니다", HttpStatus.INTERNAL_SERVER_ERROR),

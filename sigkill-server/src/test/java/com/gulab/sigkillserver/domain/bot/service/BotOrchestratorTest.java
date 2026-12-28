@@ -20,6 +20,7 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndPayload;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndReason;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
 import com.gulab.sigkillserver.domain.game.model.SelectedChoice;
+import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
 import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
@@ -51,6 +52,7 @@ import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -360,6 +362,52 @@ class BotOrchestratorTest {
                     gameStartEvent.gameId(),
                     quizStartEvent.payload().quiz().quizId()
             )).extracting(SelectedChoice::userId).containsExactly(botUser.getUserId());
+        }
+
+        @Test
+        void 틀린_봇은_다른_오답보다_헷갈리는_오답을_더_많이_고른다() {
+            // given
+            User host = createGuestUser("host-session", "호스트");
+            String roomId = createActiveRoom(host);
+            createReadyBot(roomId);
+            excludeQuizzesWithoutConfusingChoice(roomId);
+            Long gameId = roomService.startGame(roomId, host.getUserId()).gameId();
+            QuizStartEvent quizStartEvent = gameService.startQuiz(host.getUserId(), roomId, gameId);
+            Quiz quiz = quizRepository.findById(quizStartEvent.payload().quiz().quizId()).orElseThrow();
+            when(botTaskScheduler.schedule(any(Runnable.class), any(Instant.class)))
+                    .thenAnswer(invocation -> {
+                        invocation.<Runnable>getArgument(0).run();
+                        return mockScheduledFuture();
+                    });
+
+            // when
+            List<Long> wrongChoiceIds = new ArrayList<>();
+            for (int i = 0; i < 2_000; i++) {
+                botOrchestrator.onQuizStarted(quizStartEvent);
+                long choiceId = selectedChoiceRepository.findByGameIdAndQuizId(gameId, quiz.quizId())
+                        .getFirst()
+                        .choiceId();
+                if (!quiz.isCorrectChoice(choiceId)) {
+                    wrongChoiceIds.add(choiceId);
+                }
+            }
+
+            // then
+            long confusingChoiceCount = wrongChoiceIds.stream()
+                    .filter(quiz.confusingChoiceId()::equals)
+                    .count();
+            assertThat(confusingChoiceCount).isGreaterThan(wrongChoiceIds.size() / 2);
+        }
+
+        /**
+         * 이미 낸 퀴즈로 표시해 게임에 나오지 않게 한다
+         */
+        private void excludeQuizzesWithoutConfusingChoice(String roomId) {
+            List<Long> quizIds = quizRepository.findByCategoryId("CS", Integer.MAX_VALUE, Set.of()).stream()
+                    .filter(quiz -> quiz.confusingChoiceId() == null)
+                    .map(Quiz::quizId)
+                    .toList();
+            roomRepository.findById(roomId).orElseThrow().addAskedQuizzes(quizIds);
         }
 
         @Test

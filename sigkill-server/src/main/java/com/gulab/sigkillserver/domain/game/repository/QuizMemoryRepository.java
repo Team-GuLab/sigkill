@@ -24,6 +24,7 @@ import org.springframework.stereotype.Repository;
 public class QuizMemoryRepository implements QuizRepository {
 
     private static final String QUIZ_FILE_PATH = "quiz/quiz.json";
+    private static final int INTRO_DIFFICULTY = 0;
     private final Map<Long, Quiz> quizzesById;
     private final Map<String, List<Quiz>> quizzesByCategoryId;
 
@@ -49,6 +50,15 @@ public class QuizMemoryRepository implements QuizRepository {
 
         List<Quiz> shuffled = new ArrayList<>(quizzes);
         shuffleInPlace(shuffled);
+
+        // 누구나 한 문제는 풀 수 있게, 안 낸 입문(0단계) 퀴즈가 있으면 하나는 꼭 뽑히도록 맨 앞에 둔다
+        shuffled.stream()
+                .filter(quiz -> quiz.difficulty() == INTRO_DIFFICULTY && !askedQuizIds.contains(quiz.quizId()))
+                .findFirst()
+                .ifPresent(introQuiz -> {
+                    shuffled.remove(introQuiz);
+                    shuffled.addFirst(introQuiz);
+                });
 
         return shuffled.stream()
                 // 안 낸 퀴즈(false)를 앞으로 보낸다. 안정 정렬이라 섞은 순서는 유지된다
@@ -129,6 +139,15 @@ public class QuizMemoryRepository implements QuizRepository {
 
         if (!hasCorrectChoice) {
             throw new CustomException(QuizErrorCode.QUIZ_CORRECT_CHOICE_INVALID);
+        }
+
+        Long confusingChoiceId = quiz.confusingChoiceId();
+        boolean isConfusingChoiceValid = confusingChoiceId == null || quiz.choices().stream()
+                .map(QuizChoice::choiceId)
+                .anyMatch(choiceId -> choiceId.equals(confusingChoiceId) && !quiz.isCorrectChoice(choiceId));
+
+        if (!isConfusingChoiceValid) {
+            throw new CustomException(QuizErrorCode.QUIZ_CONFUSING_CHOICE_INVALID);
         }
     }
 

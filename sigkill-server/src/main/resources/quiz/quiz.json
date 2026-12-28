@@ -5,6 +5,7 @@
     "question": "TCP 3-way 첫 패킷은?",
     "explanation": "연결 요청은 클라이언트의 SYN으로 시작한다.",
     "correctChoiceId": 1,
+    "confusingChoiceId": 2,
     "difficulty": 2,
     "choices": [
       {
@@ -31,6 +32,7 @@
     "question": "DNS 기본 포트 번호는?",
     "explanation": "DNS는 기본적으로 53번 포트를 사용한다.",
     "correctChoiceId": 7,
+    "confusingChoiceId": 8,
     "difficulty": 1,
     "choices": [
       {
@@ -57,6 +59,7 @@
     "question": "이진 탐색 시간복잡도는?",
     "explanation": "탐색 범위를 절반씩 줄여 O(log n)이다.",
     "correctChoiceId": 10,
+    "confusingChoiceId": 11,
     "difficulty": 2,
     "choices": [
       {
@@ -83,6 +86,7 @@
     "question": "스택 구조 특징은?",
     "explanation": "스택은 마지막에 넣은 데이터가 먼저 나온다.",
     "correctChoiceId": 14,
+    "confusingChoiceId": 13,
     "difficulty": 1,
     "choices": [
       {
@@ -109,6 +113,7 @@
     "question": "HTTP의 기본 특성은?",
     "explanation": "HTTP는 기본적으로 무상태다.",
     "correctChoiceId": 18,
+    "confusingChoiceId": 17,
     "difficulty": 2,
     "choices": [
       {
@@ -135,6 +140,7 @@
     "question": "스레드의 특징으로 맞는 것은?",
     "explanation": "스레드는 같은 프로세스 주소 공간을 공유한다.",
     "correctChoiceId": 23,
+    "confusingChoiceId": 21,
     "difficulty": 3,
     "choices": [
       {
@@ -161,6 +167,7 @@
     "question": "교착상태 필요 조건이 아닌 것은?",
     "explanation": "교착상태는 비선점 조건이 필요하다.",
     "correctChoiceId": 28,
+    "confusingChoiceId": 26,
     "difficulty": 4,
     "choices": [
       {
@@ -187,6 +194,7 @@
     "question": "INNER JOIN 결과는?",
     "explanation": "두 테이블에서 조건이 맞는 행만 반환한다.",
     "correctChoiceId": 31,
+    "confusingChoiceId": 29,
     "difficulty": 2,
     "choices": [
       {
@@ -213,6 +221,7 @@
     "question": "캐시 hit ratio 뜻은?",
     "explanation": "전체 요청 중 캐시 적중 요청의 비율이다.",
     "correctChoiceId": 34,
+    "confusingChoiceId": 33,
     "difficulty": 3,
     "choices": [
       {
@@ -369,6 +378,7 @@
     "question": "CPU 할당을 기다리는 프로세스 상태는?",
     "explanation": "READY 상태는 실행 가능하지만 CPU를 아직 배정받지 못한 상태다.",
     "correctChoiceId": 57,
+    "confusingChoiceId": 59,
     "difficulty": 1,
     "choices": [
       {
@@ -421,6 +431,7 @@
     "question": "선점형 스케줄링의 특징은?",
     "explanation": "선점형은 더 높은 우선순위 작업이 오면 실행 중인 프로세스의 CPU를 회수할 수 있다.",
     "correctChoiceId": 67,
+    "confusingChoiceId": 65,
     "difficulty": 2,
     "choices": [
       {
@@ -447,6 +458,7 @@
     "question": "페이지 폴트가 발생하는 경우는?",
     "explanation": "참조한 페이지가 현재 물리 메모리에 없으면 페이지 폴트가 발생한다.",
     "correctChoiceId": 72,
+    "confusingChoiceId": 71,
     "difficulty": 3,
     "choices": [
       {
@@ -473,6 +485,7 @@
     "question": "가상 메모리의 장점으로 맞는 것은?",
     "explanation": "가상 메모리는 실제 RAM보다 큰 논리 주소 공간을 제공하고 메모리 활용을 돕는다.",
     "correctChoiceId": 74,
+    "confusingChoiceId": 76,
     "difficulty": 3,
     "choices": [
       {
@@ -525,6 +538,7 @@
     "question": "LRU 페이지 교체 방식이 제거하는 페이지는?",
     "explanation": "LRU는 가장 오랫동안 참조되지 않은 페이지를 교체 대상으로 선택한다.",
     "correctChoiceId": 82,
+    "confusingChoiceId": 81,
     "difficulty": 4,
     "choices": [
       {
@@ -551,6 +565,7 @@
     "question": "세마포어의 P(wait) 연산 의미는?",
     "explanation": "P 연산은 자원을 획득하려고 시도하고 사용할 수 없으면 대기한다.",
     "correctChoiceId": 87,
+    "confusingChoiceId": 85,
     "difficulty": 5,
     "choices": [
       {
@@ -577,6 +592,7 @@
     "question": "교착상태 회피 알고리즘으로 알려진 것은?",
     "explanation": "은행원 알고리즘은 자원 할당 후에도 안전 상태를 유지하는지 검사해 교착상태를 회피한다.",
     "correctChoiceId": 92,
+    "confusingChoiceId": 91,
     "difficulty": 5,
     "choices": [
       {
@@ -603,6 +619,7 @@
     "question": "큐(Queue) 구조의 처리 순서는?",
     "explanation": "큐는 먼저 들어온 데이터가 먼저 나오는 FIFO 구조다.",
     "correctChoiceId": 93,
+    "confusingChoiceId": 94,
     "difficulty": 1,
     "choices": [
       {
@@ -629,6 +646,7 @@
     "question": "배열에서 인덱스로 원소에 접근하는 시간복잡도는?",
     "explanation": "배열은 메모리에 연속 저장되므로 인덱스를 통한 임의 접근이 O(1)이다.",
     "correctChoiceId": 98,
+    "confusingChoiceId": 97,
     "difficulty": 1,
     "choices": [
       {
@@ -655,6 +673,7 @@
     "question": "연결 리스트가 배열보다 삽입에 유리한 이유는?",
     "explanation": "연결 리스트는 노드 연결만 바꾸면 되므로 대량의 원소 이동이 필요 없다.",
     "correctChoiceId": 103,
+    "confusingChoiceId": 102,
     "difficulty": 2,
     "choices": [
       {
@@ -681,6 +700,7 @@
     "question": "해시 테이블의 평균 탐색 시간복잡도는?",
     "explanation": "해시 함수가 잘 동작하면 해시 테이블의 평균 탐색은 O(1)에 가깝다.",
     "correctChoiceId": 108,
+    "confusingChoiceId": 105,
     "difficulty": 2,
     "choices": [
       {
@@ -707,6 +727,7 @@
     "question": "최대 힙(Max Heap)의 루트 노드 특징은?",
     "explanation": "최대 힙에서는 부모가 자식보다 크거나 같으므로 루트가 최댓값이다.",
     "correctChoiceId": 110,
+    "confusingChoiceId": 109,
     "difficulty": 2,
     "choices": [
       {
@@ -733,6 +754,7 @@
     "question": "이진 탐색 트리를 중위 순회하면 어떤 순서가 되는가?",
     "explanation": "이진 탐색 트리는 중위 순회 시 키가 오름차순으로 방문된다.",
     "correctChoiceId": 113,
+    "confusingChoiceId": 114,
     "difficulty": 3,
     "choices": [
       {
@@ -759,6 +781,7 @@
     "question": "간선 수가 적은 희소 그래프에 더 적합한 표현은?",
     "explanation": "희소 그래프는 존재하는 간선만 저장하는 인접 리스트가 공간 효율이 좋다.",
     "correctChoiceId": 119,
+    "confusingChoiceId": 117,
     "difficulty": 3,
     "choices": [
       {
@@ -785,6 +808,7 @@
     "question": "Deque 자료구조의 특징은?",
     "explanation": "Deque는 양쪽 끝에서 삽입과 삭제를 모두 지원하는 선형 자료구조다.",
     "correctChoiceId": 124,
+    "confusingChoiceId": 122,
     "difficulty": 3,
     "choices": [
       {
@@ -889,6 +913,7 @@
     "question": "전원이 꺼져도 내용이 유지되는 메모리는?",
     "explanation": "ROM은 비휘발성 메모리라 전원이 꺼져도 저장된 내용이 유지된다.",
     "correctChoiceId": 139,
+    "confusingChoiceId": 137,
     "difficulty": 1,
     "choices": [
       {
@@ -915,6 +940,7 @@
     "question": "명령어 사이클의 일반적인 순서는?",
     "explanation": "CPU는 보통 명령어를 가져오고(fetch), 해독한 뒤(decode), 실행(execute)한다.",
     "correctChoiceId": 141,
+    "confusingChoiceId": 144,
     "difficulty": 2,
     "choices": [
       {
@@ -941,6 +967,7 @@
     "question": "Little Endian 방식의 설명으로 맞는 것은?",
     "explanation": "Little Endian은 하위 바이트를 더 낮은 메모리 주소에 저장한다.",
     "correctChoiceId": 148,
+    "confusingChoiceId": 145,
     "difficulty": 2,
     "choices": [
       {
@@ -967,6 +994,7 @@
     "question": "최근 접근한 데이터를 곧 다시 사용할 가능성이 높다는 지역성은?",
     "explanation": "시간 지역성은 최근 참조한 데이터나 명령어를 가까운 미래에 다시 참조할 가능성이 높다는 성질이다.",
     "correctChoiceId": 150,
+    "confusingChoiceId": 149,
     "difficulty": 3,
     "choices": [
       {
@@ -993,6 +1021,7 @@
     "question": "명령어 파이프라이닝의 주된 목적은?",
     "explanation": "파이프라이닝은 여러 명령어 단계를 겹쳐 수행해 전체 처리량을 높인다.",
     "correctChoiceId": 153,
+    "confusingChoiceId": 154,
     "difficulty": 3,
     "choices": [
       {
@@ -1019,6 +1048,7 @@
     "question": "Direct Mapped Cache에서 충돌 미스가 자주 생기는 이유는?",
     "explanation": "여러 메모리 블록이 같은 캐시 라인 하나에만 매핑되면 서로를 계속 밀어내며 충돌 미스가 발생한다.",
     "correctChoiceId": 159,
+    "confusingChoiceId": 157,
     "difficulty": 4,
     "choices": [
       {
@@ -1045,6 +1075,7 @@
     "question": "인터럽트가 발생했을 때 CPU가 일반적으로 먼저 하는 일은?",
     "explanation": "현재 작업을 나중에 재개할 수 있도록 실행 문맥을 저장한 뒤 인터럽트 서비스 루틴으로 이동한다.",
     "correctChoiceId": 162,
+    "confusingChoiceId": 164,
     "difficulty": 4,
     "choices": [
       {
@@ -1071,6 +1102,7 @@
     "question": "DMA(Direct Memory Access)의 주된 목적은?",
     "explanation": "DMA는 입출력 장치가 CPU의 개입을 최소화하고 메모리와 직접 데이터 전송하도록 돕는다.",
     "correctChoiceId": 168,
+    "confusingChoiceId": 165,
     "difficulty": 5,
     "choices": [
       {
@@ -1097,6 +1129,7 @@
     "question": "RISC 아키텍처의 특징으로 가장 적절한 것은?",
     "explanation": "RISC는 단순한 명령어를 빠르게 수행하도록 설계되며 보통 명령어 형식이 비교적 단순하다.",
     "correctChoiceId": 169,
+    "confusingChoiceId": 170,
     "difficulty": 5,
     "choices": [
       {
@@ -1149,6 +1182,7 @@
     "question": "PRIMARY KEY 제약 조건의 특징으로 맞는 것은?",
     "explanation": "PRIMARY KEY는 각 행을 유일하게 식별해야 하므로 중복과 NULL을 허용하지 않는다.",
     "correctChoiceId": 179,
+    "confusingChoiceId": 178,
     "difficulty": 1,
     "choices": [
       {
@@ -1175,6 +1209,7 @@
     "question": "트랜잭션의 ACID 중 Atomicity 의미는?",
     "explanation": "Atomicity는 트랜잭션이 전부 성공하거나 전부 실패해야 함을 뜻한다.",
     "correctChoiceId": 181,
+    "confusingChoiceId": 183,
     "difficulty": 2,
     "choices": [
       {
@@ -1201,6 +1236,7 @@
     "question": "FOREIGN KEY의 주된 목적은?",
     "explanation": "FOREIGN KEY는 테이블 간 참조 관계를 강제해 참조 무결성을 유지한다.",
     "correctChoiceId": 188,
+    "confusingChoiceId": 186,
     "difficulty": 2,
     "choices": [
       {
@@ -1279,6 +1315,7 @@
     "question": "복합 인덱스가 (A, B) 순서로 있을 때 일반적으로 인덱스를 활용하기 쉬운 조건은?",
     "explanation": "복합 인덱스는 보통 선행 컬럼부터 사용하는 leftmost prefix 규칙의 영향을 받는다.",
     "correctChoiceId": 197,
+    "confusingChoiceId": 198,
     "difficulty": 4,
     "choices": [
       {
@@ -1331,6 +1368,7 @@
     "question": "B+Tree 인덱스가 범위 검색에 자주 쓰이는 이유는?",
     "explanation": "B+Tree는 키가 정렬된 상태로 유지되고 리프 노드가 순차 접근에 유리해 범위 검색 효율이 좋다.",
     "correctChoiceId": 208,
+    "confusingChoiceId": 205,
     "difficulty": 5,
     "choices": [
       {
@@ -1383,6 +1421,7 @@
     "question": "IP 주소를 이용해 서로 다른 네트워크 사이에서 패킷을 전달하는 장비는?",
     "explanation": "라우터는 목적지 IP를 보고 네트워크 간 패킷 전달 경로를 결정한다.",
     "correctChoiceId": 214,
+    "confusingChoiceId": 213,
     "difficulty": 1,
     "choices": [
       {
@@ -1409,6 +1448,7 @@
     "question": "TCP가 제공하는 특성으로 맞는 것은?",
     "explanation": "TCP는 연결 지향이며 순서 보장과 재전송을 통해 신뢰성을 제공한다.",
     "correctChoiceId": 220,
+    "confusingChoiceId": 217,
     "difficulty": 1,
     "choices": [
       {
@@ -1435,6 +1475,7 @@
     "question": "OSI 7계층에서 종단 간 프로세스 간 통신을 담당하는 계층은?",
     "explanation": "전송 계층은 포트 번호를 사용해 종단 간 프로세스 통신을 담당한다.",
     "correctChoiceId": 223,
+    "confusingChoiceId": 224,
     "difficulty": 2,
     "choices": [
       {
@@ -1461,6 +1502,7 @@
     "question": "같은 LAN에서 IP 주소에 대응하는 MAC 주소를 알아내는 프로토콜은?",
     "explanation": "ARP는 동일 네트워크에서 IP 주소에 해당하는 MAC 주소를 조회할 때 사용된다.",
     "correctChoiceId": 225,
+    "confusingChoiceId": 227,
     "difficulty": 2,
     "choices": [
       {
@@ -1487,6 +1529,7 @@
     "question": "NAT(Network Address Translation)를 사용하는 주된 이유는?",
     "explanation": "NAT는 여러 사설 IP 호스트가 적은 수의 공인 IP를 공유하도록 도와 IPv4 주소를 절약한다.",
     "correctChoiceId": 230,
+    "confusingChoiceId": 229,
     "difficulty": 3,
     "choices": [
       {
@@ -1513,6 +1556,7 @@
     "question": "서브넷 마스크 255.255.255.0은 CIDR로 무엇에 해당하는가?",
     "explanation": "255.255.255.0은 앞의 24비트가 네트워크 비트인 /24를 의미한다.",
     "correctChoiceId": 235,
+    "confusingChoiceId": 234,
     "difficulty": 3,
     "choices": [
       {
@@ -1591,6 +1635,7 @@
     "question": "TCP의 혼잡 제어에서 일반적으로 패킷 손실 신호로 간주하는 것은?",
     "explanation": "TCP는 주로 타임아웃이나 중복 ACK를 혼잡 징후로 보고 전송 속도를 줄인다.",
     "correctChoiceId": 246,
+    "confusingChoiceId": 248,
     "difficulty": 4,
     "choices": [
       {
@@ -1617,6 +1662,7 @@
     "question": "HTTP/1.1의 keep-alive가 주는 이점으로 가장 적절한 것은?",
     "explanation": "지속 연결을 사용하면 요청마다 새 TCP 연결을 맺는 비용을 줄여 지연과 오버헤드를 낮출 수 있다.",
     "correctChoiceId": 251,
+    "confusingChoiceId": 252,
     "difficulty": 5,
     "choices": [
       {
@@ -1634,6 +1680,410 @@
       {
         "choiceId": 252,
         "text": "DNS 조회를 생략한다"
+      }
+    ]
+  },
+  {
+    "quizId": 64,
+    "categoryId": "CS",
+    "question": "프로그램의 오류를 찾아 고치는 일은?",
+    "explanation": "오류(버그)를 찾아 고치는 일을 디버깅이라고 한다.",
+    "correctChoiceId": 254,
+    "confusingChoiceId": 253,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 253,
+        "text": "컴파일"
+      },
+      {
+        "choiceId": 254,
+        "text": "디버깅"
+      },
+      {
+        "choiceId": 255,
+        "text": "배포"
+      },
+      {
+        "choiceId": 256,
+        "text": "백업"
+      }
+    ]
+  },
+  {
+    "quizId": 65,
+    "categoryId": "CS",
+    "question": "웹에서 404 오류가 뜻하는 것은?",
+    "explanation": "404는 요청한 페이지나 파일을 서버에서 찾을 수 없다는 뜻이다.",
+    "correctChoiceId": 259,
+    "confusingChoiceId": 260,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 257,
+        "text": "비밀번호가 틀렸다"
+      },
+      {
+        "choiceId": 258,
+        "text": "인터넷이 끊겼다"
+      },
+      {
+        "choiceId": 259,
+        "text": "페이지를 찾을 수 없다"
+      },
+      {
+        "choiceId": 260,
+        "text": "서버에 사용자가 몰렸다"
+      }
+    ]
+  },
+  {
+    "quizId": 66,
+    "categoryId": "CS",
+    "question": "1바이트는 몇 비트인가?",
+    "explanation": "1바이트는 8비트이며 256가지 값을 나타낼 수 있다.",
+    "correctChoiceId": 261,
+    "confusingChoiceId": 263,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 261,
+        "text": "8비트"
+      },
+      {
+        "choiceId": 262,
+        "text": "2비트"
+      },
+      {
+        "choiceId": 263,
+        "text": "10비트"
+      },
+      {
+        "choiceId": 264,
+        "text": "100비트"
+      }
+    ]
+  },
+  {
+    "quizId": 67,
+    "categoryId": "CS",
+    "question": "컴퓨터의 두뇌라고 불리는 부품은?",
+    "explanation": "CPU는 명령어를 해석하고 계산을 수행하는 중앙 처리 장치다.",
+    "correctChoiceId": 268,
+    "confusingChoiceId": 267,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 265,
+        "text": "모니터"
+      },
+      {
+        "choiceId": 266,
+        "text": "파워"
+      },
+      {
+        "choiceId": 267,
+        "text": "하드디스크"
+      },
+      {
+        "choiceId": 268,
+        "text": "CPU"
+      }
+    ]
+  },
+  {
+    "quizId": 68,
+    "categoryId": "CS",
+    "question": "웹 페이지의 구조를 만드는 언어는?",
+    "explanation": "HTML은 제목, 문단, 링크 같은 웹 페이지의 구조를 나타낸다.",
+    "correctChoiceId": 270,
+    "confusingChoiceId": 271,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 269,
+        "text": "SQL"
+      },
+      {
+        "choiceId": 270,
+        "text": "HTML"
+      },
+      {
+        "choiceId": 271,
+        "text": "Python"
+      },
+      {
+        "choiceId": 272,
+        "text": "C"
+      }
+    ]
+  },
+  {
+    "quizId": 69,
+    "categoryId": "CS",
+    "question": "웹 페이지의 색과 배치를 꾸미는 언어는?",
+    "explanation": "CSS는 HTML로 만든 구조에 색, 크기, 배치 같은 모양을 입힌다.",
+    "correctChoiceId": 273,
+    "confusingChoiceId": 274,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 273,
+        "text": "CSS"
+      },
+      {
+        "choiceId": 274,
+        "text": "HTML"
+      },
+      {
+        "choiceId": 275,
+        "text": "SQL"
+      },
+      {
+        "choiceId": 276,
+        "text": "JSON"
+      }
+    ]
+  },
+  {
+    "quizId": 70,
+    "categoryId": "CS",
+    "question": "Git을 쓰는 주된 이유는?",
+    "explanation": "Git은 코드가 언제 어떻게 바뀌었는지 기록해 되돌리거나 함께 작업할 수 있게 한다.",
+    "correctChoiceId": 279,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 277,
+        "text": "이미지 편집"
+      },
+      {
+        "choiceId": 278,
+        "text": "바이러스 검사"
+      },
+      {
+        "choiceId": 279,
+        "text": "코드 변경 이력 관리"
+      },
+      {
+        "choiceId": 280,
+        "text": "화면 녹화"
+      }
+    ]
+  },
+  {
+    "quizId": 71,
+    "categoryId": "CS",
+    "question": "HTTPS의 S가 뜻하는 것은?",
+    "explanation": "S는 Secure의 약자다. HTTPS는 주고받는 내용을 암호화한다.",
+    "correctChoiceId": 284,
+    "confusingChoiceId": 282,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 281,
+        "text": "속도(Speed)"
+      },
+      {
+        "choiceId": 282,
+        "text": "서버(Server)"
+      },
+      {
+        "choiceId": 283,
+        "text": "검색(Search)"
+      },
+      {
+        "choiceId": 284,
+        "text": "보안(Secure)"
+      }
+    ]
+  },
+  {
+    "quizId": 72,
+    "categoryId": "CS",
+    "question": "이진수 10을 십진수로 바꾸면?",
+    "explanation": "이진수 10은 2가 한 개, 1이 0개이므로 2다.",
+    "correctChoiceId": 286,
+    "confusingChoiceId": 288,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 285,
+        "text": "1"
+      },
+      {
+        "choiceId": 286,
+        "text": "2"
+      },
+      {
+        "choiceId": 287,
+        "text": "8"
+      },
+      {
+        "choiceId": 288,
+        "text": "10"
+      }
+    ]
+  },
+  {
+    "quizId": 73,
+    "categoryId": "CS",
+    "question": "사용자가 보는 화면을 주로 만드는 개발자는?",
+    "explanation": "프론트엔드 개발자는 사용자가 보고 누르는 화면을 만든다.",
+    "correctChoiceId": 289,
+    "confusingChoiceId": 290,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 289,
+        "text": "프론트엔드 개발자"
+      },
+      {
+        "choiceId": 290,
+        "text": "백엔드 개발자"
+      },
+      {
+        "choiceId": 291,
+        "text": "데이터베이스 관리자"
+      },
+      {
+        "choiceId": 292,
+        "text": "네트워크 엔지니어"
+      }
+    ]
+  },
+  {
+    "quizId": 74,
+    "categoryId": "CS",
+    "question": "소스 코드를 공개해 누구나 쓰고 고칠 수 있게 한 소프트웨어는?",
+    "explanation": "오픈소스는 공개된 라이선스에 따라 코드를 보고, 쓰고, 고칠 수 있다.",
+    "correctChoiceId": 295,
+    "confusingChoiceId": 293,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 293,
+        "text": "셰어웨어"
+      },
+      {
+        "choiceId": 294,
+        "text": "펌웨어"
+      },
+      {
+        "choiceId": 295,
+        "text": "오픈소스"
+      },
+      {
+        "choiceId": 296,
+        "text": "스파이웨어"
+      }
+    ]
+  },
+  {
+    "quizId": 75,
+    "categoryId": "CS",
+    "question": "전원을 끄면 내용이 사라지는 것은?",
+    "explanation": "RAM은 전원이 있는 동안에만 내용을 유지하는 휘발성 메모리다.",
+    "correctChoiceId": 300,
+    "confusingChoiceId": 298,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 297,
+        "text": "SSD"
+      },
+      {
+        "choiceId": 298,
+        "text": "USB 메모리"
+      },
+      {
+        "choiceId": 299,
+        "text": "하드디스크"
+      },
+      {
+        "choiceId": 300,
+        "text": "RAM"
+      }
+    ]
+  },
+  {
+    "quizId": 76,
+    "categoryId": "CS",
+    "question": "프로그램에서 값을 담아 두는 이름 붙은 공간은?",
+    "explanation": "변수에 값을 담아 두면 이름으로 꺼내 쓰거나 바꿀 수 있다.",
+    "correctChoiceId": 302,
+    "confusingChoiceId": 301,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 301,
+        "text": "함수"
+      },
+      {
+        "choiceId": 302,
+        "text": "변수"
+      },
+      {
+        "choiceId": 303,
+        "text": "주석"
+      },
+      {
+        "choiceId": 304,
+        "text": "반복문"
+      }
+    ]
+  },
+  {
+    "quizId": 77,
+    "categoryId": "CS",
+    "question": "코드에서 같은 작업을 여러 번 실행할 때 쓰는 문법은?",
+    "explanation": "for, while 같은 반복문으로 같은 작업을 여러 번 실행한다.",
+    "correctChoiceId": 305,
+    "confusingChoiceId": 306,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 305,
+        "text": "반복문"
+      },
+      {
+        "choiceId": 306,
+        "text": "조건문"
+      },
+      {
+        "choiceId": 307,
+        "text": "주석"
+      },
+      {
+        "choiceId": 308,
+        "text": "변수"
+      }
+    ]
+  },
+  {
+    "quizId": 78,
+    "categoryId": "CS",
+    "question": "인터넷에서 기기를 구분하는 숫자로 된 주소는?",
+    "explanation": "IP 주소는 192.0.2.1처럼 숫자로 기기를 구분한다.",
+    "correctChoiceId": 311,
+    "confusingChoiceId": 310,
+    "difficulty": 0,
+    "choices": [
+      {
+        "choiceId": 309,
+        "text": "이메일 주소"
+      },
+      {
+        "choiceId": 310,
+        "text": "도메인 이름"
+      },
+      {
+        "choiceId": 311,
+        "text": "IP 주소"
+      },
+      {
+        "choiceId": 312,
+        "text": "파일 경로"
       }
     ]
   }

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
@@ -60,6 +61,18 @@ class QuizMemoryRepositoryTest {
             assertThat(quizzes)
                     .extracting(Quiz::difficulty)
                     .isSorted();
+        }
+
+        @RepeatedTest(20)
+        void 첫_퀴즈는_입문_퀴즈다() {
+            // given
+            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+
+            // when
+            List<Quiz> quizzes = repository.findByCategoryId("CS", 5, Set.of());
+
+            // then
+            assertThat(quizzes.getFirst().difficulty()).isZero();
         }
 
         @Test
@@ -222,6 +235,34 @@ class QuizMemoryRepositoryTest {
             assertThrowsCustomExceptionWithCode(
                     () -> new QuizMemoryRepository(objectMapper, invalidCorrectChoiceResource),
                     QuizErrorCode.QUIZ_CORRECT_CHOICE_INVALID.name()
+            );
+        }
+
+        @Test
+        void confusingChoiceId가_정답과_같으면_시작시점에_실패한다() {
+            // given
+            Resource invalidConfusingChoiceResource = jsonResource("""
+                    [
+                      {
+                        "quizId": 1,
+                        "categoryId": "CS",
+                        "question": "문제1",
+                        "explanation": "해설1",
+                        "correctChoiceId": 1,
+                        "confusingChoiceId": 1,
+                        "difficulty": 1,
+                        "choices": [
+                          { "choiceId": 1, "text": "선지1" },
+                          { "choiceId": 2, "text": "선지2" }
+                        ]
+                      }
+                    ]
+                    """);
+
+            // when then
+            assertThrowsCustomExceptionWithCode(
+                    () -> new QuizMemoryRepository(objectMapper, invalidConfusingChoiceResource),
+                    QuizErrorCode.QUIZ_CONFUSING_CHOICE_INVALID.name()
             );
         }
 
