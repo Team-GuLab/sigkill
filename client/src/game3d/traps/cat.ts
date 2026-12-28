@@ -222,7 +222,6 @@ const getSweep = (after: number) =>
 const createSweepDeath = (direction: number): Death => ({
   face: "dead",
   ghostAt: 0.8,
-  isCarriedAway: true,
   pose: (body, elapsed) => {
     const squash = ramp(elapsed, 0, 0.05);
     const sweep = getSweep(elapsed);

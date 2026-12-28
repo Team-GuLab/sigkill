@@ -7,7 +7,7 @@ import ArenaPage from "@/components/arena/arena-page";
 import StartCountdown from "@/components/game/start-countdown";
 import QuizBanner from "@/components/game/quiz-banner";
 import ArenaStage from "@/components/game/arena-stage";
-import QuizResultCard from "@/components/game/quiz-result-card";
+import { QuizVerdict } from "@/components/game/quiz-result";
 import GameResult from "@/components/game/game-result";
 import { useEffect, useState } from "react";
 
@@ -55,9 +55,7 @@ export default function GameRoom({ gameId }: { gameId: number }) {
         onSelect={submitChoice}
       >
         <StartCountdown />
-        <div className="wide:right-auto wide:mx-0 wide:w-[min(20rem,calc(50vw-48vh))] absolute inset-x-4 top-0 mx-auto max-w-sm">
-          <QuizResultCard />
-        </div>
+        <QuizVerdict />
       </ArenaStage>
     </ArenaPage>
   );

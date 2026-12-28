@@ -48,6 +48,7 @@ export const NAVY = "#3a4259";
 export const STEEL = "#a9b4c8";
 export const RED = "#d3505c";
 export const GOLD = "#e8c26f";
+export const CROWN_GOLD = "#ffb92e";
 export const LEAF = "#64c378";
 export const PINK = "#f39dac";
 export const WOOD = "#bd8757";

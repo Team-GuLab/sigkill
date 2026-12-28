@@ -60,7 +60,6 @@ const HOLE_GEOMETRY = new CircleGeometry(0.85, 32).rotateX(-Math.PI / 2);
 const FALL: Death = {
   face: "scared",
   ghostAt: 0.95,
-  isCarriedAway: true,
   pose: (body, elapsed) => {
     const fall = Math.max(0, elapsed - HANG_TIME);
     const isHanging = fall === 0;

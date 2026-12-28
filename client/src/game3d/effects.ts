@@ -210,7 +210,7 @@ export class Effects {
             5 + Math.random() * 4.5,
             Math.sin(angle) * speed * 0.7,
           ),
-          size: 0.055 + Math.random() * 0.035,
+          size: 0.08 + Math.random() * 0.05,
           life: 1.6 + Math.random() * 1.2,
         },
         CONFETTI_COLORS[i % CONFETTI_COLORS.length],

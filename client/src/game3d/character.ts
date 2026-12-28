@@ -23,8 +23,12 @@ import { type Face, MINE_RING, Slime } from "./slime";
 
 const X_AXIS = new Vector3(1, 0, 0);
 const GHOST_HEIGHT = 0.8;
+/** 유령의 고리 위로 이름표를 띄우는 높이 */
+const GHOST_LABEL_HEIGHT = 1.5;
 /** 세로 화면은 경기장이 작게 보여 캐릭터를 키운다 */
-const SIZE = IS_PORTRAIT ? 1.08 : 1;
+const SIZE = IS_PORTRAIT ? 1.02 : 0.95;
+/** 여럿이 모여도 내 캐릭터가 먼저 보이게 키우는 배율 */
+const MY_SIZE = SIZE * 1.17;
 /** 높이 뜨면 뒷줄 키캡 위에 있는 것처럼 보여, 구역에 선 유령은 낮게 뜬다 */
 const GHOST_ZONE_HEIGHT = 0.15;
 const GHOST_RISE_TIME = 0.5;
@@ -52,8 +56,6 @@ export interface Death {
   ghostFrom?: Point;
   /** 키캡과 함께 오르내리는지 여부 */
   isOnKeycap?: boolean;
-  /** 닉네임이 몸을 따라가지 않아 숨겨야 하는지 여부 */
-  isCarriedAway?: boolean;
   /**
    * 매 프레임 몸의 자세를 정한다
    * @param remain - 유령이 빠져나오는 동안 1에서 0으로 줄어드는 값
@@ -216,18 +218,17 @@ export class Character {
     this.contact.position.y = 0.012;
 
     this.group.add(this.slime.group, this.ghost, this.contact);
-    this.group.scale.setScalar(SIZE);
+    this.group.scale.setScalar(isMe ? MY_SIZE : SIZE);
     this.group.position.set(start.x, 0, start.z);
   }
 
   /** 닉네임을 띄울 자리. 캐릭터의 발밑에서 얼마나 떨어졌는지이며, 숨겨야 하면 null */
   get labelOffset() {
-    if (!this.group.visible || this.isFaded) return null;
+    if (!this.group.visible || this.isFaded || this.death) return null;
     if (this.ghost.visible) {
-      return new Vector3(0, this.ghost.position.y + 1.35, 0);
-    }
-    if (this.death) {
-      return this.death.isCarriedAway ? null : new Vector3(0, 0.7, 0);
+      return new Vector3(0, GHOST_LABEL_HEIGHT, 0)
+        .applyAxisAngle(X_AXIS, this.ghost.rotation.x)
+        .add(this.ghost.position);
     }
     // 카메라 쪽으로 몸을 젖힌 만큼 머리 끝도 뒤로 간다
     const offset = new Vector3(0, this.slime.height + 0.08, 0);
@@ -296,7 +297,6 @@ export class Character {
     this.fallElapsed = null;
     this.group.visible = true;
     this.slime.group.visible = false;
-    this.mine.visible = this.isMe;
     this.contact.material.opacity = 0;
     this.contact.scale.setScalar(1);
     this.ghost.visible = true;
@@ -343,6 +343,7 @@ export class Character {
     this.ghostDetailMaterial.opacity = opacity / GHOST_OPACITY;
     this.ghostOutlineMaterial.opacity = opacity / GHOST_OPACITY;
 
+    this.mine.visible = this.isMe && !this.isFaded;
     this.contact.material.opacity = MathUtils.damp(
       this.contact.material.opacity,
       this.zone === null || this.isFaded ? 0 : GHOST_SHADOW,

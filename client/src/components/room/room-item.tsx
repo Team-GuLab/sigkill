@@ -40,11 +40,11 @@ export default function RoomItem({
       type="button"
       disabled={isInGame}
       onClick={handleRoomItemClick}
-      className="group focus-visible:ring-ring/50 flex w-full cursor-pointer flex-col items-center rounded-3xl pb-2 outline-none focus-visible:ring-4 disabled:cursor-not-allowed"
+      className="group bg-card shadow-soft focus-visible:ring-ring/50 flex w-full cursor-pointer flex-col items-center rounded-3xl pt-2 pb-2.5 transition outline-none focus-visible:ring-4 enabled:active:translate-y-1 enabled:active:shadow-none disabled:cursor-not-allowed disabled:bg-white/55"
     >
       <RoomTray
         playerCount={playerCount}
-        className="transition-transform group-enabled:group-hover:-translate-y-1 group-enabled:group-active:scale-97 group-disabled:opacity-60 group-disabled:grayscale-85"
+        className="transition-transform group-enabled:group-hover:-translate-y-1 group-disabled:opacity-60 group-disabled:grayscale-85"
       />
       <span className="font-display max-w-full truncate px-2 text-lg leading-snug">
         {roomTitle}

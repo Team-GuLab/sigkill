@@ -3,6 +3,7 @@ import {
   CapsuleGeometry,
   CircleGeometry,
   ConeGeometry,
+  CylinderGeometry,
   Group,
   MeshStandardMaterial,
   type Object3D,
@@ -12,7 +13,7 @@ import {
 import { ACCESSORY_GEOMETRIES, COSTUMES, PROPELLER } from "./accessories";
 import type { Look } from "./look";
 import { FLAT, SATIN, METAL } from "./materials";
-import { GOLD, INK, MINE, PINK, RED, SLIMES } from "./palette";
+import { CROWN_GOLD, INK, MINE, PINK, RED, SLIMES } from "./palette";
 import { addMesh, addPart, createLathe, mergeParts } from "./shapes";
 import { BALL, PROFILE, stick } from "./slime-shape";
 
@@ -88,21 +89,36 @@ const FACES = {
   dead: createFace("dead"),
 };
 
+const CROWN_POINTS = 5;
+
 const createCrown = () => {
   const root = new Group();
-  addPart(root, new TorusGeometry(0.22, 0.05, 6, 24), GOLD).rotation.x =
-    Math.PI / 2;
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2;
-    const x = Math.cos(angle) * 0.23;
-    const z = Math.sin(angle) * 0.23;
-    addPart(root, new ConeGeometry(0.115, 0.17, 8), GOLD, x, 0.11, z);
-    addPart(root, BALL, RED, x * 1.16, 0, z * 1.16).scale.setScalar(0.035);
-    addPart(root, BALL, GOLD, x, 0.2, z).scale.setScalar(0.035);
+  addPart(
+    root,
+    new CylinderGeometry(0.27, 0.23, 0.13, 30, 1, true),
+    CROWN_GOLD,
+  );
+  for (const y of [-0.065, 0.065]) {
+    const rim = new TorusGeometry(y < 0 ? 0.235 : 0.27, 0.028, 6, 30);
+    addPart(root, rim.rotateX(Math.PI / 2), CROWN_GOLD, 0, y, 0);
+  }
+  for (let i = 0; i < CROWN_POINTS; i++) {
+    // 뿔 하나가 정면을 향한다
+    const angle = (i / CROWN_POINTS) * Math.PI * 2;
+    const x = Math.sin(angle);
+    const z = Math.cos(angle);
+    const horn = new ConeGeometry(0.115, 0.26, 4).scale(1, 1, 0.45);
+    horn.rotateY(angle);
+    addPart(root, horn, CROWN_GOLD, x * 0.27, 0.18, z * 0.27);
+    addPart(root, BALL, CROWN_GOLD, x * 0.27, 0.33, z * 0.27).scale.setScalar(
+      0.05,
+    );
+    addPart(root, BALL, RED, x * 0.26, 0.01, z * 0.26).scale.setScalar(0.045);
   }
   return mergeParts(root);
 };
 const CROWN = createCrown();
+const CROWNED_HEIGHT = 1.35;
 
 /** 가장자리와 아래쪽으로 빛이 새어 나오는 젤리 재질 */
 const createJellyMaterial = (color: string) => {
@@ -140,8 +156,7 @@ export const MINE_RING = createMineRing();
 export class Slime {
   readonly group = new Group();
   private readonly faces: Record<Face, Object3D>;
-  /** 장신구까지 포함한 키 */
-  readonly height: number;
+  private readonly bareHeight: number;
   private readonly accessory = new Group();
   private readonly isCostume: boolean;
   private readonly crown: Object3D;
@@ -171,7 +186,7 @@ export class Slime {
       this.propeller = addMesh(this.accessory, PROPELLER, SATIN, 0, 1.01, 0);
     }
     this.group.add(this.accessory);
-    this.height = new Box3().setFromObject(this.group).max.y;
+    this.bareHeight = new Box3().setFromObject(this.group).max.y;
     this.crown = addMesh(this.group, CROWN, METAL, 0, 0.8, 0.06);
     this.crown.rotation.x = 0.3;
     this.crown.scale.setScalar(1.25);
@@ -182,6 +197,11 @@ export class Slime {
     for (const [name, mesh] of Object.entries(this.faces)) {
       mesh.visible = name === face;
     }
+  }
+
+  /** 장신구나 왕관까지 포함한 키 */
+  get height() {
+    return this.crown.visible ? CROWNED_HEIGHT : this.bareHeight;
   }
 
   wearCrown(isWorn: boolean) {

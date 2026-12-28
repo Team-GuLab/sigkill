@@ -91,7 +91,10 @@ interface LookPickerProps {
 export default function LookPicker({ look, onChange }: LookPickerProps) {
   return (
     <div className="flex flex-col gap-4">
-      <SlimeFace look={look} className="mx-auto size-24" />
+      <SlimeFace
+        look={look}
+        className="mx-auto size-24 [@media(max-height:38rem)]:size-16"
+      />
       <fieldset className="grid grid-cols-6 justify-items-center gap-y-3">
         <legend className="sr-only">색</legend>
         {SLIME_COLORS.map(color => (
@@ -110,7 +113,7 @@ export default function LookPicker({ look, onChange }: LookPickerProps) {
           </Option>
         ))}
       </fieldset>
-      <fieldset className="-mx-2 grid max-h-[clamp(8rem,100dvh-33.5rem,17rem)] grid-cols-4 gap-2 overflow-y-auto p-2">
+      <fieldset className="-mx-2 grid max-h-[clamp(5.5rem,100dvh-33.5rem,17rem)] grid-cols-4 gap-2 overflow-y-auto p-2">
         <legend className="sr-only">장신구</legend>
         {ACCESSORIES.map(accessory => (
           <Option

@@ -17,7 +17,7 @@ import { addMesh, createLoft, paintCap } from "./shapes";
 
 export type KeyTone = "NEUTRAL" | "SELECTED" | "CORRECT" | "WRONG";
 
-const FONT = `"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
+const FONT = `Jua, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
 const PIXELS_PER_UNIT = 180;
 /** 비스듬히 보여 납작해지는 만큼 글자를 세로로 늘이는 배율 */
 const TEXT_STRETCH = IS_PORTRAIT ? 1 : 1.2;
@@ -28,10 +28,11 @@ const MARKS: Partial<Record<KeyTone, string>> = { CORRECT: "✓", WRONG: "×" };
 const TOP_WIDTH = KEY_WIDTH - 0.46;
 const TOP_DEPTH = KEY_DEPTH - 0.46;
 /** 캐릭터가 서는 뒤쪽을 뺀, 선지가 들어가는 앞쪽의 높이(px) */
-const TEXT_AREA_HEIGHT = TOP_DEPTH * PIXELS_PER_UNIT - 350;
-const MAX_FONT_SIZE = Math.min(138, Math.floor(TEXT_AREA_HEIGHT / 2));
+const TEXT_AREA_HEIGHT =
+  TOP_DEPTH * PIXELS_PER_UNIT - (IS_PORTRAIT ? 420 : 350);
+const MAX_FONT_SIZE = Math.min(150, Math.floor(TEXT_AREA_HEIGHT / 2));
 /** 이 크기로 한 줄에 들어가면 줄을 나누지 않는다 */
-const ONE_LINE_FONT_SIZE = 96;
+const ONE_LINE_FONT_SIZE = 104;
 const LINE_HEIGHT = 1.15;
 const STIFFNESS = 420;
 const DAMPING = 24;
@@ -151,6 +152,18 @@ export class Keycap {
 
   /** 내용이 바뀐 경우에만 텍스처를 다시 그린다 */
   draw(text: string, tone: KeyTone) {
+    this.paint(text, tone);
+    // 글꼴이 늦게 오면 기기 글꼴로 먼저 그리고, 받은 뒤 다시 그린다
+    const font = `16px ${FONT}`;
+    if (document.fonts.check(font, text)) return;
+    void document.fonts.load(font, text).then(() => {
+      if (this.drawnKey !== `${tone}:${text}`) return;
+      this.drawnKey = "";
+      this.paint(text, tone);
+    });
+  }
+
+  private paint(text: string, tone: KeyTone) {
     const key = `${tone}:${text}`;
     const context = this.canvas.getContext("2d");
     if (key === this.drawnKey || !context) return;
@@ -181,24 +194,32 @@ export class Keycap {
 
     // 캐릭터에 가리지 않도록 번호도 선지와 함께 앞쪽에 적는다
     const mark = MARKS[tone] ?? `${this.zone}.`;
-    this.drawText(context, text ? `${mark}\u00a0${text}` : String(this.zone));
+    this.drawText(
+      context,
+      text ? `${mark}\u00a0${text}` : String(this.zone),
+      tone in MARKS,
+    );
     this.texture.needsUpdate = true;
   }
 
   /** 캐릭터가 서지 않는 앞쪽에 선지를 적는다 */
-  private drawText(context: CanvasRenderingContext2D, text: string) {
+  private drawText(
+    context: CanvasRenderingContext2D,
+    text: string,
+    isMarked: boolean,
+  ) {
     const { width, height } = this.canvas;
     const maxWidth = width - 80;
     const isTooLong = (word: string) =>
       context.measureText(word).width > maxWidth;
-    context.font = `800 ${ONE_LINE_FONT_SIZE}px ${FONT}`;
+    context.font = `${ONE_LINE_FONT_SIZE}px ${FONT}`;
     const canBeOneLine = !isTooLong(text);
     let fontSize = MAX_FONT_SIZE;
     let lines: string[];
     // 단어가 잘리지 않고 영역에 들어갈 때까지 줄인다. 짧은 선지는 한 줄, 긴 선지는 세 줄까지 된다
     do {
       fontSize -= 6;
-      context.font = `800 ${fontSize}px ${FONT}`;
+      context.font = `${fontSize}px ${FONT}`;
       lines = wrapText(context, text, maxWidth);
     } while (
       fontSize > 36 &&
@@ -218,6 +239,16 @@ export class Keycap {
       const offset = (index - (lines.length - 1) / 2) * fontSize * LINE_HEIGHT;
       context.fillText(line, 0, offset);
     });
+    if (isMarked) {
+      // 표시는 글꼴이 가늘어 테두리를 그려 굵게 한다
+      const x = -context.measureText(lines[0]).width / 2;
+      const y = -((lines.length - 1) / 2) * fontSize * LINE_HEIGHT;
+      context.textAlign = "left";
+      context.lineWidth = fontSize * 0.09;
+      context.lineJoin = "round";
+      context.strokeStyle = CAP_TEXT;
+      context.strokeText(lines[0][0], x, y);
+    }
     context.restore();
   }
 }

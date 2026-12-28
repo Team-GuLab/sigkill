@@ -14,21 +14,21 @@ import { getLeave, STRIKE_DELAY, type TrapFactory } from "./trap";
 
 const SPIKE_GEOMETRY = createLathe(
   [
-    [0.24, 0],
-    [0.16, 0.3],
-    [0.07, 0.72],
-    [0.028, 1.06],
-    [0, 1.12],
+    [0.31, 0],
+    [0.22, 0.34],
+    [0.1, 0.86],
+    [0.035, 1.26],
+    [0, 1.33],
   ],
   10,
 );
 const SPIKE_MATERIAL = new MeshStandardMaterial({
-  color: "#d3dcf0",
+  color: "#8b9ac6",
   metalness: 0.35,
   roughness: 0.55,
 });
-const HOLE_GEOMETRY = new CircleGeometry(0.27, 16).rotateX(-Math.PI / 2);
-const HOLE_MATERIAL = new MeshBasicMaterial({ color: "#7a4252" });
+const HOLE_GEOMETRY = new CircleGeometry(0.33, 16).rotateX(-Math.PI / 2);
+const HOLE_MATERIAL = new MeshBasicMaterial({ color: "#5f2f42" });
 
 /** 위로 튕겨 꽂힌 채 부르르 떤다 */
 const IMPALE: Death = {
