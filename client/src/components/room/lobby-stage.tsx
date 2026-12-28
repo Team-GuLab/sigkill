@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { Player } from "@/api/room/types";
+import { publishMessage } from "@/app/config/web-socket-client";
 import { useArena } from "@/app/provider/arena-provider";
 import ArenaFrame from "@/components/arena/arena-frame";
 import { EMPTY_ARENA } from "@/game3d/types";
@@ -8,12 +9,17 @@ import { cn } from "@/lib/utils";
 import PlayerList from "./player-list";
 
 interface LobbyStageProps {
+  roomId: string;
   players: Player[];
   capacity: number;
 }
 
 /** 참가자들이 경기장 위에서 기다리는 대기방 화면 */
-export default function LobbyStage({ players, capacity }: LobbyStageProps) {
+export default function LobbyStage({
+  roomId,
+  players,
+  capacity,
+}: LobbyStageProps) {
   const { scene, isUnavailable } = useArena();
   const myUserId = useUser()?.userId;
 
@@ -23,17 +29,28 @@ export default function LobbyStage({ players, capacity }: LobbyStageProps) {
     scene.sync({
       ...EMPTY_ARENA,
       stage: "LOBBY",
-      actors: players.map(({ userId, nickname, role, status }) => ({
-        userId,
-        nickname,
-        isMe: userId === myUserId,
-        isAlive: true,
-        isHost: role === "HOST",
-        isReady: role === "GUEST" && status === "READY",
-        choiceNumber: null,
-      })),
+      actors: players.map(
+        ({ userId, nickname, look, role, status, choiceNumber }) => ({
+          userId,
+          nickname,
+          look,
+          isMe: userId === myUserId,
+          isAlive: true,
+          isHost: role === "HOST",
+          isReady: role === "GUEST" && status === "READY",
+          choiceNumber,
+        }),
+      ),
     });
   }, [scene, players, myUserId]);
+
+  useEffect(() => {
+    if (!scene) return;
+    scene.setZoneClickHandler(choiceNumber => {
+      publishMessage("/app/room/move", { roomId, choiceNumber });
+    });
+    return () => scene.setZoneClickHandler(null);
+  }, [scene, roomId]);
 
   return (
     <ArenaFrame>

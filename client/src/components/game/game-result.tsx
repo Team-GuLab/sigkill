@@ -1,11 +1,14 @@
 import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
+import { RotateCw } from "lucide-react";
 import type { GameEnd } from "@/api/game/types";
 import { useArena } from "@/app/provider/arena-provider";
 import ArenaFrame from "@/components/arena/arena-frame";
 import ArenaPage from "@/components/arena/arena-page";
+import LeaveButton from "@/components/room/leave-button";
 import SlimeFace from "@/components/common/slime-face";
 import { EMPTY_ARENA } from "@/game3d/types";
+import type { EntryState } from "@/hooks/room/use-entry-action";
 import { cn } from "@/lib/utils";
 import { ROUTE_GENERATORS } from "@/routes/paths";
 import { useGamePlayers, useGameRoomId } from "@/store/game-store";
@@ -23,7 +26,7 @@ interface GameResultProps {
 export default function GameResult({ gameEnd }: GameResultProps) {
   const { scene } = useArena();
   const players = useGamePlayers();
-  const roomId = useGameRoomId();
+  const roomId = useGameRoomId() ?? "";
   const myUserId = useUser()?.userId;
   const navigate = useNavigate();
 
@@ -45,16 +48,20 @@ export default function GameResult({ gameEnd }: GameResultProps) {
     });
   }, [scene, rankings]);
 
-  const handleClickConfirm = () => {
-    navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId ?? ""), { replace: true });
+  const handleRematch = () => {
+    navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId), {
+      replace: true,
+      state: { entryAction: "READY" } satisfies EntryState,
+    });
   };
 
   return (
     <ArenaPage className="wide:flex-row wide:gap-4">
       <div className="flex min-h-0 flex-1 flex-col">
-        <h1 className="font-display flex h-12 items-center text-[1.8125rem]">
-          게임 결과
-        </h1>
+        <header className="pointer-events-auto flex h-12 items-center gap-3">
+          <LeaveButton roomId={roomId} />
+          <h1 className="font-display text-[1.8125rem]">게임 결과</h1>
+        </header>
         <ArenaFrame />
       </div>
 
@@ -68,7 +75,7 @@ export default function GameResult({ gameEnd }: GameResultProps) {
         <div className="wide:flex-1 min-h-0 overflow-y-auto px-5 pt-4">
           <ol>
             {rankings.map(
-              ({ userId, rank, nickname, score, isMe }, position) => {
+              ({ userId, rank, nickname, look, score, isMe }, position) => {
                 const isDead =
                   players.find(player => player.userId === userId)?.status ===
                   "DEAD";
@@ -86,7 +93,7 @@ export default function GameResult({ gameEnd }: GameResultProps) {
                       {rank}
                     </span>
                     <SlimeFace
-                      look={scene?.getLook(userId) ?? userId}
+                      look={look}
                       isDead={isDead}
                       className="size-10"
                     />
@@ -109,8 +116,8 @@ export default function GameResult({ gameEnd }: GameResultProps) {
         </div>
 
         <div className="px-5 pt-2 pb-5">
-          <Button size="lg" className="w-full" onClick={handleClickConfirm}>
-            확인
+          <Button size="lg" className="w-full" onClick={handleRematch}>
+            <RotateCw />한 판 더
           </Button>
         </div>
       </main>

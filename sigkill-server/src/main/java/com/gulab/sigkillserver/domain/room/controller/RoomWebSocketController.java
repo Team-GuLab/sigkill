@@ -4,6 +4,7 @@ import com.gulab.sigkillserver.domain.bot.service.BotOrchestrator;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.dto.rest.response.LeaveRoomResult;
+import com.gulab.sigkillserver.domain.room.dto.stomp.command.PlayerMoveCommand;
 import com.gulab.sigkillserver.domain.room.dto.stomp.command.RoomIdCommand;
 import com.gulab.sigkillserver.domain.room.service.PendingRoomJoinOrchestrator;
 import com.gulab.sigkillserver.domain.room.service.RoomExitCoordinator;
@@ -78,6 +79,17 @@ public class RoomWebSocketController {
                 broadcast(request.roomId(), roomService.unreadyPlayer(request.roomId(), userId)));
 
         log.debug("준비 취소 완료 - roomId: {}, userId: {}", request.roomId(), userId);
+    }
+
+    @MessageMapping("/room/move")
+    public void movePlayer(@Valid @Payload PlayerMoveCommand request, Principal principal) {
+        Long userId = Long.parseLong(principal.getName());
+
+        roomLockManager.runWithLock(request.roomId(), () ->
+                broadcast(request.roomId(),
+                        roomService.movePlayer(request.roomId(), userId, request.choiceNumber())));
+
+        log.debug("대기방 이동 완료 - roomId: {}, userId: {}", request.roomId(), userId);
     }
 
     @MessageMapping("/room/start")

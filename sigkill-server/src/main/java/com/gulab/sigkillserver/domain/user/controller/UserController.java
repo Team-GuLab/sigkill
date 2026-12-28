@@ -44,13 +44,14 @@ public class UserController {
      */
     @Operation(
             summary = "내 정보 수정",
-            description = "이름을 바꿉니다. 앞뒤 공백을 뺀 1~12자이며, '[봇]'으로 시작할 수 없습니다."
+            description = "이름과 외형을 바꿉니다. 이름은 앞뒤 공백을 뺀 1~12자이며, '[봇]'으로 시작할 수 없습니다. "
+                    + "봇 전용 장신구(ANTENNA)는 쓸 수 없습니다."
     )
     @PatchMapping("/users/me")
     public BaseResponse<UserResponse> updateMe(
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId,
             @Valid @RequestBody UserUpdateRequest request
     ) {
-        return BaseResponse.onSuccess(userService.updateUser(userId, request.nickname()));
+        return BaseResponse.onSuccess(userService.updateUser(userId, request.nickname(), request.look()));
     }
 }

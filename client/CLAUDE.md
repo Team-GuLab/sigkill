@@ -91,11 +91,11 @@ Domain-specific subscriptions (e.g. `subscribeRoom`, `subscribeError`) wrap `sub
 
 The server keeps a player in the room while its game is running, even if the socket drops, and removes them 5 seconds after the game ends if they have not come back. So when the socket drops or the page is refreshed mid-game, send the user back to that waiting room (room id is in the `/game` route's `location.state`), not to the room list. Creating or joining another room without an open socket leaves the old one, even mid-game.
 
-Quick start (`useQuickStart`) joins the first open room, or creates one and passes `needsBots` in the route state so that `useFillWithBots` adds bots once the host is in.
+Quick start (`useQuickStart`) joins the first open room, or creates one and fills it with bots. "한 판 더" on the result screen returns to the waiting room and readies the player. Both pass an `entryAction` in the route state, which `useEntryAction` runs once after entering.
 
 ### 3D Arena
 
-The waiting room and the game render players in one Three.js scene (`src/game3d/`). `ArenaProvider` (`app/provider/arena-provider.tsx`) lazy-loads and owns it. Each page only converts its store state into `ArenaState` and passes it to `GameScene.sync()` (`LobbyStage`, `ArenaStage`); the scene animates the difference, so characters keep their place and color when the game starts and ends. `ArenaFrame` tells the camera which part of the screen the arena should fill. Keep server message types out of `game3d/`. Players answer by pressing the 3D keycaps; the `Choices` buttons are screen-reader/keyboard only, and become visible with the 2D `PlayerField` until the scene is ready or when WebGL is unavailable (the waiting room falls back to `PlayerList`).
+The waiting room and the game render players in one Three.js scene (`src/game3d/`). `ArenaProvider` (`app/provider/arena-provider.tsx`) lazy-loads and owns it. Each page only converts its store state into `ArenaState` and passes it to `GameScene.sync()` (`LobbyStage`, `ArenaStage`); the scene animates the difference, so characters keep their place and color when the game starts and ends. `ArenaFrame` tells the camera which part of the screen the arena should fill. Keep server message types out of `game3d/`. Every player always stands on one keycap (`choiceNumber`, decided by the server on entry): it moves in the waiting room (`/app/room/move`) and in the game (`/app/game/submit`), carries over between them, and is the answer when time runs out. Players move by pressing the 3D keycaps; the `Choices` buttons are screen-reader/keyboard only, and become visible with the 2D `PlayerField` until the scene is ready or when WebGL is unavailable (the waiting room falls back to `PlayerList`).
 
 Pages sit on top of the full-screen canvas inside `ArenaPage`, which lets clicks through. Add `pointer-events-auto` to anything clickable there.
 
@@ -105,7 +105,7 @@ Pages sit on top of the full-screen canvas inside `ArenaPage`, which lets clicks
 - While a quiz is open, name tags would cover the choices, so only a "not answered yet" mark is shown.
 - All models are code-built geometry (no model files). Merge same-material parts with `mergeParts()` (`shapes.ts`) to save draw calls.
 
-Eliminated players keep answering as ghosts until the last quiz: they float over the key they pick and get a `quizResult`, but their `score` stops and they never revive.
+Eliminated players keep answering as ghosts until the game ends (no survivors, or the last quiz): they float over the key they pick and get a `quizResult`, but their `score` stops and they never revive.
 
 The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the keyboard and shows the top three on keycap blocks (`podium.ts`). Everyone else is listed next to it. Tied players share a rank and a block height.
 
@@ -114,7 +114,8 @@ The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the k
 - Theme tokens live in `src/index.css`. Surfaces are white, borderless and lifted by `shadow-soft`; the sky gradient is on `body`. Use `font-display` (Jua) for headings, names and buttons, and the default font for longer text.
 - Jua is served from `src/assets/fonts` with only the characters in the UI, nicknames and `quiz.json`; Google Fonts supplies the rest. Run `npm run fonts` after adding UI text or quizzes. Skipping it only costs extra downloads.
 - Buttons come from `ui/button.tsx`: `lg` for the main action, `chip` and `icon` with `variant="secondary"` for the rest.
-- Screens outside the arena show the same characters as images: `SlimeFace` (`look` is the same number the scene uses, see `GameScene.getLook()`) and `RoomTray`. Run `npm run images` after changing `palette.ts`, `slime.ts` or `key-block.ts`.
+- A character's `Look` (color + accessory, `game3d/look.ts`) comes from the server with the nickname, so every screen shows the same one; never derive it on the client. `ANTENNA` marks bots. To add an accessory: add it to `Look.Accessory` on the server, `look.ts`, `slime.ts` and `look-picker.tsx`, then run `npm run images`.
+- Screens outside the arena show characters as images: `SlimeFace` stacks an accessory image on a body image, and `RoomTray` shows a whole room. Run `npm run images` after changing `palette.ts`, `slime.ts` or `key-block.ts`.
 - Page layouts are `fixed inset-0`, not `dvh`: the document never scrolls, so a mobile browser's address bar cannot push the footer off screen. Only the inner list scrolls when content overflows. The room list sizes its trays with `cqh` so that six rooms fit.
 - `wide:` targets landscape screens (aspect ratio of at least 8/5), including phones held sideways.
 

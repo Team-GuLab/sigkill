@@ -8,4 +8,5 @@ public enum RoomResponseType {
     HOST_CHANGED,
     PLAYER_READY,
     PLAYER_UNREADY,
+    PLAYER_MOVE,
 }

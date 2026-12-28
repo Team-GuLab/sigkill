@@ -55,7 +55,7 @@
 
 - 저장소는 `ConcurrentHashMap` 기반
 - 서버 재시작 시 데이터 초기화
-- 방 하나당 게임 하나이므로 상태를 변경하는 모든 연산(방 입장/퇴장/준비, 게임 시작/로드/퀴즈 시작/제출/종료)은 `roomId` 단위 락으로 직렬화 (`RoomLockManager`)
+- 방 하나당 게임 하나이므로 상태를 변경하는 모든 연산(방 입장/퇴장/준비/이동, 게임 시작/로드/퀴즈 시작/제출/종료)은 `roomId` 단위 락으로 직렬화 (`RoomLockManager`)
 - `RoomLockManager`는 roomId(1000~9999)를 인덱스로 변환한 `ReentrantLock` 배열로 구현
 
 ## Coding Style & Naming Conventions
@@ -95,8 +95,10 @@
 
 ## User Domain Rules
 
-- 내 정보 수정은 `PATCH /api/v1/users/me` 하나로 한다. 이름 외의 항목(캐릭터 생김새 등)도 `UserUpdateRequest`에 더한다
-- 이름은 앞뒤 공백을 뺀 1~12자이고 `[봇]`으로 시작할 수 없다. 이미 들어간 방에는 다시 입장할 때 반영된다
+- 내 정보 수정은 `PATCH /api/v1/users/me` 하나로 한다. 항목이 늘면 `UserUpdateRequest`에 더한다
+- 이름은 앞뒤 공백을 뺀 1~12자이고 `[봇]`으로 시작할 수 없다
+- 외형(`Look`)은 색과 장신구의 조합이고 가입할 때 임의로 정한다. `ANTENNA`는 봇 전용이라 사람이 고를 수 없다
+- 이름과 외형은 방에 입장할 때 `Player`로, 게임이 시작할 때 `GamePlayer`로 복사한다. 이미 들어간 방에는 다시 입장할 때 반영된다
 
 ## Room Domain Rules
 
@@ -120,13 +122,13 @@
 - `Game`은 문제 순서 `quizIds`(불변 리스트) 보유. 생성 시 `List.copyOf(...)`로 고정
 - 라운드 시작 시 `currentQuizIndex` 증가, `quizStartTime = Instant.now().toEpochMilli()` 기록
 - 라운드 제한시간은 `GameConstants.QUIZ_COUNTDOWN_MILLIS = 10_000L`
-- 제출은 제한시간 내 요청만 처리, 유저별 마지막 제출을 최종 제출로 사용
-- 라운드 종료 시 생존자 중 정답자는 `+1점`, 오답/미제출자는 `DEAD`
-- `DEAD` 플레이어도 끝까지 문제를 풀고 정답 여부를 받는다. 점수는 오르지 않고 부활도 없다
-- 종료 조건: 모든 문제 소진. 생존자가 1명 이하여도 계속 진행한다
+- 답은 `Player.choiceNumber`(서 있는 칸) 하나로 판정한다. 입장할 때 1~4 중 임의로 정하고, 대기방 이동과 제한시간 내 제출로 바뀌며, 다음 문제에도 유지된다
+- 라운드 종료 시 생존자 중 정답자는 `+1점`, 오답자와 방을 떠난 사람은 `DEAD`
+- `DEAD` 플레이어도 게임이 끝날 때까지 문제를 풀고 정답 여부를 받는다. 점수는 오르지 않고 부활도 없다
+- 종료 조건: 생존자 0명 또는 모든 문제 소진. 생존자가 1명이면 계속 진행한다
 - 난이도는 0(입문)~5이고 쉬운 순으로 낸다. 안 낸 0단계 퀴즈가 있으면 하나는 꼭 뽑아 첫 문제로 낸다
 - 낸 퀴즈는 `Room.askedQuizIds`에 남겨 같은 방의 다음 게임에서 뺀다. 남은 퀴즈가 모자라면 기록을 비우고 다시 돈다
-- 게임 종료 후 결과(score 기반) 노출 후 `Game`, `GamePlayer`, `SelectedChoice` 삭제
+- 게임 종료 후 결과(score 기반) 노출 후 `Game`, `GamePlayer` 삭제
 - 종료 후 또는 마감 후 지연 제출은 `status`, `quizId`, `deadline` 검증에서 무시
 
 ## Data Model (In-Memory / Redis-Style Key Design)
@@ -138,7 +140,8 @@
     - `userId` (BIGINT, Key)
     - `sessionId` (STRING)
     - `nickname` (STRING)
-    - `role` (GUEST / USER / ADMIN)
+    - `look` (색 + 장신구)
+    - `role` (GUEST / BOT / USER / ADMIN)
 - TTL: 세션 만료 시 자동 삭제
 
 ### Room
@@ -159,7 +162,9 @@
     - `userId` (BIGINT, Key)
     - `roomId` (STRING)
     - `nickname` (STRING)
+    - `look` (색 + 장신구)
     - `readyStatus` (NOT_READY / READY)
+    - `choiceNumber` (INT, 서 있는 칸 1~4)
 - TTL: 방 폭파 시 명시적 삭제
 
 ### GamePlayer
@@ -169,6 +174,7 @@
     - `userId` (BIGINT, Key)
     - `gameId` (BIGINT)
     - `nickname` (STRING)
+    - `look` (색 + 장신구)
     - `score` (INT)
     - `isLoaded` (BOOLEAN)
     - `gamePlayerStatus` (ALIVE / DEAD)
@@ -184,14 +190,6 @@
     - `currentQuizIndex` (INT)
     - `quizStartTime` (LONG, epoch ms)
 - TTL: 게임 종료 후 명시적 삭제(필요 시 결과 조회 유예)
-
-### SelectedChoice
-
-- Key: `selected:{gameId}:{quizId}:{userId}`
-- Fields:
-    - `choiceId` (BIGINT)
-    - `timestamp` (LONG, epoch ms)
-- TTL: 게임 종료 후 명시적 삭제
 
 ### Static Quiz Data
 

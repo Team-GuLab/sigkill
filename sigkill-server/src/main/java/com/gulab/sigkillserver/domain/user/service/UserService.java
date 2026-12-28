@@ -2,12 +2,14 @@ package com.gulab.sigkillserver.domain.user.service;
 
 import static com.gulab.sigkillserver.domain.user.constant.UserConstants.BOT_NICKNAME_PREFIX;
 import static com.gulab.sigkillserver.domain.user.constant.UserConstants.MAX_NICKNAME_LENGTH;
+import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.LOOK_RESERVED;
 import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.NICKNAME_LENGTH_INVALID;
 import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.NICKNAME_RESERVED;
 import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.USER_NOT_FOUND;
 
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
+import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
@@ -57,21 +59,24 @@ public class UserService {
                 securityContext
         );
         
-        return new UserResponse(user.getUserId(), user.getNickname());
+        return UserResponse.of(user);
     }
 
     /**
      * 내 정보 수정. 이미 들어간 방에는 다시 입장할 때 반영된다
      */
-    public UserResponse updateUser(Long userId, String nickname) {
+    public UserResponse updateUser(Long userId, String nickname, Look look) {
         nickname = nickname.strip();
         validateNickname(nickname);
+        if (look.isBotOnly()) {
+            throw new CustomException(LOOK_RESERVED);
+        }
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(USER_NOT_FOUND));
-        user = userRepository.save(user.withNickname(nickname));
-        log.info("사용자 정보 수정됨 - action=user-updated, userId={}, nickname={}", userId, nickname);
-        return new UserResponse(userId, user.getNickname());
+        user = userRepository.save(user.withNickname(nickname).withLook(look));
+        log.info("사용자 정보 수정됨 - action=user-updated, userId={}, nickname={}, look={}", userId, nickname, look);
+        return UserResponse.of(user);
     }
 
     private void validateNickname(String nickname) {

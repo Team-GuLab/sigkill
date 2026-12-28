@@ -4,10 +4,8 @@ import { useUser } from "@/store/user-store";
 import SlimeFace from "@/components/common/slime-face";
 import { Avatar, AvatarBadge } from "@/ui/avatar";
 import { Badge } from "@/ui/badge";
-import { Bot, Crown } from "lucide-react";
+import { Crown } from "lucide-react";
 import { useState } from "react";
-
-const isBot = (player: Player) => player.nickname.startsWith("[봇]");
 
 interface PlayerSlotProps {
   player: Player | undefined;
@@ -23,23 +21,16 @@ function PlayerSlot({ player, isMe }: PlayerSlotProps) {
     );
   }
 
-  const bot = isBot(player);
-
   return (
     <div
       className={`flex items-center justify-between rounded-full bg-white px-3 py-2 ${isMe ? "ring-primary ring-2" : ""}`}
     >
       <div className="flex items-center gap-3">
         <Avatar className="overflow-visible">
-          <SlimeFace look={player.userId} className="size-full" />
+          <SlimeFace look={player.look} className="size-full" />
           {player.role === "HOST" && (
             <AvatarBadge className="flex items-center justify-center border-0">
               <Crown className="fill-yellow-500 text-yellow-500" />
-            </AvatarBadge>
-          )}
-          {bot && (
-            <AvatarBadge className="top-0 right-0 bottom-auto flex items-center justify-center border-0">
-              <Bot />
             </AvatarBadge>
           )}
         </Avatar>

@@ -20,7 +20,7 @@ import {
   createEnvironment,
   DESK_Y,
 } from "./board";
-import { Character } from "./character";
+import { Character, FALL_TIME } from "./character";
 import { Effects } from "./effects";
 import { Keycap, type KeyTone } from "./keycap";
 import {
@@ -31,9 +31,9 @@ import {
   getZoneCenter,
   getZoneSlot,
   isCrowded,
+  type Point,
 } from "./layout";
-import { SLIMES } from "./palette";
-import { Podium, PODIUM_FIT_POINTS } from "./podium";
+import { DROP_DELAYS, Podium, PODIUM_FIT_POINTS } from "./podium";
 import { TRAP_FACTORIES } from "./traps";
 import {
   STRIKE_DELAY,
@@ -67,6 +67,9 @@ const LOBBY_FRAME_INTERVAL = 1000 / 30;
 const DROP_STAGGER = 0.09;
 /** 새 문제가 나올 때 키캡이 차례로 튀는 간격(초) */
 const KEY_STAGGER = 0.06;
+/** 우승자에게 색종이를 뿌리는 간격(초)과 횟수 */
+const CONFETTI_INTERVAL = 0.7;
+const CONFETTI_COUNT = 3;
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 
 // 화면 안에 항상 들어와야 하는 지점 (경기장 모서리 + 뒤편 유령 머리)
@@ -95,16 +98,11 @@ const HOST_ICON = createLabelIcon(
   "text-[#b98420]",
 );
 const READY_ICON = createLabelIcon("M20 6L9 17l-5-5", "text-success");
-const THINKING_ICON = createLabelIcon(
-  "M5 12h.01M12 12h.01M19 12h.01",
-  "text-muted-foreground",
-);
 /** 시상대 아래에 이름과 점수를 적을 높이(px) */
 const PODIUM_LABEL_HEIGHT = 68;
 
 interface Player {
   character: Character;
-  look: number;
   isReady: boolean;
   label: HTMLSpanElement;
   /** 바뀌었을 때만 다시 그리도록 기억해 둔 이름표 내용 */
@@ -159,8 +157,6 @@ export class GameScene {
 
   private readonly keycaps = new Map<number, Keycap>();
   private readonly players = new Map<number, Player>();
-  /** 게임이 끝나고 돌아와도 같은 색을 쓰도록 기억한다 (userId별) */
-  private readonly looks = new Map<number, number>();
   private readonly effects = new Effects();
   private readonly trapStage: TrapStage = {
     effects: this.effects,
@@ -255,9 +251,9 @@ export class GameScene {
     this.state = state;
     this.quizStartedAt = quizStartedAt;
 
-    // 탭이 백그라운드였다면 이전 단계의 연출이 남아 있을 수 있어 먼저 끝낸다
+    // 탭이 백그라운드였거나 화면을 빨리 넘기면 이전 단계의 연출이 남아 있을 수 있어 버린다
     if (previous && previous.stage !== state.stage) {
-      this.flushSchedule();
+      this.schedule = [];
       this.traps.forEach(({ group }) => this.scene.remove(group));
       this.traps = [];
       this.keycaps.forEach(({ offset }) => offset.set(0, 0));
@@ -283,11 +279,6 @@ export class GameScene {
     if (state.stage === "ANSWERING") this.popKeycaps();
     if (state.stage === "RESULT") this.playResult(state);
     if (state.stage === "FINISHED") this.playFinish();
-  }
-
-  /** 이 사람의 색과 장신구 번호. 3D 밖에서 같은 캐릭터 그림을 보여줄 때 쓴다 */
-  getLook(userId: number) {
-    return this.looks.get(userId) ?? userId % SLIMES.length;
   }
 
   dispose() {
@@ -368,15 +359,7 @@ export class GameScene {
   }
 
   private showPodium(winners: ArenaWinner[]) {
-    const model = new Podium(
-      winners.map(({ userId, rank, score }) => ({
-        look: this.getLook(userId),
-        rank,
-        score,
-      })),
-      this.effects,
-      this.shouldReduceMotion,
-    );
+    const model = new Podium(winners, this.effects, this.shouldReduceMotion);
     const labels = winners.map(({ nickname, isMe, score }) => {
       const label = document.createElement("div");
       label.className = `font-display absolute top-0 left-0 text-center leading-tight ${isMe ? "text-primary" : "text-foreground"}`;
@@ -394,8 +377,30 @@ export class GameScene {
     this.podium = { model, labels };
     this.scene.add(model.group);
     this.setArenaVisible(false);
-    if (winners.length > 0) {
-      this.after(1.3, () => this.effects.confetti({ x: 0, z: 0 }, 60));
+    this.playPodium(winners);
+  }
+
+  /** 북소리와 함께 한 명씩 내려오고, 1등이 단에 서는 순간 터뜨린다 */
+  private playPodium(winners: ArenaWinner[]) {
+    const dropTimes = winners.map((_, index) =>
+      this.shouldReduceMotion ? 0 : DROP_DELAYS[index] + FALL_TIME,
+    );
+    if (!this.shouldReduceMotion) this.onSound("DRUM_ROLL");
+    dropTimes.forEach(at => this.after(at, () => this.onSound("LAND")));
+
+    // 모두 0점인 게임에는 우승자가 없다
+    if (!winners[0]?.score) return;
+    this.after(dropTimes[0], () => this.onSound("REVEAL"));
+    this.repeatConfetti(dropTimes[0], [{ x: 0, z: 0 }], 60);
+  }
+
+  private repeatConfetti(delay: number, spots: Point[], count: number) {
+    for (let i = 0; i < CONFETTI_COUNT; i++) {
+      this.after(delay + i * CONFETTI_INTERVAL, () => {
+        spots.forEach(spot =>
+          this.effects.confetti(spot, Math.floor(count / spots.length)),
+        );
+      });
     }
   }
 
@@ -439,6 +444,7 @@ export class GameScene {
       this.removePlayer(userId);
     }
 
+    const isWatching = actors.some(({ isMe, isAlive }) => isMe && !isAlive);
     actors.forEach((actor, index) => {
       const player =
         this.players.get(actor.userId) ??
@@ -460,8 +466,8 @@ export class GameScene {
       ]
         .filter(Boolean)
         .join("");
-      // 문제를 푸는 동안에는 이름이 선지를 가리므로 아직 고르지 않았다는 표시만 남긴다
-      if (stage === "ANSWERING") html = actor.choiceNumber ? "" : THINKING_ICON;
+      // 문제를 푸는 동안에는 이름이 선지를 가리므로 숨긴다
+      if (stage === "ANSWERING") html = "";
       if (player.labelHtml !== html) {
         player.labelHtml = html;
         label.innerHTML = html;
@@ -476,34 +482,26 @@ export class GameScene {
         if (stage === "RESULT") return;
         if (character.isAlive || character.isDying) character.becomeGhost();
       }
-      if (stage !== "FINISHED" && actor.choiceNumber !== undefined) {
+      // 갓 탈락한 유령은 결과를 보는 동안 또렷하고, 다음 문제부터 생존자의 화면에서 옅어진다
+      if (isWatching) character.isFaded = false;
+      else if (stage === "ANSWERING") character.isFaded = !actor.isAlive;
+      if (actor.choiceNumber !== undefined) {
         this.sendTo(character, actor.choiceNumber);
       }
     });
   }
 
-  /**
-   * 다른 사람과 겹치지 않는 색을 고른다
-   * - 여러 화면에서 같은 사람이 되도록 같은 색으로 보이게 userId에서 시작한다
-   */
-  private pickLook(userId: number) {
-    const used = new Set([...this.players.values()].map(({ look }) => look));
-    let look = this.looks.get(userId) ?? userId % SLIMES.length;
-    for (let i = 0; i < SLIMES.length && used.has(look); i++) {
-      look = (look + 1) % SLIMES.length;
-    }
-    this.looks.set(userId, look);
-    return look;
-  }
-
   private addPlayer(actor: ArenaActor, dropDelay: number) {
-    const look = this.pickLook(actor.userId);
+    const zone = actor.choiceNumber ?? null;
     const character = new Character(
-      look,
+      actor.look,
       actor.isMe,
-      getRandomSpot(this.getDestinations()),
+      zone === null
+        ? getRandomSpot(this.getDestinations())
+        : this.findSlot(zone),
       this.effects,
     );
+    character.zone = zone;
     if (!this.shouldReduceMotion) character.dropIn(dropDelay);
 
     const label = document.createElement("span");
@@ -514,7 +512,6 @@ export class GameScene {
 
     const player: Player = {
       character,
-      look,
       isReady: false,
       label,
       labelHtml: "",
@@ -530,29 +527,26 @@ export class GameScene {
       .filter(
         ({ character }) =>
           character !== except &&
-          (character.isAlive || character.zone !== null),
+          // 생존자는 유령이 차지한 자리에도 설 수 있다
+          (character.isAlive || (character.zone !== null && !except?.isAlive)),
       )
       .map(({ character }) => character.destination);
   }
 
-  /** 선택한 구역의 빈자리로 보낸다. 선택이 없으면 아무 데나 흩어지고, 유령은 뒤편으로 돌아간다 */
-  private sendTo(character: Character, zone: number | null) {
+  /** 구역의 빈자리로 보낸다 */
+  private sendTo(character: Character, zone: number) {
     if (character.zone === zone) return;
-    if (zone !== null && !this.keycaps.has(zone)) return;
-
     character.zone = zone;
-    const others = this.getDestinations(character);
-    if (zone === null) {
-      character.moveTo(
-        character.isAlive ? getRandomSpot(others) : character.ghostSlot,
-      );
-      return;
-    }
-    this.onSound("MOVE", character.isMe ? 1 : 0.35);
+    if (!character.isFaded) this.onSound("MOVE", character.isMe ? 1 : 0.35);
+    character.moveTo(this.findSlot(zone, character));
+  }
+
+  private findSlot(zone: number, except?: Character) {
+    const others = this.getDestinations(except);
     // 앞뒤 줄 간격(0.9)보다 작아야 뒷줄이 비어 있을 때 찬 자리로 오해하지 않는다
     let slot = 0;
     while (slot < 5 && isCrowded(getZoneSlot(zone, slot), others, 0.8)) slot++;
-    character.moveTo(getZoneSlot(zone, slot));
+    return getZoneSlot(zone, slot);
   }
 
   private playResult({ actors, correctChoiceNumber, trap }: ArenaState) {
@@ -565,7 +559,8 @@ export class GameScene {
         if (actor.isMe) myGhost = character;
         continue;
       }
-      if (actor.isAlive) this.sendTo(character, correctChoiceNumber);
+      if (actor.isAlive && correctChoiceNumber !== null)
+        this.sendTo(character, correctChoiceNumber);
       else victims.push(character);
       character.hurry();
     }
@@ -582,7 +577,7 @@ export class GameScene {
           ({ destination }) => findZoneAt(destination, [zone]) !== undefined,
         ),
       }));
-      // 오답 구역 밖에 서 있는 탈락자(미제출)는 한 명씩 따로 처리한다
+      // 오답 구역 밖에 서 있는 탈락자(게임 중에 나간 사람)는 한 명씩 따로 처리한다
       for (const victim of victims) {
         if (findZoneAt(victim.destination, wrongZones) !== undefined) continue;
         targets.push({ center: victim.destination, victims: [victim] });
@@ -618,14 +613,31 @@ export class GameScene {
 
   private playFinish() {
     const survivors = this.getSurvivors();
-    if (survivors.length > 0) this.onSound("WIN");
+    if (survivors.length === 0) {
+      this.playGhostParty();
+      return;
+    }
+    this.onSound("WIN");
     survivors.forEach(survivor => {
       survivor.cheerUntil = Infinity;
       survivor.wearCrown();
-      this.effects.confetti(
-        survivor.destination,
-        Math.floor(85 / survivors.length),
-      );
+    });
+    this.repeatConfetti(
+      0,
+      survivors.map(({ destination }) => destination),
+      60,
+    );
+  }
+
+  /** 모두 탈락하면 유령들이 가운데로 모여 들썩인다 */
+  private playGhostParty() {
+    this.onSound("ALL_DEAD");
+    const ghosts = [...this.players.values()].map(({ character }) => character);
+    ghosts.forEach((ghost, index) => {
+      const angle = (index / ghosts.length) * Math.PI * 2;
+      ghost.zone = null;
+      ghost.cheerUntil = Infinity;
+      ghost.moveTo({ x: Math.cos(angle) * 1.6, z: Math.sin(angle) * 1.1 });
     });
   }
 
@@ -677,15 +689,16 @@ export class GameScene {
     this.schedule.push({ at: this.time + delay, run });
   }
 
-  private flushSchedule(until = Infinity) {
+  private flushSchedule(until: number) {
     const due = this.schedule.filter(({ at }) => at <= until);
     this.schedule = this.schedule.filter(({ at }) => at > until);
     due.forEach(({ run }) => run());
   }
 
-  /** 포인터 아래의 누를 수 있는 구역. 답할 수 없는 상태면 undefined */
+  /** 포인터 아래의 누를 수 있는 구역. 옮길 수 없는 단계면 undefined */
   private pickZone(event: MouseEvent) {
-    if (this.state?.stage !== "ANSWERING") return undefined;
+    const stage = this.state?.stage;
+    if (stage !== "ANSWERING" && stage !== "LOBBY") return undefined;
 
     const rect = this.renderer.domElement.getBoundingClientRect();
     const raycaster = new Raycaster();
@@ -883,7 +896,12 @@ export class GameScene {
       });
     }
 
-    for (const { character, label, labelHtml, labelSize } of this.players.values()) {
+    for (const {
+      character,
+      label,
+      labelHtml,
+      labelSize,
+    } of this.players.values()) {
       const { labelHeight } = character;
       const isHidden =
         labelHeight === null || !labelHtml || this.podium !== null;

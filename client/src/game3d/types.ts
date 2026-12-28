@@ -1,10 +1,6 @@
-export const TRAP_TYPES = [
-  "HAMMER",
-  "SPIKE",
-  "CAT",
-  "DROP",
-  "CURSOR",
-] as const;
+import type { Look } from "./look";
+
+export const TRAP_TYPES = ["HAMMER", "SPIKE", "CAT", "DROP", "CURSOR"] as const;
 
 export type TrapType = (typeof TRAP_TYPES)[number];
 
@@ -15,7 +11,11 @@ export type SceneSound =
   | "TICK"
   | "CORRECT"
   | "WRONG"
-  | "WIN";
+  | "WIN"
+  | "ALL_DEAD"
+  | "DRUM_ROLL"
+  | "LAND"
+  | "REVEAL";
 
 /**
  * 3D 경기장이 그려야 할 상태
@@ -41,6 +41,7 @@ export interface ArenaState {
 export interface ArenaWinner {
   userId: number;
   nickname: string;
+  look: Look;
   isMe: boolean;
   rank: number;
   score: number;
@@ -57,10 +58,11 @@ export const EMPTY_ARENA = {
 export interface ArenaActor {
   userId: number;
   nickname: string;
+  look: Look;
   isMe: boolean;
   isAlive: boolean;
   isHost?: boolean;
   isReady?: boolean;
-  /** undefined면 선택 정보를 알 수 없는 단계이므로 현재 자리를 유지 */
-  choiceNumber?: number | null;
+  /** 서 있는 칸. 없으면 있던 자리를 지킨다 */
+  choiceNumber?: number;
 }

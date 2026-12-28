@@ -24,6 +24,7 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizProgressInfo;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizResult;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizStartInfo;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizStartPayload;
+import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizStartPlayerInfo;
 import com.gulab.sigkillserver.domain.game.model.Game;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
 import com.gulab.sigkillserver.domain.game.model.GamePlayerStatus;
@@ -43,6 +44,7 @@ public class GameEventBuilder {
                 .map(player -> new QuizEndPlayerInfo(
                         player.getUserId(),
                         player.getNickname(),
+                        player.getLook(),
                         GamePlayerStatus.ALIVE,
                         QuizResult.NONE,
                         0
@@ -85,7 +87,8 @@ public class GameEventBuilder {
             Game game,
             Quiz quiz,
             long quizStartTime,
-            List<QuizChoiceInfo> quizChoiceInfos
+            List<QuizChoiceInfo> quizChoiceInfos,
+            List<Player> players
     ) {
         QuizStartInfo quizStartInfo = new QuizStartInfo(
                 quiz.quizId(),
@@ -97,11 +100,15 @@ public class GameEventBuilder {
                 quizChoiceInfos
         );
 
+        List<QuizStartPlayerInfo> playerInfos = players.stream()
+                .map(player -> new QuizStartPlayerInfo(player.getUserId(), player.getChoiceNumber()))
+                .toList();
+
         return QuizStartEvent.of(
                 room.getRoomId(),
                 game.getGameId(),
                 quizStartTime,
-                new QuizStartPayload(quizStartInfo)
+                new QuizStartPayload(quizStartInfo, playerInfos)
         );
     }
 
@@ -155,16 +162,13 @@ public class GameEventBuilder {
         );
     }
 
-    //    private QuizEndPlayerInfo toQuizEndPlayerInfo(Player player, boolean isCorrect) {
-//        new QuizEndPlayerInfo(player.getUserId(), player.getNickname(), )
-//        return new QuizEndPlayerInfo(player.getUserId(), player.getNickname(), isCorrect);
-//    }
     public QuizEndPlayerInfo toQuizEndPlayerInfo(
             GamePlayer gamePlayer,
             QuizResult quizResult) {
         return new QuizEndPlayerInfo(
                 gamePlayer.getUserId(),
                 gamePlayer.getNickname(),
+                gamePlayer.getLook(),
                 gamePlayer.isAlive() ? GamePlayerStatus.ALIVE : GamePlayerStatus.DEAD,
                 quizResult,
                 gamePlayer.getScore()
@@ -210,6 +214,7 @@ public class GameEventBuilder {
                     currentRank,
                     gamePlayer.getUserId(),
                     gamePlayer.getNickname(),
+                    gamePlayer.getLook(),
                     gamePlayer.getScore()
             ));
         }

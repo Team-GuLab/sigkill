@@ -23,7 +23,6 @@ import com.gulab.sigkillserver.domain.game.exception.GameErrorCode;
 import com.gulab.sigkillserver.domain.game.exception.QuizErrorCode;
 import com.gulab.sigkillserver.domain.game.model.Game;
 import com.gulab.sigkillserver.domain.game.model.GamePlayerStatus;
-import com.gulab.sigkillserver.domain.game.model.SelectedChoice;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
@@ -34,8 +33,6 @@ import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMem
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceRepository;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode;
 import com.gulab.sigkillserver.domain.room.exception.RoomErrorCode;
@@ -45,6 +42,7 @@ import com.gulab.sigkillserver.domain.room.repository.PlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
+import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
@@ -71,7 +69,6 @@ class GameServiceTest {
     private QuizRepository quizRepository;
     private PlayerRepository playerRepository;
     private RoomRepository roomRepository;
-    private SelectedChoiceRepository selectedChoiceRepository;
     private QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
     private GamePlayerRepository gamePlayerRepository;
     private GameEventBuilder gameEventBuilder;
@@ -86,7 +83,6 @@ class GameServiceTest {
                 new ClassPathResource("quiz/quiz.json"));
         playerRepository = new PlayerMemoryRepository();
         roomRepository = new RoomMemoryRepository();
-        selectedChoiceRepository = new SelectedChoiceMemoryRepository();
         quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingMemoryRepository();
         gamePlayerRepository = new GamePlayerMemoryRepository();
         gameEventBuilder = new GameEventBuilder();
@@ -98,7 +94,6 @@ class GameServiceTest {
                 quizRepository,
                 playerRepository,
                 roomRepository,
-                selectedChoiceRepository,
                 quizChoiceNumberMappingRepository,
                 gamePlayerRepository,
                 gameEventBuilder,
@@ -121,7 +116,7 @@ class GameServiceTest {
     }
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname);
+        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
         player.activate();
         return player;
     }
@@ -158,7 +153,6 @@ class GameServiceTest {
                 quizRepository,
                 playerRepository,
                 roomRepository,
-                selectedChoiceRepository,
                 quizChoiceNumberMappingRepository,
                 gamePlayerRepository,
                 gameEventBuilder,
@@ -193,6 +187,15 @@ class GameServiceTest {
             assertThat(result.payload().players())
                     .extracting(actor -> actor.nickname())
                     .containsExactlyInAnyOrder(user1.getNickname(), user2.getNickname());
+            // 방에서 보던 외형이 게임에서도 이어진다
+            assertThat(result.payload().players()).allSatisfy(player -> {
+                Look look = playerRepository.findById(player.userId()).orElseThrow().getLook();
+                assertThat(player.look()).isEqualTo(look);
+                assertThat(gamePlayerRepository.getByGameId(result.gameId()))
+                        .filteredOn(gamePlayer -> gamePlayer.getUserId() == player.userId())
+                        .singleElement()
+                        .satisfies(gamePlayer -> assertThat(gamePlayer.getLook()).isEqualTo(look));
+            });
             assertThat(room.isInGame()).isTrue();
 
             Game savedGame = gameRepository.findByRoomId("1234").orElseThrow();
@@ -827,7 +830,7 @@ class GameServiceTest {
     @Nested
     class EndQuizTests {
         @Test
-        void 플레이어별_제출결과대로_정답_오답_미제출이_채점된다() {
+        void 방을_떠난_플레이어는_정답을_골랐어도_탈락한다() {
             // given
             EndQuizFixture fixture = prepareEndQuizFixture("2034");
             gameService.submitChoice(
@@ -842,6 +845,13 @@ class GameServiceTest {
                     fixture.quiz().quizId(),
                     fixture.wrongNumber()
             );
+            gameService.submitChoice(
+                    fixture.thirdPlayer().getUserId(),
+                    fixture.game().getGameId(),
+                    fixture.quiz().quizId(),
+                    fixture.correctNumber()
+            );
+            playerRepository.deleteById(fixture.thirdPlayer().getUserId());
 
             // when
             QuizEndEvent result = gameService.endQuiz(
@@ -873,7 +883,7 @@ class GameServiceTest {
             assertThat(playersByUserId.get(fixture.thirdPlayer().getUserId()).status()).isEqualTo(
                     GamePlayerStatus.DEAD);
             assertThat(playersByUserId.get(fixture.thirdPlayer().getUserId()).quizResult())
-                    .isEqualTo(QuizResult.NO_SUBMISSION);
+                    .isEqualTo(QuizResult.WRONG);
             assertThat(playersByUserId.get(fixture.thirdPlayer().getUserId()).score()).isZero();
         }
 
@@ -1203,9 +1213,6 @@ class GameServiceTest {
             quizChoiceNumberMappingRepository.save(
                     QuizChoiceNumberMapping.create(game.getGameId(), quizId, Map.of(1, 1L))
             );
-            selectedChoiceRepository.save(
-                    SelectedChoice.create(game.getGameId(), quizId, host.getUserId(), 1L, Instant.now().toEpochMilli())
-            );
 
             gamePlayerRepository.getByGameId(game.getGameId()).forEach(gp -> {
                 if (gp.getUserId() == host.getUserId()) {
@@ -1237,7 +1244,6 @@ class GameServiceTest {
             assertThat(gameRepository.findById(game.getGameId())).isEmpty();
             assertThat(gamePlayerRepository.getByGameId(game.getGameId())).isEmpty();
             assertThat(quizChoiceNumberMappingRepository.findByGameIdAndQuizId(game.getGameId(), quizId)).isEmpty();
-            assertThat(selectedChoiceRepository.findByGameIdAndQuizId(game.getGameId(), quizId)).isEmpty();
         }
 
         @Test
@@ -1463,18 +1469,84 @@ class GameServiceTest {
     }
 
     @Nested
+    class ChoiceNumberTests {
+
+        @Test
+        void 대기방에서_서_있던_칸이_첫_퀴즈의_답으로_이어진다() {
+            // given
+            Room room = saveRoomWithTwoPlayers("4434");
+            playerRepository.findAllByRoomId(room.getRoomId()).forEach(player -> player.moveTo(2));
+            Long gameId = gameService.startGame(room).gameId();
+
+            // when
+            QuizStartEvent event = gameService.startQuiz(room.getHostId(), room.getRoomId(), gameId);
+
+            // then
+            assertThat(event.payload().players())
+                    .hasSize(2)
+                    .allSatisfy(player -> assertThat(player.choiceNumber()).isEqualTo(2));
+        }
+
+        @Test
+        void 고르지_않으면_직전에_고른_번호가_다음_퀴즈의_답이_된다() {
+            // given
+            Room room = saveRoomWithTwoPlayers("4534");
+            Long hostId = room.getHostId();
+            Long gameId = gameService.startGame(room).gameId();
+            Long firstQuizId = gameService.startQuiz(hostId, room.getRoomId(), gameId).payload().quiz().quizId();
+            gameService.submitChoice(hostId, gameId, firstQuizId, 3);
+            // 한 명은 살아남아야 다음 퀴즈로 이어진다
+            gameService.submitChoice(findGuestId(room), gameId, firstQuizId, findCorrectNumber(gameId, firstQuizId));
+            gameService.endQuiz(hostId, room.getRoomId(), gameId, firstQuizId);
+
+            // when
+            QuizStartEvent secondQuiz = gameService.startQuiz(hostId, room.getRoomId(), gameId);
+            QuizEndEvent result = gameService.endQuiz(
+                    hostId, room.getRoomId(), gameId, secondQuiz.payload().quiz().quizId()
+            ).quizEndEvent();
+
+            // then
+            assertThat(secondQuiz.payload().players())
+                    .filteredOn(player -> player.userId().equals(hostId))
+                    .singleElement()
+                    .satisfies(player -> assertThat(player.choiceNumber()).isEqualTo(3));
+            QuizResult expected =
+                    result.payload().answer().correctChoiceNumber() == 3 ? QuizResult.CORRECT : QuizResult.WRONG;
+            assertThat(result.payload().players())
+                    .filteredOn(player -> player.userId().equals(hostId))
+                    .singleElement()
+                    .satisfies(player -> assertThat(player.quizResult()).isEqualTo(expected));
+        }
+    }
+
+    @Nested
     class DeadPlayerTests {
 
         @Test
-        void 모두_탈락해도_마지막_퀴즈까지_진행한다() {
+        void 모두_탈락하면_문제가_남아도_게임이_끝난다() {
             // given
             Room room = saveRoomWithTwoPlayers("4234");
             Long gameId = gameService.startGame(room).gameId();
 
             // when
+            EndQuizOrGameEvent result = playQuiz(room, gameId, Set.of());
+
+            // then
+            assertThat(result.hasGameEnd()).isTrue();
+            assertThat(result.gameEndEvent().payload().reason()).isEqualTo(GameEndReason.ALL_DEAD);
+            assertThat(room.isInGame()).isFalse();
+        }
+
+        @Test
+        void 생존자가_한_명이면_마지막_퀴즈까지_진행한다() {
+            // given
+            Room room = saveRoomWithTwoPlayers("4244");
+            Long gameId = gameService.startGame(room).gameId();
+
+            // when
             List<Boolean> hasGameEnd = new ArrayList<>();
             for (int i = 0; i < GameConstants.QUIZ_COUNT; i++) {
-                hasGameEnd.add(playQuiz(room, gameId, Set.of()).hasGameEnd());
+                hasGameEnd.add(playQuiz(room, gameId, Set.of(room.getHostId())).hasGameEnd());
             }
 
             // then
@@ -1487,10 +1559,11 @@ class GameServiceTest {
             Room room = saveRoomWithTwoPlayers("4334");
             Long hostId = room.getHostId();
             Long gameId = gameService.startGame(room).gameId();
-            playQuiz(room, gameId, Set.of());
+            Long guestId = findGuestId(room);
+            playQuiz(room, gameId, Set.of(guestId));
 
             // when
-            EndQuizOrGameEvent result = playQuiz(room, gameId, Set.of(hostId));
+            EndQuizOrGameEvent result = playQuiz(room, gameId, Set.of(hostId, guestId));
 
             // then
             assertThat(result.quizEndEvent().payload().players())
@@ -1504,22 +1577,38 @@ class GameServiceTest {
         }
 
         /**
-         * 다음 퀴즈를 내고, 지정한 사람만 정답을 제출한 뒤 끝낸다
+         * 다음 퀴즈를 내고, 지정한 사람만 정답을, 나머지는 오답을 고른 뒤 끝낸다
          */
         private EndQuizOrGameEvent playQuiz(Room room, Long gameId, Set<Long> correctUserIds) {
             Long hostId = room.getHostId();
             Long quizId = gameService.startQuiz(hostId, room.getRoomId(), gameId).payload().quiz().quizId();
-            Long correctChoiceId = quizRepository.findById(quizId).orElseThrow().correctChoiceId();
-            int correctNumber = quizChoiceNumberMappingRepository.findByGameIdAndQuizId(gameId, quizId)
-                    .orElseThrow()
-                    .getNumberToChoiceId().entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(correctChoiceId))
-                    .findFirst()
-                    .orElseThrow()
-                    .getKey();
-            correctUserIds.forEach(userId -> gameService.submitChoice(userId, gameId, quizId, correctNumber));
+            int correctNumber = findCorrectNumber(gameId, quizId);
+            int wrongNumber = correctNumber == 1 ? 2 : 1;
+            playerRepository.findAllByRoomId(room.getRoomId()).stream()
+                    .map(Player::getUserId)
+                    .forEach(userId -> gameService.submitChoice(
+                            userId, gameId, quizId, correctUserIds.contains(userId) ? correctNumber : wrongNumber));
             return gameService.endQuiz(hostId, room.getRoomId(), gameId, quizId);
         }
+    }
+
+    private int findCorrectNumber(Long gameId, Long quizId) {
+        Long correctChoiceId = quizRepository.findById(quizId).orElseThrow().correctChoiceId();
+        return quizChoiceNumberMappingRepository.findByGameIdAndQuizId(gameId, quizId)
+                .orElseThrow()
+                .getNumberToChoiceId().entrySet().stream()
+                .filter(entry -> entry.getValue().equals(correctChoiceId))
+                .findFirst()
+                .orElseThrow()
+                .getKey();
+    }
+
+    private Long findGuestId(Room room) {
+        return playerRepository.findAllByRoomId(room.getRoomId()).stream()
+                .map(Player::getUserId)
+                .filter(userId -> !userId.equals(room.getHostId()))
+                .findFirst()
+                .orElseThrow();
     }
 
     private Room saveRoomWithTwoPlayers(String roomId) {

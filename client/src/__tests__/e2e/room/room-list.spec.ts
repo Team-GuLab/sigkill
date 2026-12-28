@@ -2,12 +2,14 @@ import { expect, test } from "@playwright/test";
 import { createRoom, login } from "../utils";
 
 test.describe("방 목록 화면", () => {
-  test("이름을 바꾸면 새로고침해도 유지되고 방에서도 보인다", async ({
+  test("이름과 외형을 바꾸면 새로고침해도 유지되고 방에서도 보인다", async ({
     page,
   }) => {
     await login(page);
-    await page.getByRole("button", { name: "이름 변경" }).click();
+    await page.getByRole("button", { name: "캐릭터 꾸미기" }).click();
     await page.getByLabel("이름", { exact: true }).fill("새 이름");
+    await page.getByRole("radio", { name: "보라" }).check({ force: true });
+    await page.getByRole("radio", { name: "안경" }).check({ force: true });
     await page.getByRole("button", { name: "저장하기" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page.getByText("새 이름", { exact: true })).toBeVisible();
@@ -99,9 +101,7 @@ test.describe("방 목록 화면", () => {
       await login(page);
 
       await expect(page.getByRole("listitem")).toHaveCount(roomCount);
-      await expect(
-        page.getByText("봇을 추가해 혼자서도 할 수 있어요!"),
-      ).toBeVisible({ visible: roomCount === 0 });
+      await expect(page.getByText("혼자서도 할 수 있어요!")).toBeVisible();
       await expect(
         page.getByRole("button", { name: "방 생성" }),
       ).toBeInViewport({ ratio: 1 });

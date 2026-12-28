@@ -7,12 +7,14 @@ import type {
   GameEnd,
 } from "@/api/game/types";
 
+/** userId별로 서 있는 보기 번호 */
+export type PlayerChoices = Partial<Record<number, number>>;
+
 /** 끝난 문제 하나의 기록 */
 export interface QuizRecord {
   quiz: QuizDetail;
   answer: QuizAnswer;
-  /** userId별로 마지막에 고른 보기 */
-  choiceSubmits: Partial<Record<number, number>>;
+  playerChoices: PlayerChoices;
   playerResults: GamePlayer[];
 }
 
@@ -24,12 +26,13 @@ export type GamePhase =
   | {
       status: "QUIZ_ACTIVE";
       quiz: QuizDetail;
-      choiceSubmits: Partial<Record<number, number>>;
+      playerChoices: PlayerChoices;
     }
   | {
       status: "QUIZ_RESULT";
       quiz: QuizDetail;
       answer: QuizAnswer;
+      playerChoices: PlayerChoices;
       playerResults: GamePlayer[];
     }
   | { status: "GAME_OVER"; gameEnd: GameEnd };
@@ -43,7 +46,7 @@ export type GameEvent =
       players: GamePlayer[];
     }
   | { type: "GAME_LOADED"; allLoaded: boolean }
-  | { type: "QUIZ_START"; quiz: QuizDetail }
+  | { type: "QUIZ_START"; quiz: QuizDetail; choices: PlayerChoices }
   | { type: "CHOICE_SUBMIT"; userId: number; choiceNumber: number }
   | { type: "QUIZ_END"; answer: QuizAnswer; playerResults: GamePlayer[] }
   | { type: "PLAYER_STATUS_UPDATED"; players: GamePlayer[] }
@@ -72,7 +75,11 @@ function reduce(state: State, event: GameEvent): Partial<State> {
       const { status } = state.phase;
       if (status !== "WAITING_QUIZ" && status !== "QUIZ_RESULT") return {};
       return {
-        phase: { status: "QUIZ_ACTIVE", quiz: event.quiz, choiceSubmits: {} },
+        phase: {
+          status: "QUIZ_ACTIVE",
+          quiz: event.quiz,
+          playerChoices: event.choices,
+        },
       };
     }
 
@@ -81,8 +88,8 @@ function reduce(state: State, event: GameEvent): Partial<State> {
       return {
         phase: {
           ...state.phase,
-          choiceSubmits: {
-            ...state.phase.choiceSubmits,
+          playerChoices: {
+            ...state.phase.playerChoices,
             [event.userId]: event.choiceNumber,
           },
         },
@@ -91,14 +98,12 @@ function reduce(state: State, event: GameEvent): Partial<State> {
 
     case "QUIZ_END": {
       if (state.phase.status !== "QUIZ_ACTIVE") return {};
-      const { quiz, choiceSubmits } = state.phase;
+      const { quiz, playerChoices } = state.phase;
       const { answer, playerResults } = event;
+      const record = { quiz, answer, playerChoices, playerResults };
       return {
-        quizRecords: [
-          ...state.quizRecords,
-          { quiz, answer, choiceSubmits, playerResults },
-        ],
-        phase: { status: "QUIZ_RESULT", quiz, answer, playerResults },
+        quizRecords: [...state.quizRecords, record],
+        phase: { status: "QUIZ_RESULT", ...record },
       };
     }
 
@@ -114,7 +119,7 @@ function reduce(state: State, event: GameEvent): Partial<State> {
 }
 
 // 셀렉터 폴백용 안정 참조 (인라인 {}·[] 반환 시 매 렌더마다 새 참조 → 무한 루프 방지)
-const EMPTY_CHOICE_SUBMITS: Partial<Record<number, number>> = {};
+const EMPTY_PLAYER_CHOICES: PlayerChoices = {};
 const EMPTY_PLAYER_RESULTS: GamePlayer[] = [];
 
 // 스토어
@@ -159,11 +164,9 @@ export const useGameQuiz = () =>
       : null;
   });
 
-export const useGameChoiceSubmits = () =>
-  useGameStore(state =>
-    state.phase.status === "QUIZ_ACTIVE"
-      ? state.phase.choiceSubmits
-      : EMPTY_CHOICE_SUBMITS,
+export const useGamePlayerChoices = () =>
+  useGameStore(({ phase }) =>
+    "playerChoices" in phase ? phase.playerChoices : EMPTY_PLAYER_CHOICES,
   );
 
 export const useGameQuizEndAnswer = () =>

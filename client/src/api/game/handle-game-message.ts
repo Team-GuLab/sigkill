@@ -28,7 +28,14 @@ export const handleGameMessage = (message: GameWebSocketMessage) => {
     }
 
     case "QUIZ_START": {
-      transition({ type: "QUIZ_START", quiz: message.payload.quiz });
+      const { quiz, players } = message.payload;
+      transition({
+        type: "QUIZ_START",
+        quiz,
+        choices: Object.fromEntries(
+          players.map(({ userId, choiceNumber }) => [userId, choiceNumber]),
+        ),
+      });
       break;
     }
 

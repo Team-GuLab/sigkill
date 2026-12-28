@@ -10,6 +10,8 @@ import com.gulab.sigkillserver.domain.game.model.Game;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
+import com.gulab.sigkillserver.domain.user.model.Look;
+import com.gulab.sigkillserver.domain.user.model.UserRole;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.security.Principal;
 import java.util.Optional;
@@ -49,7 +51,7 @@ class StompHandlerTest {
     }
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname);
+        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
         player.activate();
         return player;
     }

@@ -60,10 +60,14 @@ export default function RoomListPage() {
         </ErrorBoundary>
       </main>
 
-      <footer className="wide:col-span-1 wide:col-start-2 wide:flex-col col-span-2 flex gap-2 pt-2 pb-5">
+      <footer className="wide:col-span-1 wide:col-start-2 wide:grid-cols-1 col-span-2 grid grid-cols-2 gap-2 pt-1 pb-5">
+        {/* 바로 아래의 빠른 시작 버튼을 가리킨다. 가로로 눕힌 휴대폰에는 자리가 없다 */}
+        <p className="bg-card shadow-soft after:bg-card wide:justify-self-center relative col-span-full mb-1 justify-self-start rounded-2xl px-4 py-2 text-sm after:absolute after:-bottom-1 after:left-1/2 after:size-3 after:rotate-45 [@media(max-height:25rem)]:hidden">
+          혼자서도 할 수 있어요!
+        </p>
         <Button
           size="lg"
-          className="wide:flex-none flex-1 px-3"
+          className="px-3"
           disabled={isStarting}
           onClick={() => quickStart()}
         >
@@ -73,7 +77,7 @@ export default function RoomListPage() {
         <Button
           size="lg"
           variant="secondary"
-          className="wide:flex-none flex-1 px-3"
+          className="px-3"
           onClick={() => setShowModal(true)}
         >
           <Plus strokeWidth={2.6} />방 생성

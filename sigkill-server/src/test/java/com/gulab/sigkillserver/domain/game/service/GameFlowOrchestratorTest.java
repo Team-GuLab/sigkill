@@ -166,7 +166,8 @@ class GameFlowOrchestratorTest {
                     gameId,
                     quizStartTime,
                     new QuizStartPayload(
-                            new QuizStartInfo(quizId, 1, 10, quizStartTime, quizEndTime, "질문", List.of())
+                            new QuizStartInfo(quizId, 1, 10, quizStartTime, quizEndTime, "질문", List.of()),
+                            List.of()
                     )
             );
             when(gameService.startQuiz(hostId, roomId, gameId)).thenReturn(quizStartEvent);
@@ -232,7 +233,8 @@ class GameFlowOrchestratorTest {
                     gameId,
                     quizStartTime,
                     new QuizStartPayload(
-                            new QuizStartInfo(quizId, 1, 10, quizStartTime, quizEndTime, "질문", List.of())
+                            new QuizStartInfo(quizId, 1, 10, quizStartTime, quizEndTime, "질문", List.of()),
+                            List.of()
                     )
             );
             when(gameService.startQuiz(hostId, roomId, gameId)).thenReturn(quizStartEvent);

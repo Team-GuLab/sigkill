@@ -22,8 +22,6 @@ import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMem
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameService;
 import com.gulab.sigkillserver.domain.room.dto.rest.response.LeaveRoomResult;
@@ -81,7 +79,6 @@ class ConsistencyRulesIntegrationTest {
     private QuizRepository quizRepository;
     private PlayerRepository playerRepository;
     private RoomRepository roomRepository;
-    private SelectedChoiceRepository selectedChoiceRepository;
     private QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
     private GamePlayerRepository gamePlayerRepository;
     private GameEventBuilder gameEventBuilder;
@@ -98,7 +95,6 @@ class ConsistencyRulesIntegrationTest {
         quizRepository = new QuizMemoryRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json"));
         playerRepository = new PlayerMemoryRepository();
         roomRepository = new RoomMemoryRepository();
-        selectedChoiceRepository = new SelectedChoiceMemoryRepository();
         quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingMemoryRepository();
         gamePlayerRepository = new GamePlayerMemoryRepository();
         gameEventBuilder = new GameEventBuilder();
@@ -112,7 +108,6 @@ class ConsistencyRulesIntegrationTest {
                 quizRepository,
                 playerRepository,
                 roomRepository,
-                selectedChoiceRepository,
                 quizChoiceNumberMappingRepository,
                 gamePlayerRepository,
                 gameEventBuilder,
@@ -922,6 +917,9 @@ class ConsistencyRulesIntegrationTest {
                     .orElseThrow()
                     .getKey();
 
+            int wrongChoiceNumber = correctChoiceNumber == 1 ? 2 : 1;
+
+            gameService.submitChoice(hostUserId, gameId, quizId, wrongChoiceNumber);
             gameService.submitChoice(guestUserId, gameId, quizId, correctChoiceNumber);
             AtomicReference<EndQuizOrGameEvent> endQuizResultRef = new AtomicReference<>();
 
@@ -939,7 +937,7 @@ class ConsistencyRulesIntegrationTest {
                     .filter(info -> info.userId().equals(hostUserId))
                     .findFirst()
                     .orElseThrow();
-            assertThat(hostResult.quizResult()).isEqualTo(QuizResult.NO_SUBMISSION);
+            assertThat(hostResult.quizResult()).isEqualTo(QuizResult.WRONG);
         }
 
         @Test
@@ -979,7 +977,7 @@ class ConsistencyRulesIntegrationTest {
 
             // then
             assertThat(errors.size()).isLessThanOrEqualTo(1);
-            assertThat(selectedChoiceRepository.findByGameIdAndQuizId(gameId, quizId)).isEmpty();
+            assertThat(gamePlayerRepository.getByGameId(gameId)).isEmpty();
             assertThat(quizChoiceNumberMappingRepository.findByGameIdAndQuizId(gameId, quizId)).isEmpty();
             assertThat(gameRepository.findById(gameId)).isEmpty();
         }

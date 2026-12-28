@@ -35,27 +35,12 @@ export const handleRoomMessage = (message: RoomWebSocketMessage) => {
       break;
     }
 
-    case "PLAYER_READY": {
+    case "PLAYER_READY":
+    case "PLAYER_UNREADY":
+    case "PLAYER_MOVE": {
       const { players, setPlayers } = useRoomStore.getState();
-      const readyPlayer = message.player;
-      setPlayers(
-        players.map(p =>
-          p.userId === readyPlayer?.userId ? { ...p, status: "READY" } : p,
-        ),
-      );
-      break;
-    }
-
-    case "PLAYER_UNREADY": {
-      const { players, setPlayers } = useRoomStore.getState();
-      const unreadyPlayer = message.player;
-      setPlayers(
-        players.map(p =>
-          p.userId === unreadyPlayer?.userId
-            ? { ...p, status: "NOT_READY" }
-            : p,
-        ),
-      );
+      const { player } = message;
+      setPlayers(players.map(p => (p.userId === player.userId ? player : p)));
       break;
     }
 

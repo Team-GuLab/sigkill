@@ -10,6 +10,7 @@ import { DESK_Y } from "./board";
 import { Character } from "./character";
 import type { Effects } from "./effects";
 import { createKeyBlock } from "./key-block";
+import type { Look } from "./look";
 import { PODIUM_COLORS } from "./palette";
 import { createCanvasTexture } from "./shapes";
 
@@ -22,7 +23,7 @@ const CHARACTER_SCALE = 1.4;
 /** 단이 올라오는 시간(초) */
 const RISE_TIME = 0.45;
 /** 3등부터 차례로 떨어지는 시각(초) */
-const DROP_DELAYS = [1, 0.65, 0.35];
+export const DROP_DELAYS = [1.6, 0.95, 0.4];
 
 /** 화면 안에 항상 들어와야 하는 지점. 위쪽은 왕관을 쓰고 뛰는 높이 */
 export const PODIUM_FIT_POINTS = [-1, 1].flatMap(side => [
@@ -31,7 +32,7 @@ export const PODIUM_FIT_POINTS = [-1, 1].flatMap(side => [
 ]);
 
 export interface PodiumPlace {
-  look: number;
+  look: Look;
   rank: number;
   score: number;
 }

@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  type BufferGeometry,
   CapsuleGeometry,
   CircleGeometry,
   ConeGeometry,
@@ -16,8 +17,19 @@ import {
   Vector2,
   Vector3,
 } from "three";
+import type { Accessory, Look } from "./look";
 import { FLAT, SATIN, METAL } from "./materials";
-import { GOLD, INK, LEAF, MINE, NAVY, PINK, RED, SLIMES } from "./palette";
+import {
+  GOLD,
+  INK,
+  LEAF,
+  MINE,
+  NAVY,
+  PINK,
+  RED,
+  SLIMES,
+  STEEL,
+} from "./palette";
 import { addMesh, addPart, createLathe, mergeParts } from "./shapes";
 
 export type Face = "open" | "blink" | "scared" | "happy" | "dead";
@@ -187,20 +199,37 @@ const createPropellerHat = (root: Group) => {
   addPart(root, new CylinderGeometry(0.015, 0.015, 0.14, 6), NAVY, 0, 0.95, 0);
 };
 
-// SLIMES와 같은 순서. 색을 구분하기 어려워도 누구인지 알 수 있다
-const ACCESSORIES = [
-  createHeadphones,
-  createRibbon,
-  createSprout,
-  createGlasses,
-  createCap,
-  createPropellerHat,
-].map(build => {
+/** 봇 전용. 몸은 사람과 같고 안테나와 양옆의 나사로 구분한다 */
+const createAntenna = (root: Group) => {
+  addPart(root, dome(0.13), STEEL, 0, 0.79, 0).scale.y = 0.6;
+  addPart(root, new CylinderGeometry(0.02, 0.026, 0.26, 8), STEEL, 0, 0.96, 0);
+  addPart(root, BALL, RED, 0, 1.12, 0).scale.setScalar(0.075);
+  const plate = new CylinderGeometry(0.14, 0.14, 0.08, 18).rotateZ(Math.PI / 2);
+  const bolt = new CylinderGeometry(0.075, 0.075, 0.1, 6).rotateZ(Math.PI / 2);
+  for (const side of [-1, 1]) {
+    addPart(root, plate, STEEL, side * 0.53, 0.42, 0);
+    addPart(root, bolt, NAVY, side * 0.59, 0.42, 0);
+  }
+};
+
+const createAccessory = (build: (root: Group) => void) => {
   const root = new Group();
   build(root);
   return mergeParts(root);
-});
-const PROPELLER_INDEX = 5;
+};
+
+const ACCESSORY_GEOMETRIES: Record<
+  Exclude<Accessory, "NONE">,
+  BufferGeometry
+> = {
+  HEADPHONES: createAccessory(createHeadphones),
+  RIBBON: createAccessory(createRibbon),
+  SPROUT: createAccessory(createSprout),
+  GLASSES: createAccessory(createGlasses),
+  CAP: createAccessory(createCap),
+  PROPELLER: createAccessory(createPropellerHat),
+  ANTENNA: createAccessory(createAntenna),
+};
 
 const createPropeller = () => {
   const root = new Group();
@@ -267,9 +296,8 @@ export class Slime {
   private readonly propeller: Object3D | null = null;
   private readonly material: MeshStandardMaterial;
 
-  constructor(index: number) {
-    const look = index % SLIMES.length;
-    this.material = createJellyMaterial(SLIMES[look]);
+  constructor({ color, accessory }: Look) {
+    this.material = createJellyMaterial(SLIMES[color]);
     const body = addMesh(this.group, SLIME_GEOMETRY, this.material);
     body.castShadow = true;
 
@@ -282,8 +310,11 @@ export class Slime {
     };
     this.setFace("open");
 
-    addMesh(this.accessory, ACCESSORIES[look], SATIN).castShadow = true;
-    if (look === PROPELLER_INDEX) {
+    if (accessory !== "NONE") {
+      const geometry = ACCESSORY_GEOMETRIES[accessory];
+      addMesh(this.accessory, geometry, SATIN).castShadow = true;
+    }
+    if (accessory === "PROPELLER") {
       this.propeller = addMesh(this.accessory, PROPELLER, SATIN, 0, 1.01, 0);
     }
     this.crown = addMesh(this.group, CROWN, METAL, 0, 0.8, 0.06);

@@ -31,6 +31,26 @@ const thud = (volume = 0.9): Voice[] => [
   { wave: "noise", pitch: [500, 150], length: 0.16, volume: volume * 0.8 },
 ];
 
+const RAPID_HIT = 0.055;
+
+/** 박수나 북처럼 짧은 소리를 잇달아 낸다. from에서 to까지 세기가 바뀐다 */
+const rapid = (
+  length: number,
+  pitch: number[],
+  from: number,
+  to: number,
+  at = 0,
+): Voice[] => {
+  const count = Math.round(length / RAPID_HIT);
+  return Array.from({ length: count }, (_, i) => ({
+    wave: "noise",
+    pitch,
+    length: 0.07,
+    volume: from + ((to - from) * i) / count,
+    at: at + i * RAPID_HIT,
+  }));
+};
+
 /** 함정 소리의 0초는 타격 순간이다 (game3d/traps의 연출 시각과 맞춘다) */
 const SOUNDS: Record<SoundName, Voice[]> = {
   // 키보드 누르는 소리
@@ -96,6 +116,28 @@ const SOUNDS: Record<SoundName, Voice[]> = {
     note(1047, 0.4, 0.9),
     note(1319, 0.4, 0.9),
     note(1568, 0.62, 1.1),
+    ...rapid(2, [1500], 0.4, 0.05, 0.4),
+  ],
+  // 힘 빠지는 나팔
+  ALL_DEAD: [392, 370, 349, 330].map((pitch, i) => ({
+    wave: "sawtooth",
+    pitch: i === 3 ? [pitch, pitch * 0.94, pitch, pitch * 0.8] : [pitch],
+    length: i === 3 ? 1.1 : 0.3,
+    volume: 0.12,
+    at: i * 0.34,
+    isSustained: true,
+  })),
+  // 길이는 1등이 단에 서는 시각과 맞춘다 (game3d/podium.ts)
+  DRUM_ROLL: rapid(2, [260, 180], 0.15, 0.7),
+  LAND: thud(0.7),
+  REVEAL: [
+    { wave: "noise", pitch: [6000, 4500], length: 1.2, volume: 0.4 },
+    note(523, 0, 0.2),
+    note(523, 0.15, 0.2),
+    note(784, 0.3, 1.2),
+    note(1047, 0.3, 1.2),
+    note(1319, 0.3, 1.2),
+    ...rapid(2.2, [1500], 0.45, 0.05, 0.3),
   ],
 };
 
@@ -215,7 +257,7 @@ export const playSound = (name: SoundName, volume = 1) => {
 
 const FADE = 0.4;
 
-let currentMusic: MusicName | undefined;
+let currentMusic: MusicName | null = null;
 let stopMusic: (() => void) | undefined;
 const recordings = new Map<MusicName, Promise<AudioBuffer>>();
 
@@ -255,9 +297,10 @@ const startMusic = async () => {
   };
 };
 
-/** 배경음악을 바꾼다. 같은 곡이면 이어서 들려준다 */
-export const playMusic = (name: MusicName) => {
+/** 배경음악을 바꾼다. 같은 곡이면 이어서 들려주고, null이면 멈춘다 */
+export const playMusic = (name: MusicName | null) => {
   if (name === currentMusic) return;
   currentMusic = name;
+  if (!name) stopMusic?.();
   void startMusic();
 };

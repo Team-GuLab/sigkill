@@ -35,7 +35,6 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizEndPlayerInfo;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizResult;
 import com.gulab.sigkillserver.domain.game.model.Game;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
-import com.gulab.sigkillserver.domain.game.model.SelectedChoice;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoice;
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
@@ -43,7 +42,6 @@ import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceRepository;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.model.Room;
@@ -55,12 +53,10 @@ import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -76,7 +72,6 @@ public class GameService {
     private final QuizRepository quizRepository;
     private final PlayerRepository playerRepository;
     private final RoomRepository roomRepository;
-    private final SelectedChoiceRepository selectedChoiceRepository;
     private final QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
     private final GamePlayerRepository gamePlayerRepository;
     private final GameEventBuilder gameEventBuilder;
@@ -109,7 +104,7 @@ public class GameService {
                     .filter(Player::isActive)
                     .toList();
             for (Player p : players) {
-                GamePlayer gp = GamePlayer.create(p.getUserId(), game.getGameId(), p.getNickname());
+                GamePlayer gp = GamePlayer.create(p.getUserId(), game.getGameId(), p.getNickname(), p.getLook());
                 gamePlayerRepository.save(gp);
             }
 
@@ -208,7 +203,14 @@ public class GameService {
                     QuizChoiceNumberMapping.create(gameId, quizId, numberToChoiceId)
             );
 
-            return gameEventBuilder.toQuizStartEvent(room, game, quiz, quizStartTime, quizChoiceInfos);
+            return gameEventBuilder.toQuizStartEvent(
+                    room,
+                    game,
+                    quiz,
+                    quizStartTime,
+                    quizChoiceInfos,
+                    playerRepository.findAllByRoomId(roomId)
+            );
         });
     }
 
@@ -230,13 +232,11 @@ public class GameService {
             validateSubmitChoiceIsForCurrentQuiz(latestGame, quizId);
             validateDeadline(latestGame, submitTime);
 
-            // 선택지 번호 -> 선택지 ID 변환
-            long choiceId = getChoiceIdFromNumber(gameId, quizId, choiceNumber);
+            validateChoiceNumber(gameId, quizId, choiceNumber);
             Quiz quiz = getQuizOrThrow(quizId);
 
-            // 선택 정보 덮어쓰기
-            SelectedChoice selectedChoice = SelectedChoice.create(gameId, quizId, userId, choiceId, submitTime);
-            selectedChoiceRepository.save(selectedChoice);
+            // 고른 선택지로 이동
+            player.moveTo(choiceNumber);
             return gameEventBuilder.toChoiceSubmitEvent(room, latestGame, quiz, player, choiceNumber, submitTime);
         });
     }
@@ -247,8 +247,8 @@ public class GameService {
         }
     }
 
-    private long getChoiceIdFromNumber(Long gameId, Long quizId, Integer choiceNumber) {
-        return quizChoiceNumberMappingRepository.findByGameIdAndQuizId(gameId, quizId)
+    private void validateChoiceNumber(Long gameId, Long quizId, Integer choiceNumber) {
+        quizChoiceNumberMappingRepository.findByGameIdAndQuizId(gameId, quizId)
                 .orElseThrow(() -> new CustomException(QUIZ_CHOICE_NUMBER_MAPPING_NOT_FOUND))
                 .findChoiceIdByNumber(choiceNumber)
                 .orElseThrow(() -> new CustomException(QUIZ_CHOICE_NUMBER_MAPPING_ERROR));
@@ -272,15 +272,6 @@ public class GameService {
         }
     }
 
-    private QuizResult resolveQuizResult(SelectedChoice selectedChoice, long correctChoiceId) {
-        if (selectedChoice == null) {
-            return QuizResult.NO_SUBMISSION;
-        }
-        return selectedChoice.choiceId() == correctChoiceId
-                ? QuizResult.CORRECT
-                : QuizResult.WRONG;
-    }
-
     /**
      * 퀴즈 종료. 서버 에서 호출
      */
@@ -296,30 +287,26 @@ public class GameService {
             Quiz quiz = getQuizOrThrow(quizId);
 
             // 정답 번호 가져오기
-            long correctChoiceId = quiz.correctChoiceId();
             int correctChoiceNumber = getChoiceNumberFromId(gameId, quizId, quiz.correctChoiceId());
-
-            // 선택 정보 가져오기
-            List<SelectedChoice> selectedChoices = selectedChoiceRepository.findByGameIdAndQuizId(gameId, quizId);
-            Map<Long, SelectedChoice> userIdToSelectedChoice = selectedChoices.stream()
-                    .collect(Collectors.toMap(
-                            SelectedChoice::userId,
-                            Function.identity()
-                    ));
 
             // GamePlayer 객체 가져오기
             List<GamePlayer> gamePlayers = gamePlayerRepository.getByGameId(gameId);
+            // 방을 떠난 사람은 정답 칸에 서 있었더라도 여기에 없어 탈락한다
+            Set<Long> correctUserIds = playerRepository.findAllByRoomId(roomId).stream()
+                    .filter(p -> p.getChoiceNumber() == correctChoiceNumber)
+                    .map(Player::getUserId)
+                    .collect(Collectors.toSet());
 
             List<QuizEndPlayerInfo> quizAnswerInfoList = new ArrayList<>();
 
             // 정답 판별, 점수 계산
             for (GamePlayer gp : gamePlayers) {
-                SelectedChoice selectedChoice = userIdToSelectedChoice.get(gp.getUserId());
-                QuizResult quizResult = resolveQuizResult(selectedChoice, correctChoiceId);
+                boolean isCorrect = correctUserIds.contains(gp.getUserId());
+                QuizResult quizResult = isCorrect ? QuizResult.CORRECT : QuizResult.WRONG;
 
-                // 탈락한 사람도 계속 풀고 결과를 받지만, 순위를 정하는 점수는 오르지 않는다
+                // 생존자가 있는 동안 탈락한 사람도 풀고 결과를 받지만, 순위를 정하는 점수는 오르지 않는다
                 if (gp.isAlive()) {
-                    if (quizResult == QuizResult.CORRECT) {
+                    if (isCorrect) {
                         gp.addScore(1);
                     } else {
                         gp.kill();
@@ -341,12 +328,11 @@ public class GameService {
 
             // 게임 종료 판별
             GameEndEvent gameEndEvent = null;
-            if (isLastQuiz(game)) {
+            if (isGameOver(game, gamePlayers)) {
                 gameEndEvent = endGame(player.getUserId(), room.getRoomId(), game.getGameId());
             }
 
-            // 선지 제출 정보 삭제
-            selectedChoiceRepository.deleteByGameIdAndQuizId(gameId, quizId);
+            // 선택지 번호 매핑 삭제
             quizChoiceNumberMappingRepository.deleteByGameIdAndQuizId(gameId, quizId);
 
             // 결과 반환
@@ -366,20 +352,19 @@ public class GameService {
             Game game = getGameOrThrow(gameId);
             validateGameInProgress(room, game);
 
-            if (!isLastQuiz(game)) {
+            List<GamePlayer> gamePlayers = gamePlayerRepository.getByGameId(gameId);
+            if (!isGameOver(game, gamePlayers)) {
                 throw new CustomException(GAME_IN_PROGRESS);
             }
 
             // 게임 결과 확인
-            List<GamePlayer> gamePlayers = gamePlayerRepository.getByGameId(gameId);
             GameEndReason reason = determineGameEndReason(gamePlayers);
             List<GameRankingInfo> rankings = gameEventBuilder.buildRankings(gamePlayers);
             long occurredAt = Instant.now().toEpochMilli();
             GameEndEvent gameEndEvent = gameEventBuilder.toGameEndEvent(room, game, reason, rankings, occurredAt);
 
-            // 데이터 정리 - 게임플레이어, 게임, 퀴즈 선택지 매핑, 제출한 선지 정보 등
+            // 데이터 정리 - 게임플레이어, 게임, 퀴즈 선택지 매핑
             room.endGame();
-            selectedChoiceRepository.deleteByGameId(gameId);
             quizChoiceNumberMappingRepository.deleteByGameId(gameId);
             gamePlayerRepository.deleteByGameId(gameId);
             gameRepository.deleteById(gameId);
@@ -407,6 +392,13 @@ public class GameService {
         }
         room.addAskedQuizzes(quizIds);
         return quizIds;
+    }
+
+    /**
+     * 생존자가 없으면 문제가 남았어도 끝난다
+     */
+    private boolean isGameOver(Game game, List<GamePlayer> gamePlayers) {
+        return isLastQuiz(game) || gamePlayers.stream().noneMatch(GamePlayer::isAlive);
     }
 
     private boolean isLastQuiz(Game game) {
@@ -458,10 +450,9 @@ public class GameService {
     }
 
     private List<GamePlayer> pruneDepartedGamePlayers(String roomId, Long gameId, List<GamePlayer> gamePlayers) {
-        Set<Long> currentPlayerIds = new HashSet<>();
-        playerRepository.findAllByRoomId(roomId).stream()
+        Set<Long> currentPlayerIds = playerRepository.findAllByRoomId(roomId).stream()
                 .map(Player::getUserId)
-                .forEach(currentPlayerIds::add);
+                .collect(Collectors.toSet());
 
         gamePlayers.stream()
                 .map(GamePlayer::getUserId)

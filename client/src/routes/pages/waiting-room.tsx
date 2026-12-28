@@ -8,7 +8,7 @@ import InviteButton from "@/components/room/invite-button";
 import LeaveButton from "@/components/room/leave-button";
 import LobbyStage from "@/components/room/lobby-stage";
 import ReadyButton from "@/components/room/ready-button";
-import { useFillWithBots } from "@/hooks/room/use-fill-with-bots";
+import { useEntryAction } from "@/hooks/room/use-entry-action";
 import { useMusic } from "@/hooks/use-music";
 import { useSubscribeRoom } from "@/hooks/room/use-subscribe-room";
 import { useRoomInfo, usePlayers } from "@/store/room-store";
@@ -25,7 +25,7 @@ export default function WaitingRoom() {
   const capacity = roomInfo?.capacity ?? MAX_CAPACITY;
   const me = players.find(({ userId }) => userId === myUserId);
   const isHost = me?.role === "HOST";
-  useFillWithBots(roomId, isHost && players.length === 1);
+  useEntryAction(roomId, me);
   const guests = players.filter(({ role }) => role === "GUEST");
   const isAllGuestsReady =
     guests.length > 0 && guests.every(({ status }) => status === "READY");
@@ -47,10 +47,11 @@ export default function WaitingRoom() {
         <SoundButton />
       </header>
 
-      <LobbyStage players={players} capacity={capacity} />
+      <LobbyStage roomId={roomId} players={players} capacity={capacity} />
 
       {me && (
-        <div className="animate-in fade-in slide-in-from-bottom-4 pointer-events-auto mx-auto flex w-full max-w-xl items-center gap-2 duration-300">
+        // 좁은 화면에서는 아이콘을 빼서 버튼 글자가 잘리지 않게 한다
+        <div className="animate-in fade-in slide-in-from-bottom-4 pointer-events-auto mx-auto flex w-full max-w-xl items-center gap-2 duration-300 max-[26rem]:[&_svg]:hidden">
           {isHost && (
             <AddBotButton roomId={roomId} isFull={players.length >= capacity} />
           )}

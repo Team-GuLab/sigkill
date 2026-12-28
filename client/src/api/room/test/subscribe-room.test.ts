@@ -55,8 +55,10 @@ describe("대기방 웹소켓 구독 테스트", () => {
       player: {
         userId: 1,
         nickname: "테스트 유저",
+        look: { color: "BLUE", accessory: "CAP" },
         status: "READY",
         role: "HOST",
+        choiceNumber: 1,
       },
     };
 

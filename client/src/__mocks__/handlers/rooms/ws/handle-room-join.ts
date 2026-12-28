@@ -41,18 +41,21 @@ export function handleRoomJoin(
       {
         userId: 1,
         nickname: "귀여운사자",
+        look: { color: "BLUE", accessory: "CAP" },
         status: "READY",
         role: "HOST",
       },
       {
         userId: 2,
         nickname: "슬픈코끼리",
+        look: { color: "BLUE", accessory: "CAP" },
         status: "NOT_READY",
         role: "GUEST",
       },
       {
         userId: 3,
         nickname: "멋진하마",
+        look: { color: "BLUE", accessory: "CAP" },
         status: "NOT_READY",
         role: "GUEST",
       },

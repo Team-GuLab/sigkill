@@ -5,8 +5,10 @@ import { playSound } from "@/lib/sound";
 import {
   useGameId,
   useGameQuiz,
+  useGamePlayerChoices,
   useGameQuizEndAnswer,
 } from "@/store/game-store";
+import { useUser } from "@/store/user-store";
 
 /**
  * 내 선지 선택 상태와 제출
@@ -16,7 +18,9 @@ export const useChoiceSubmission = () => {
   const quiz = useGameQuiz();
   const gameId = useGameId();
   const quizEndAnswer = useGameQuizEndAnswer();
-  // 퀴즈가 바뀌면 자동으로 무효화되도록 quizId와 함께 보관
+  const myUserId = useUser()?.userId;
+  const playerChoices = useGamePlayerChoices();
+  // 서버의 답을 기다리지 않고 바로 옮긴다. 퀴즈가 바뀌면 자동으로 무효화되도록 quizId와 함께 보관
   const [selection, setSelection] = useState<{
     quizId: number;
     choiceNumber: number;
@@ -43,7 +47,7 @@ export const useChoiceSubmission = () => {
     selectedChoiceNumber:
       selection && selection.quizId === quiz?.quizId
         ? selection.choiceNumber
-        : null,
+        : ((myUserId && playerChoices[myUserId]) ?? null),
     isLocked,
     submitChoice,
   };

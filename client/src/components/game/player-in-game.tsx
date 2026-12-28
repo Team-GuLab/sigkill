@@ -22,13 +22,13 @@ export default function PlayerInGame({
   const quizResultAnimation =
     quizResult === "CORRECT"
       ? "animate-bounce"
-      : quizResult === "WRONG" || quizResult === "NO_SUBMISSION"
+      : quizResult === "WRONG"
         ? "animate-blink"
         : "";
 
   return (
     <div className={`relative ${quizResultAnimation}`}>
-      <SlimeFace look={player.userId} isDead={player.status === "DEAD"} />
+      <SlimeFace look={player.look} isDead={player.status === "DEAD"} />
       {submittedChoice !== undefined && (
         <div className="absolute -right-3 bottom-0">
           <SpeechBubble choiceNumber={submittedChoice} />

@@ -76,7 +76,7 @@ export async function addBots(
   from = 1,
 ): Promise<void> {
   for (let total = from + 1; total <= from + count; total++) {
-    await page.getByRole("button", { name: "봇 생성" }).click();
+    await page.getByRole("button", { name: "봇 추가" }).click();
     await expect(page.getByText(`${total}/6`)).toBeVisible();
   }
 }

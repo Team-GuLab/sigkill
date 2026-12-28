@@ -18,6 +18,8 @@ import type { Point } from "./layout";
 import { SLIMES } from "./palette";
 import { createCanvasTexture } from "./shapes";
 
+const CONFETTI_COLORS = Object.values(SLIMES);
+
 interface Particle {
   position: Vector3;
   velocity: Vector3;
@@ -211,7 +213,7 @@ export class Effects {
           size: 0.055 + Math.random() * 0.035,
           life: 1.6 + Math.random() * 1.2,
         },
-        SLIMES[i % SLIMES.length],
+        CONFETTI_COLORS[i % CONFETTI_COLORS.length],
       );
     }
   }

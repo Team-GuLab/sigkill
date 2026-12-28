@@ -40,23 +40,23 @@ const useArenaState = (selectedChoiceNumber: number | null): ArenaState => {
       quizDuration: quiz ? quiz.endTime - quiz.startTime : 0,
       choices: quiz?.choices ?? [],
       correctChoiceNumber: isResult ? phase.answer.correctChoiceNumber : null,
-      actors: players.map(({ userId, nickname, status }) => {
+      actors: players.map(({ userId, nickname, look, status }) => {
         const isMe = userId === myUserId;
         const result = isResult
           ? phase.playerResults.find(p => p.userId === userId)
           : undefined;
 
-        let choiceNumber: number | null | undefined = null;
+        // 문제를 푸는 동안에만 옮긴다. 그 밖에는 서 있던 칸을 지킨다
+        let choiceNumber: number | undefined;
         if (phase.status === "QUIZ_ACTIVE") {
-          choiceNumber = phase.choiceSubmits[userId] ?? null;
+          choiceNumber = phase.playerChoices[userId];
           if (isMe) choiceNumber = selectedChoiceNumber ?? choiceNumber;
-        } else if (isResult) {
-          choiceNumber = undefined;
         }
 
         return {
           userId,
           nickname,
+          look,
           isMe,
           isAlive: (result?.status ?? status) === "ALIVE",
           choiceNumber,

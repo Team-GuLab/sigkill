@@ -1,3 +1,5 @@
+import type { SlimeColor } from "./look";
+
 /**
  * 3D 경기장의 색
  * - 바닥은 옅게, 캐릭터는 그보다 또렷하게 둔다. 톤을 바꿀 때는 이 파일만 고친다
@@ -26,17 +28,18 @@ export const MINE = "#558eec";
 export const CASE = "#505871";
 export const DESK_SHADOW = "#3c4a6c";
 
-export const SLIMES = [
-  "#558eec",
-  "#f189b5",
-  "#56c39e",
-  "#a58eea",
-  "#ef9a60",
-  "#ecc653",
-];
+export const SLIMES: Record<SlimeColor, string> = {
+  BLUE: "#558eec",
+  PINK: "#f189b5",
+  GREEN: "#56c39e",
+  PURPLE: "#a58eea",
+  ORANGE: "#ef9a60",
+  YELLOW: "#ecc653",
+};
 
 export const INK = "#1d2438";
 export const NAVY = "#3a4259";
+export const STEEL = "#a9b4c8";
 export const RED = "#d3505c";
 export const GOLD = "#e8c26f";
 export const LEAF = "#64c378";

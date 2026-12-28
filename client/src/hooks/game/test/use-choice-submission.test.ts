@@ -25,11 +25,18 @@ const startQuiz = () => {
       question: "",
       choices: [],
     },
+    choices: { 1: 4 },
   });
 };
 
 describe("useChoiceSubmission", () => {
   beforeEach(startQuiz);
+
+  it("고르기 전에는 서 있던 칸이 선택되어 있다", () => {
+    const { result } = renderHook(() => useChoiceSubmission());
+
+    expect(result.current.selectedChoiceNumber).toBe(4);
+  });
 
   it("전송에 성공하면 선택을 표시한다", () => {
     vi.mocked(publishMessage).mockReturnValue(true);
@@ -53,6 +60,7 @@ describe("useChoiceSubmission", () => {
         {
           userId: 1,
           nickname: "나",
+          look: { color: "BLUE", accessory: "CAP" },
           status: "DEAD",
           quizResult: "WRONG",
           score: 0,

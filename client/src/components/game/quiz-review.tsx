@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Clock, Minus, X } from "lucide-react";
+import { Check, ChevronDown, Minus, X } from "lucide-react";
 import type { QuizResult } from "@/api/game/types";
 import { cn } from "@/lib/utils";
 import { type QuizRecord, useGameQuizRecords } from "@/store/game-store";
@@ -17,11 +17,6 @@ const RESULT_MARKS: Record<QuizResult, typeof NO_RESULT> = {
     className: "bg-[#d9f1e1] text-[#23633d]",
   },
   WRONG: { label: "오답", Icon: X, className: "bg-[#f8dcdd] text-[#9a2f37]" },
-  NO_SUBMISSION: {
-    label: "미제출",
-    Icon: Clock,
-    className: "bg-[#f8e8c8] text-[#74531a]",
-  },
   NONE: NO_RESULT,
 };
 
@@ -31,7 +26,7 @@ interface QuizReviewItemProps {
 }
 
 function QuizReviewItem({ record, myUserId }: QuizReviewItemProps) {
-  const { quiz, answer, choiceSubmits, playerResults } = record;
+  const { quiz, answer, playerChoices, playerResults } = record;
   const result =
     playerResults.find(p => p.userId === myUserId)?.quizResult ?? "NONE";
   const { label, Icon, className } = RESULT_MARKS[result];
@@ -57,7 +52,7 @@ function QuizReviewItem({ record, myUserId }: QuizReviewItemProps) {
       <div className="flex flex-col gap-1 pr-7 pb-3 pl-8.5 break-keep">
         {result === "WRONG" && myUserId !== undefined && (
           <p className="text-destructive font-medium">
-            내 답: {getChoiceText(choiceSubmits[myUserId] ?? 0)}
+            내 답: {getChoiceText(playerChoices[myUserId] ?? 0)}
           </p>
         )}
         <p className="text-success font-medium">

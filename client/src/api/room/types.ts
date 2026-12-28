@@ -1,3 +1,4 @@
+import type { Look } from "@/game3d/look";
 import type { GamePlayer } from "../game/types";
 
 export interface RoomListDto {
@@ -35,8 +36,11 @@ export interface CreateRoomResponse {
 export interface Player {
   userId: number;
   nickname: string;
+  look: Look;
   status: "READY" | "NOT_READY";
   role: "HOST" | "GUEST";
+  /** 서 있는 칸. 게임이 시작돼도 이어진다 */
+  choiceNumber: number;
 }
 
 // 웹소켓 메시지 타입들
@@ -68,6 +72,11 @@ export interface PlayerUnreadyMessage {
   player: Player;
 }
 
+export interface PlayerMoveMessage {
+  type: "PLAYER_MOVE";
+  player: Player;
+}
+
 export interface HostChangedMessage {
   type: "HOST_CHANGED";
   newHost: Player;
@@ -96,5 +105,6 @@ export type RoomWebSocketMessage =
   | PlayerLeaveMessage
   | PlayerReadyMessage
   | PlayerUnreadyMessage
+  | PlayerMoveMessage
   | HostChangedMessage
   | GameStartMessage;

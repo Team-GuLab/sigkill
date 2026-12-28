@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { createRoom, getRoomList, joinRoom } from "@/api/room";
 import { getDefaultRoomTitle } from "@/constants/room";
+import type { EntryState } from "@/hooks/room/use-entry-action";
 import { ROUTE_GENERATORS } from "@/routes/paths";
 import { useUser } from "@/store/user-store";
 
@@ -28,18 +29,18 @@ export const useQuickStart = () => {
   const nickname = useUser()?.nickname;
 
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (): Promise<EntryState & { roomId: string }> => {
       const openRoomId = await joinOpenRoom();
-      if (openRoomId) return { roomId: openRoomId, needsBots: false };
+      if (openRoomId) return { roomId: openRoomId, entryAction: null };
       const { room } = await createRoom({
         roomTitle: getDefaultRoomTitle(nickname),
       });
-      return { roomId: room.roomId, needsBots: true };
+      return { roomId: room.roomId, entryAction: "FILL_BOTS" };
     },
-    onSuccess: ({ roomId, needsBots }) =>
+    onSuccess: ({ roomId, entryAction }) =>
       navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId), {
         replace: true,
-        state: { needsBots },
+        state: { entryAction } satisfies EntryState,
       }),
     onError: error => toast.error(error.message),
   });
