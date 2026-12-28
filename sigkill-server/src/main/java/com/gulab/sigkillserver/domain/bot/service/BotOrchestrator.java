@@ -235,14 +235,17 @@ public class BotOrchestrator {
         return wrongChoiceNumbers.get(ThreadLocalRandom.current().nextInt(wrongChoiceNumbers.size()));
     }
 
+    /**
+     * 봇이 많이 고른 답만 따라가도 살아남지 않도록 낮게 둔다
+     */
     private int accuracyPercentage(int difficulty) {
         return switch (difficulty) {
-            case 1 -> 90;
-            case 2 -> 80;
-            case 3 -> 70;
-            case 4 -> 60;
-            case 5 -> 50;
-            default -> 50;
+            case 1 -> 70;
+            case 2 -> 60;
+            case 3 -> 50;
+            case 4 -> 40;
+            case 5 -> 30;
+            default -> 30;
         };
     }
 
