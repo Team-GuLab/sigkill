@@ -20,6 +20,7 @@
 - `src/main/resources/application.yml`: 런타임 설정
 - `src/test/java/com/gulab/sigkillserver`: 테스트 코드
 - `docs/STOMP_MESSAGE_SPEC.md`: STOMP 단일 계약 문서(SSOT)
+- `docs/QUIZ_GUIDE.md`: 퀴즈 작성 원칙. `quiz.json`을 바꾸기 전에 읽는다
 
 ## Build, Test, and Development Commands
 
