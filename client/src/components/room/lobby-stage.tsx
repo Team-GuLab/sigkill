@@ -30,9 +30,10 @@ export default function LobbyStage({
       ...EMPTY_ARENA,
       stage: "LOBBY",
       actors: players.map(
-        ({ userId, nickname, role, status, choiceNumber }) => ({
+        ({ userId, nickname, look, role, status, choiceNumber }) => ({
           userId,
           nickname,
+          look,
           isMe: userId === myUserId,
           isAlive: true,
           isHost: role === "HOST",

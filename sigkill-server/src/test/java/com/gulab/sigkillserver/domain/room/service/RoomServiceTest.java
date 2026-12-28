@@ -42,6 +42,7 @@ import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.user.exception.UserErrorCode;
+import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
@@ -138,7 +139,7 @@ class RoomServiceTest {
     }
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname);
+        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
         player.activate();
         return player;
     }
@@ -722,7 +723,9 @@ class RoomServiceTest {
             assertThat(result.roomInfoResponse().roomId()).isEqualTo(TEST_ROOM_ID);
             assertThat(result.roomInfoResponse().roomTitle()).isEqualTo(TEST_ROOM_TITLE);
             assertThat(result.roomInfoResponse().hostId()).isEqualTo(host.getUserId());
-            assertThat(playerRepository.existsByRoomIdAndUserId(TEST_ROOM_ID, guest.getUserId())).isTrue();
+            Player player = playerRepository.findById(guest.getUserId()).orElseThrow();
+            assertThat(player.getRoomId()).isEqualTo(TEST_ROOM_ID);
+            assertThat(player.getLook()).isEqualTo(guest.getLook());
         }
 
         @Test

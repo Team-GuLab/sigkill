@@ -83,6 +83,7 @@
   "player": {
     "userId": 2,
     "nickname": "귀여운사자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
     "role": "GUEST",
     "choiceNumber": 2
@@ -93,6 +94,9 @@
 - `RoomInfo.status`: `WAITING | INGAME`
 - `PlayerInfo.status`: `READY | NOT_READY`
 - `PlayerInfo.role`: `HOST | GUEST`
+- `look`: 캐릭터 외형. 방에 입장한 때의 값이 게임과 결과까지 이어진다
+  - `color`: `BLUE | PINK | GREEN | PURPLE | ORANGE | YELLOW`
+  - `accessory`: `NONE | HEADPHONES | RIBBON | SPROUT | GLASSES | CAP | PROPELLER | ANTENNA`. `ANTENNA`는 봇만 쓴다
 
 ### 4.4 Game Request DTO
 
@@ -168,6 +172,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "player": {
     "userId": 2,
     "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
     "role": "GUEST",
     "choiceNumber": 3
@@ -202,6 +207,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
     {
       "userId": 1,
       "nickname": "방장",
+      "look": { "color": "GREEN", "accessory": "SPROUT" },
       "status": "NOT_READY",
       "role": "HOST",
       "choiceNumber": 4
@@ -209,6 +215,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
     {
       "userId": 2,
       "nickname": "참가자",
+      "look": { "color": "GREEN", "accessory": "SPROUT" },
       "status": "NOT_READY",
       "role": "GUEST",
       "choiceNumber": 1
@@ -245,6 +252,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "player": {
     "userId": 2,
     "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "READY",
     "role": "GUEST",
     "choiceNumber": 2
@@ -275,6 +283,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "newHost": {
     "userId": 3,
     "nickname": "새 방장",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
     "role": "HOST",
     "choiceNumber": 3
@@ -282,6 +291,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "oldHost": {
     "userId": 1,
     "nickname": "이전 방장",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
     "role": "GUEST",
     "choiceNumber": 4
@@ -302,6 +312,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "player": {
     "userId": 2,
     "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "READY",
     "role": "GUEST",
     "choiceNumber": 1
@@ -328,6 +339,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "player": {
     "userId": 2,
     "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
     "role": "GUEST",
     "choiceNumber": 2
@@ -360,6 +372,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "player": {
     "userId": 2,
     "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
     "role": "GUEST",
     "choiceNumber": 3
@@ -426,6 +439,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 1,
         "nickname": "호스트유저",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "ALIVE",
         "quizResult": "NONE",
         "score": 0
@@ -433,6 +447,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 2,
         "nickname": "게스트유저",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "ALIVE",
         "quizResult": "NONE",
         "score": 0
@@ -642,6 +657,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 1,
         "nickname": "원일",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "ALIVE",
         "quizResult": "CORRECT",
         "score": 3
@@ -649,6 +665,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 15432,
         "nickname": "선호",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "DEAD",
         "quizResult": "WRONG",
         "score": 1
@@ -656,6 +673,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 53,
         "nickname": "성재",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "DEAD",
         "quizResult": "WRONG",
         "score": 0
@@ -663,6 +681,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 12,
         "nickname": "상현",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "DEAD",
         "quizResult": "CORRECT",
         "score": 2
@@ -692,24 +711,28 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
         "rank": 1,
         "userId": 1,
         "nickname": "원일",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "score": 5
       },
       {
         "rank": 2,
         "userId": 12,
         "nickname": "상현",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "score": 2
       },
       {
         "rank": 3,
         "userId": 15432,
         "nickname": "선호",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "score": 1
       },
       {
         "rank": 4,
         "userId": 53,
         "nickname": "성재",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "score": 0
       }
     ]

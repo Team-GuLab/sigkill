@@ -75,7 +75,7 @@ export default function GameResult({ gameEnd }: GameResultProps) {
         <div className="wide:flex-1 min-h-0 overflow-y-auto px-5 pt-4">
           <ol>
             {rankings.map(
-              ({ userId, rank, nickname, score, isMe }, position) => {
+              ({ userId, rank, nickname, look, score, isMe }, position) => {
                 const isDead =
                   players.find(player => player.userId === userId)?.status ===
                   "DEAD";
@@ -93,7 +93,7 @@ export default function GameResult({ gameEnd }: GameResultProps) {
                       {rank}
                     </span>
                     <SlimeFace
-                      look={scene?.getLook(userId) ?? userId}
+                      look={look}
                       isDead={isDead}
                       className="size-10"
                     />

@@ -40,7 +40,7 @@ const useArenaState = (selectedChoiceNumber: number | null): ArenaState => {
       quizDuration: quiz ? quiz.endTime - quiz.startTime : 0,
       choices: quiz?.choices ?? [],
       correctChoiceNumber: isResult ? phase.answer.correctChoiceNumber : null,
-      actors: players.map(({ userId, nickname, status }) => {
+      actors: players.map(({ userId, nickname, look, status }) => {
         const isMe = userId === myUserId;
         const result = isResult
           ? phase.playerResults.find(p => p.userId === userId)
@@ -56,6 +56,7 @@ const useArenaState = (selectedChoiceNumber: number | null): ArenaState => {
         return {
           userId,
           nickname,
+          look,
           isMe,
           isAlive: (result?.status ?? status) === "ALIVE",
           choiceNumber,

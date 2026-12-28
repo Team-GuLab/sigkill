@@ -1,3 +1,5 @@
+import type { Look } from "@/game3d/look";
+
 // 공통 STOMP 브로드캐스트 메시지 기본 타입
 interface GameBroadcastMessage<T extends string, P> {
   type: T;
@@ -20,6 +22,7 @@ export type QuizResult = "CORRECT" | "WRONG" | "NONE";
 export interface GamePlayer {
   userId: number;
   nickname: string;
+  look: Look;
   status: PlayerStatus;
   /** 탈락한 뒤에도 계속 풀기 때문에 DEAD여도 CORRECT일 수 있다 */
   quizResult: QuizResult;
@@ -35,6 +38,7 @@ export interface GameRanking {
   rank: number;
   userId: number;
   nickname: string;
+  look: Look;
   score: number;
 }
 

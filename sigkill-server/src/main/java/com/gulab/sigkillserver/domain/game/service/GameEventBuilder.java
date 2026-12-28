@@ -44,6 +44,7 @@ public class GameEventBuilder {
                 .map(player -> new QuizEndPlayerInfo(
                         player.getUserId(),
                         player.getNickname(),
+                        player.getLook(),
                         GamePlayerStatus.ALIVE,
                         QuizResult.NONE,
                         0
@@ -167,6 +168,7 @@ public class GameEventBuilder {
         return new QuizEndPlayerInfo(
                 gamePlayer.getUserId(),
                 gamePlayer.getNickname(),
+                gamePlayer.getLook(),
                 gamePlayer.isAlive() ? GamePlayerStatus.ALIVE : GamePlayerStatus.DEAD,
                 quizResult,
                 gamePlayer.getScore()
@@ -212,6 +214,7 @@ public class GameEventBuilder {
                     currentRank,
                     gamePlayer.getUserId(),
                     gamePlayer.getNickname(),
+                    gamePlayer.getLook(),
                     gamePlayer.getScore()
             ));
         }

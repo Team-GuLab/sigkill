@@ -16,6 +16,8 @@ import com.gulab.sigkillserver.domain.room.dto.stomp.event.HostChangedEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerLeftEvent;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
+import com.gulab.sigkillserver.domain.user.model.Look;
+import com.gulab.sigkillserver.domain.user.model.UserRole;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -50,7 +52,7 @@ class RoomExitCoordinatorTest {
     );
 
     private Player saveActivePlayer(Long userId, String roomId) {
-        Player player = Player.create(userId, roomId, "player" + userId);
+        Player player = Player.create(userId, roomId, "player" + userId, Look.random(UserRole.GUEST));
         player.activate();
         when(playerRepository.findById(userId)).thenReturn(Optional.of(player));
         return player;
@@ -74,8 +76,8 @@ class RoomExitCoordinatorTest {
         String roomId = "1001";
         Long pendingHostId = 1L;
         Long newHostId = 2L;
-        Player pendingHost = Player.create(pendingHostId, roomId, "pendingHost");
-        Player newHost = Player.create(newHostId, roomId, "newHost");
+        Player pendingHost = Player.create(pendingHostId, roomId, "pendingHost", Look.random(UserRole.GUEST));
+        Player newHost = Player.create(newHostId, roomId, "newHost", Look.random(UserRole.GUEST));
         newHost.activate();
         LeaveRoomResult leaveRoomResult = LeaveRoomResult.of(
                 PlayerLeftEvent.of(pendingHost, pendingHostId),
@@ -98,8 +100,8 @@ class RoomExitCoordinatorTest {
         String roomId = "1001";
         Long pendingHostId = 1L;
         Long newHostId = 2L;
-        Player pendingHost = Player.create(pendingHostId, roomId, "pendingHost");
-        Player newHost = Player.create(newHostId, roomId, "newHost");
+        Player pendingHost = Player.create(pendingHostId, roomId, "pendingHost", Look.random(UserRole.GUEST));
+        Player newHost = Player.create(newHostId, roomId, "newHost", Look.random(UserRole.GUEST));
         newHost.activate();
         LeaveRoomResult leaveRoomResult = LeaveRoomResult.of(
                 PlayerLeftEvent.of(pendingHost, pendingHostId),
@@ -122,7 +124,7 @@ class RoomExitCoordinatorTest {
         // given
         String roomId = "1001";
         Long userId = 1L;
-        Player activePlayer = Player.create(userId, roomId, "active");
+        Player activePlayer = Player.create(userId, roomId, "active", Look.random(UserRole.GUEST));
         activePlayer.activate();
         LeaveRoomResult leaveRoomResult = LeaveRoomResult.of(PlayerLeftEvent.of(activePlayer, 99L));
         when(playerRepository.findById(userId)).thenReturn(Optional.of(activePlayer));

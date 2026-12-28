@@ -5,6 +5,7 @@ import { updateUser } from "@/api/user";
 import type { User } from "@/api/user/types";
 import FormDialog from "@/components/common/form-dialog";
 import { MAX_NICKNAME_LENGTH } from "@/constants/user";
+import LookPicker from "./look-picker";
 import { useSetUser } from "@/store/user-store";
 import { Field, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
@@ -19,6 +20,7 @@ export default function ProfileEditModal({
   onClose,
 }: ProfileEditModalProps) {
   const [nickname, setNickname] = useState(user.nickname);
+  const [look, setLook] = useState(user.look);
   const setUser = useSetUser();
   const { mutate, isPending } = useMutation({
     mutationFn: updateUser,
@@ -33,12 +35,13 @@ export default function ProfileEditModal({
 
   return (
     <FormDialog
-      title="이름 변경"
+      title="캐릭터 꾸미기"
       submitText="저장하기"
       isSubmitDisabled={isPending || !nickname.trim()}
-      onSubmit={() => mutate({ nickname: nickname.trim() })}
+      onSubmit={() => mutate({ nickname: nickname.trim(), look })}
       onClose={onClose}
     >
+      <LookPicker look={look} onChange={setLook} />
       <Field>
         <FieldLabel htmlFor="nickname" className="sr-only">
           이름

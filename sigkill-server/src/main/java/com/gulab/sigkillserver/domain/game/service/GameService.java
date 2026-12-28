@@ -104,7 +104,7 @@ public class GameService {
                     .filter(Player::isActive)
                     .toList();
             for (Player p : players) {
-                GamePlayer gp = GamePlayer.create(p.getUserId(), game.getGameId(), p.getNickname());
+                GamePlayer gp = GamePlayer.create(p.getUserId(), game.getGameId(), p.getNickname(), p.getLook());
                 gamePlayerRepository.save(gp);
             }
 

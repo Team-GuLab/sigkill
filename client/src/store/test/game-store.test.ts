@@ -4,6 +4,7 @@ import type { GamePlayer, QuizDetail } from "@/api/game/types";
 const ME: GamePlayer = {
   userId: 1,
   nickname: "나",
+  look: { color: "BLUE", accessory: "CAP" },
   status: "ALIVE",
   quizResult: "NONE",
   score: 0,

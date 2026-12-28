@@ -180,7 +180,7 @@ public class RoomService {
                 Room room = Room.create(roomId, roomTitle, userId, resolvedCapacity);
                 room = roomRepository.save(room);
 
-                Player hostPlayer = Player.create(userId, roomId, host.getNickname());
+                Player hostPlayer = Player.create(userId, roomId, host.getNickname(), host.getLook());
                 playerRepository.create(hostPlayer);
 
                 log.info("'{}' 방 생성됨 - action=room-created, roomId={}, hostId={}, hostNickname={}, capacity={}",
@@ -248,7 +248,7 @@ public class RoomService {
             }
 
             validateRoomJoinable(room);
-            Player player = Player.create(userId, roomId, user.getNickname());
+            Player player = Player.create(userId, roomId, user.getNickname(), user.getLook());
             playerRepository.create(player);
             return JoinRoomResult.createdPending(RoomInfoResponse.of(room));
         });

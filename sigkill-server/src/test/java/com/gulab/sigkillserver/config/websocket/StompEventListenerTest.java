@@ -9,6 +9,8 @@ import static org.mockito.Mockito.when;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.service.RoomExitCoordinator;
+import com.gulab.sigkillserver.domain.user.model.Look;
+import com.gulab.sigkillserver.domain.user.model.UserRole;
 import java.security.Principal;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,7 @@ class StompEventListenerTest {
     );
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname);
+        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
         player.activate();
         return player;
     }
@@ -54,7 +56,7 @@ class StompEventListenerTest {
     void disconnect_시_pending_플레이어도_자동_퇴장_처리를_위임한다() {
         // given
         Long userId = 1L;
-        Player pendingPlayer = Player.create(userId, "1001", "pending");
+        Player pendingPlayer = Player.create(userId, "1001", "pending", Look.random(UserRole.GUEST));
         when(playerRepository.findById(userId)).thenReturn(Optional.of(pendingPlayer));
 
         SessionDisconnectEvent event = createDisconnectEvent("session-1", () -> String.valueOf(userId));
@@ -70,7 +72,7 @@ class StompEventListenerTest {
     void disconnect_시_pending_호스트도_자동_퇴장_처리를_위임한다() {
         // given
         Long userId = 1L;
-        Player pendingHost = Player.create(userId, "1001", "pendingHost");
+        Player pendingHost = Player.create(userId, "1001", "pendingHost", Look.random(UserRole.GUEST));
         when(playerRepository.findById(userId)).thenReturn(Optional.of(pendingHost));
 
         SessionDisconnectEvent event = createDisconnectEvent("session-1", () -> String.valueOf(userId));

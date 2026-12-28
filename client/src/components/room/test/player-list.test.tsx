@@ -5,6 +5,7 @@ import type { Player } from "@/api/room/types";
 const createPlayer = (userId: number): Player => ({
   userId,
   nickname: `손님${userId}`,
+  look: { color: "BLUE", accessory: "CAP" },
   status: "NOT_READY",
   role: "GUEST",
   choiceNumber: 1,

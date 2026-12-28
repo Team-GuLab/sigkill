@@ -32,6 +32,8 @@ export const useUserStore = create(
       ),
       {
         name: "user-storage",
+        // User의 모양이 바뀌면 올린다. 예전 정보는 버리고 다시 로그인한다
+        version: 1,
       },
     ),
     {

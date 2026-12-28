@@ -95,8 +95,10 @@
 
 ## User Domain Rules
 
-- 내 정보 수정은 `PATCH /api/v1/users/me` 하나로 한다. 이름 외의 항목(캐릭터 생김새 등)도 `UserUpdateRequest`에 더한다
-- 이름은 앞뒤 공백을 뺀 1~12자이고 `[봇]`으로 시작할 수 없다. 이미 들어간 방에는 다시 입장할 때 반영된다
+- 내 정보 수정은 `PATCH /api/v1/users/me` 하나로 한다. 항목이 늘면 `UserUpdateRequest`에 더한다
+- 이름은 앞뒤 공백을 뺀 1~12자이고 `[봇]`으로 시작할 수 없다
+- 외형(`Look`)은 색과 장신구의 조합이고 가입할 때 임의로 정한다. `ANTENNA`는 봇 전용이라 사람이 고를 수 없다
+- 이름과 외형은 방에 입장할 때 `Player`로, 게임이 시작할 때 `GamePlayer`로 복사한다. 이미 들어간 방에는 다시 입장할 때 반영된다
 
 ## Room Domain Rules
 
@@ -138,7 +140,8 @@
     - `userId` (BIGINT, Key)
     - `sessionId` (STRING)
     - `nickname` (STRING)
-    - `role` (GUEST / USER / ADMIN)
+    - `look` (색 + 장신구)
+    - `role` (GUEST / BOT / USER / ADMIN)
 - TTL: 세션 만료 시 자동 삭제
 
 ### Room
@@ -159,6 +162,7 @@
     - `userId` (BIGINT, Key)
     - `roomId` (STRING)
     - `nickname` (STRING)
+    - `look` (색 + 장신구)
     - `readyStatus` (NOT_READY / READY)
     - `choiceNumber` (INT, 서 있는 칸 1~4)
 - TTL: 방 폭파 시 명시적 삭제
@@ -170,6 +174,7 @@
     - `userId` (BIGINT, Key)
     - `gameId` (BIGINT)
     - `nickname` (STRING)
+    - `look` (색 + 장신구)
     - `score` (INT)
     - `isLoaded` (BOOLEAN)
     - `gamePlayerStatus` (ALIVE / DEAD)

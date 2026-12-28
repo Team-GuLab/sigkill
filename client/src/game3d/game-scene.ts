@@ -33,7 +33,6 @@ import {
   isCrowded,
   type Point,
 } from "./layout";
-import { SLIMES } from "./palette";
 import { DROP_DELAYS, Podium, PODIUM_FIT_POINTS } from "./podium";
 import { TRAP_FACTORIES } from "./traps";
 import {
@@ -104,7 +103,6 @@ const PODIUM_LABEL_HEIGHT = 68;
 
 interface Player {
   character: Character;
-  look: number;
   isReady: boolean;
   label: HTMLSpanElement;
   /** 바뀌었을 때만 다시 그리도록 기억해 둔 이름표 내용 */
@@ -159,8 +157,6 @@ export class GameScene {
 
   private readonly keycaps = new Map<number, Keycap>();
   private readonly players = new Map<number, Player>();
-  /** 게임이 끝나고 돌아와도 같은 색을 쓰도록 기억한다 (userId별) */
-  private readonly looks = new Map<number, number>();
   private readonly effects = new Effects();
   private readonly trapStage: TrapStage = {
     effects: this.effects,
@@ -285,11 +281,6 @@ export class GameScene {
     if (state.stage === "FINISHED") this.playFinish();
   }
 
-  /** 이 사람의 색과 장신구 번호. 3D 밖에서 같은 캐릭터 그림을 보여줄 때 쓴다 */
-  getLook(userId: number) {
-    return this.looks.get(userId) ?? userId % SLIMES.length;
-  }
-
   dispose() {
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
@@ -368,15 +359,7 @@ export class GameScene {
   }
 
   private showPodium(winners: ArenaWinner[]) {
-    const model = new Podium(
-      winners.map(({ userId, rank, score }) => ({
-        look: this.getLook(userId),
-        rank,
-        score,
-      })),
-      this.effects,
-      this.shouldReduceMotion,
-    );
+    const model = new Podium(winners, this.effects, this.shouldReduceMotion);
     const labels = winners.map(({ nickname, isMe, score }) => {
       const label = document.createElement("div");
       label.className = `font-display absolute top-0 left-0 text-center leading-tight ${isMe ? "text-primary" : "text-foreground"}`;
@@ -508,25 +491,10 @@ export class GameScene {
     });
   }
 
-  /**
-   * 다른 사람과 겹치지 않는 색을 고른다
-   * - 여러 화면에서 같은 사람이 되도록 같은 색으로 보이게 userId에서 시작한다
-   */
-  private pickLook(userId: number) {
-    const used = new Set([...this.players.values()].map(({ look }) => look));
-    let look = this.looks.get(userId) ?? userId % SLIMES.length;
-    for (let i = 0; i < SLIMES.length && used.has(look); i++) {
-      look = (look + 1) % SLIMES.length;
-    }
-    this.looks.set(userId, look);
-    return look;
-  }
-
   private addPlayer(actor: ArenaActor, dropDelay: number) {
-    const look = this.pickLook(actor.userId);
     const zone = actor.choiceNumber ?? null;
     const character = new Character(
-      look,
+      actor.look,
       actor.isMe,
       zone === null
         ? getRandomSpot(this.getDestinations())
@@ -544,7 +512,6 @@ export class GameScene {
 
     const player: Player = {
       character,
-      look,
       isReady: false,
       label,
       labelHtml: "",

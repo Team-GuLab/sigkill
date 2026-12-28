@@ -105,7 +105,7 @@ Pages sit on top of the full-screen canvas inside `ArenaPage`, which lets clicks
 - While a quiz is open, name tags would cover the choices, so only a "not answered yet" mark is shown.
 - All models are code-built geometry (no model files). Merge same-material parts with `mergeParts()` (`shapes.ts`) to save draw calls.
 
-Eliminated players keep answering as ghosts until the last quiz: they float over the key they pick and get a `quizResult`, but their `score` stops and they never revive.
+Eliminated players keep answering as ghosts until the game ends (no survivors, or the last quiz): they float over the key they pick and get a `quizResult`, but their `score` stops and they never revive.
 
 The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the keyboard and shows the top three on keycap blocks (`podium.ts`). Everyone else is listed next to it. Tied players share a rank and a block height.
 
@@ -114,7 +114,8 @@ The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the k
 - Theme tokens live in `src/index.css`. Surfaces are white, borderless and lifted by `shadow-soft`; the sky gradient is on `body`. Use `font-display` (Jua) for headings, names and buttons, and the default font for longer text.
 - Jua is served from `src/assets/fonts` with only the characters in the UI, nicknames and `quiz.json`; Google Fonts supplies the rest. Run `npm run fonts` after adding UI text or quizzes. Skipping it only costs extra downloads.
 - Buttons come from `ui/button.tsx`: `lg` for the main action, `chip` and `icon` with `variant="secondary"` for the rest.
-- Screens outside the arena show the same characters as images: `SlimeFace` (`look` is the same number the scene uses, see `GameScene.getLook()`) and `RoomTray`. Run `npm run images` after changing `palette.ts`, `slime.ts` or `key-block.ts`.
+- A character's `Look` (color + accessory, `game3d/look.ts`) comes from the server with the nickname, so every screen shows the same one; never derive it on the client. `ANTENNA` marks bots. To add an accessory: add it to `Look.Accessory` on the server, `look.ts`, `slime.ts` and `look-picker.tsx`, then run `npm run images`.
+- Screens outside the arena show characters as images: `SlimeFace` stacks an accessory image on a body image, and `RoomTray` shows a whole room. Run `npm run images` after changing `palette.ts`, `slime.ts` or `key-block.ts`.
 - Page layouts are `fixed inset-0`, not `dvh`: the document never scrolls, so a mobile browser's address bar cannot push the footer off screen. Only the inner list scrolls when content overflows. The room list sizes its trays with `cqh` so that six rooms fit.
 - `wide:` targets landscape screens (aspect ratio of at least 8/5), including phones held sideways.
 

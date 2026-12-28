@@ -42,6 +42,7 @@ import com.gulab.sigkillserver.domain.room.repository.PlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
+import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
@@ -115,7 +116,7 @@ class GameServiceTest {
     }
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname);
+        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
         player.activate();
         return player;
     }
@@ -186,6 +187,15 @@ class GameServiceTest {
             assertThat(result.payload().players())
                     .extracting(actor -> actor.nickname())
                     .containsExactlyInAnyOrder(user1.getNickname(), user2.getNickname());
+            // 방에서 보던 외형이 게임에서도 이어진다
+            assertThat(result.payload().players()).allSatisfy(player -> {
+                Look look = playerRepository.findById(player.userId()).orElseThrow().getLook();
+                assertThat(player.look()).isEqualTo(look);
+                assertThat(gamePlayerRepository.getByGameId(result.gameId()))
+                        .filteredOn(gamePlayer -> gamePlayer.getUserId() == player.userId())
+                        .singleElement()
+                        .satisfies(gamePlayer -> assertThat(gamePlayer.getLook()).isEqualTo(look));
+            });
             assertThat(room.isInGame()).isTrue();
 
             Game savedGame = gameRepository.findByRoomId("1234").orElseThrow();

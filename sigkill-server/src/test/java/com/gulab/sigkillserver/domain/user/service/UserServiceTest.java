@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
 import com.gulab.sigkillserver.domain.user.exception.UserErrorCode;
+import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
@@ -21,6 +22,7 @@ import jakarta.servlet.http.HttpSession;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -34,6 +36,7 @@ class UserServiceTest {
     private static final String TEST_SESSION_ID = "test-session-123";
     private static final String TEST_NICKNAME = "테스트닉네임";
     private static final UserRole TEST_ROLE = UserRole.GUEST;
+    private static final Look TEST_LOOK = new Look(Look.Color.PINK, Look.Accessory.CAP);
     private UserService userService;
     private UserRepository userRepository;
     private HttpSession mockSession;
@@ -217,14 +220,35 @@ class UserServiceTest {
             User user = createAndSaveUser(TEST_SESSION_ID, TEST_NICKNAME);
 
             // When
-            UserResponse response = userService.updateUser(user.getUserId(), "  새 이름 ");
+            UserResponse response = userService.updateUser(user.getUserId(), "  새 이름 ", TEST_LOOK);
 
             // Then
-            assertThat(response).isEqualTo(new UserResponse(user.getUserId(), "새 이름"));
+            assertThat(response).isEqualTo(new UserResponse(user.getUserId(), "새 이름", TEST_LOOK));
             User savedUser = userRepository.findBySessionId(TEST_SESSION_ID).orElseThrow();
             assertThat(savedUser.getNickname()).isEqualTo("새 이름");
+            assertThat(savedUser.getLook()).isEqualTo(TEST_LOOK);
             assertThat(savedUser.getRole()).isEqualTo(TEST_ROLE);
             assertThat(userRepository.findAll()).hasSize(1);
+        }
+
+        @Test
+        void 봇_전용_장신구는_쓸_수_없다() {
+            // Given
+            User user = createAndSaveUser(TEST_SESSION_ID, TEST_NICKNAME);
+            Look botLook = new Look(Look.Color.BLUE, Look.Accessory.ANTENNA);
+
+            // When & Then
+            assertThatThrownBy(() -> userService.updateUser(user.getUserId(), "새 이름", botLook))
+                    .isInstanceOfSatisfying(CustomException.class, e ->
+                            assertThat(e.getErrorCode().getCode()).isEqualTo(UserErrorCode.LOOK_RESERVED.name()));
+            assertThat(userRepository.findById(user.getUserId()).orElseThrow().getLook()).isEqualTo(user.getLook());
+        }
+
+        @RepeatedTest(50)
+        void 봇만_안테나를_달고_태어난다() {
+            // When & Then
+            assertThat(Look.random(UserRole.BOT).isBotOnly()).isTrue();
+            assertThat(Look.random(UserRole.GUEST).isBotOnly()).isFalse();
         }
 
         @Test
@@ -234,7 +258,7 @@ class UserServiceTest {
             String nickname = "가".repeat(MAX_NICKNAME_LENGTH);
 
             // When
-            UserResponse response = userService.updateUser(userId, nickname);
+            UserResponse response = userService.updateUser(userId, nickname, TEST_LOOK);
 
             // Then
             assertThat(response.nickname()).isEqualTo(nickname);
@@ -247,7 +271,7 @@ class UserServiceTest {
             Long userId = createAndSaveUser(TEST_SESSION_ID, TEST_NICKNAME).getUserId();
 
             // When & Then
-            assertThatThrownBy(() -> userService.updateUser(userId, nickname))
+            assertThatThrownBy(() -> userService.updateUser(userId, nickname, TEST_LOOK))
                     .isInstanceOf(CustomException.class);
             assertThat(userRepository.findById(userId).orElseThrow().getNickname()).isEqualTo(TEST_NICKNAME);
         }
@@ -255,7 +279,7 @@ class UserServiceTest {
         @Test
         void 없는_사용자면_예외가_발생한다() {
             // When & Then
-            assertThatThrownBy(() -> userService.updateUser(999L, "새 이름"))
+            assertThatThrownBy(() -> userService.updateUser(999L, "새 이름", TEST_LOOK))
                     .isInstanceOfSatisfying(CustomException.class, e ->
                             assertThat(e.getErrorCode().getCode()).isEqualTo(UserErrorCode.USER_NOT_FOUND.name()));
         }

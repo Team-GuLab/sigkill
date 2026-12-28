@@ -53,6 +53,7 @@ export const userHandlers = [
         result: {
           userId: generateRandomUserId(),
           nickname: generateRandomNickname(),
+          look: { color: "BLUE", accessory: "CAP" },
         },
       },
       {

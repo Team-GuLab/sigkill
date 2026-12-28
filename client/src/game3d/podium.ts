@@ -10,6 +10,7 @@ import { DESK_Y } from "./board";
 import { Character } from "./character";
 import type { Effects } from "./effects";
 import { createKeyBlock } from "./key-block";
+import type { Look } from "./look";
 import { PODIUM_COLORS } from "./palette";
 import { createCanvasTexture } from "./shapes";
 
@@ -31,7 +32,7 @@ export const PODIUM_FIT_POINTS = [-1, 1].flatMap(side => [
 ]);
 
 export interface PodiumPlace {
-  look: number;
+  look: Look;
   rank: number;
   score: number;
 }

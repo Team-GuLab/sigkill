@@ -23,6 +23,7 @@ describe("게임 중인 방 에러", () => {
       {
         userId: 1,
         nickname: "나",
+        look: { color: "BLUE", accessory: "CAP" },
         role: "HOST",
         status: "NOT_READY",
         choiceNumber: 1,
@@ -48,6 +49,7 @@ describe("방이 가득 찼을 때", () => {
       {
         userId: 1,
         nickname: "나",
+        look: { color: "BLUE", accessory: "CAP" },
         role: "HOST",
         status: "NOT_READY",
         choiceNumber: 1,

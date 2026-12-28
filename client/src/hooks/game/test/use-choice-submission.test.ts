@@ -60,6 +60,7 @@ describe("useChoiceSubmission", () => {
         {
           userId: 1,
           nickname: "나",
+          look: { color: "BLUE", accessory: "CAP" },
           status: "DEAD",
           quizResult: "WRONG",
           score: 0,

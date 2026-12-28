@@ -1,3 +1,5 @@
+import type { Look } from "./look";
+
 export const TRAP_TYPES = ["HAMMER", "SPIKE", "CAT", "DROP", "CURSOR"] as const;
 
 export type TrapType = (typeof TRAP_TYPES)[number];
@@ -39,6 +41,7 @@ export interface ArenaState {
 export interface ArenaWinner {
   userId: number;
   nickname: string;
+  look: Look;
   isMe: boolean;
   rank: number;
   score: number;
@@ -55,6 +58,7 @@ export const EMPTY_ARENA = {
 export interface ArenaActor {
   userId: number;
   nickname: string;
+  look: Look;
   isMe: boolean;
   isAlive: boolean;
   isHost?: boolean;

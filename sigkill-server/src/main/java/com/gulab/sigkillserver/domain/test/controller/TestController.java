@@ -178,7 +178,7 @@ public class TestController {
             User createdUser = userRepository.save(
                     User.create("test-session-" + randomKey + "-" + i, "테스트유저-" + randomKey + "-" + i, UserRole.GUEST)
             );
-            users.add(new UserResponse(createdUser.getUserId(), createdUser.getNickname()));
+            users.add(UserResponse.of(createdUser));
         }
         return users;
     }

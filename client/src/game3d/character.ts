@@ -12,6 +12,7 @@ import {
 } from "three";
 import type { Effects } from "./effects";
 import type { Point } from "./layout";
+import type { Look } from "./look";
 import { FLAT } from "./materials";
 import { addMesh, addPart, createCanvasTexture, mergeParts } from "./shapes";
 import { INK, SLIMES } from "./palette";
@@ -163,9 +164,8 @@ export class Character {
   private stretchVelocity = 0;
   private death: (Death & { elapsed: number }) | null = null;
 
-  /** @param look - 색과 장신구를 정하는 번호 */
-  constructor(look: number, isMe: boolean, start: Point, effects: Effects) {
-    this.color = SLIMES[look % SLIMES.length];
+  constructor(look: Look, isMe: boolean, start: Point, effects: Effects) {
+    this.color = SLIMES[look.color];
     this.isMe = isMe;
     this.destination = start;
     this.effects = effects;

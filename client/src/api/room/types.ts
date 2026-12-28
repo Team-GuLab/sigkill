@@ -1,3 +1,4 @@
+import type { Look } from "@/game3d/look";
 import type { GamePlayer } from "../game/types";
 
 export interface RoomListDto {
@@ -35,6 +36,7 @@ export interface CreateRoomResponse {
 export interface Player {
   userId: number;
   nickname: string;
+  look: Look;
   status: "READY" | "NOT_READY";
   role: "HOST" | "GUEST";
   /** 서 있는 칸. 게임이 시작돼도 이어진다 */
