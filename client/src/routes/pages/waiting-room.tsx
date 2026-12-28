@@ -1,13 +1,15 @@
 import { useParams } from "react-router";
 import { MAX_CAPACITY } from "@/constants/room";
 import ArenaPage from "@/components/arena/arena-page";
-import MuteButton from "@/components/game/mute-button";
+import SoundButton from "@/components/common/sound-button";
 import AddBotButton from "@/components/room/add-bot-button";
 import GameStartButton from "@/components/room/game-start-button";
 import InviteButton from "@/components/room/invite-button";
 import LeaveButton from "@/components/room/leave-button";
 import LobbyStage from "@/components/room/lobby-stage";
 import ReadyButton from "@/components/room/ready-button";
+import { useFillWithBots } from "@/hooks/room/use-fill-with-bots";
+import { useMusic } from "@/hooks/use-music";
 import { useSubscribeRoom } from "@/hooks/room/use-subscribe-room";
 import { useRoomInfo, usePlayers } from "@/store/room-store";
 import { useUser } from "@/store/user-store";
@@ -18,10 +20,12 @@ export default function WaitingRoom() {
   const roomInfo = useRoomInfo();
   const players = usePlayers();
   useSubscribeRoom({ roomId });
+  useMusic("LOBBY");
 
   const capacity = roomInfo?.capacity ?? MAX_CAPACITY;
   const me = players.find(({ userId }) => userId === myUserId);
   const isHost = me?.role === "HOST";
+  useFillWithBots(roomId, isHost && players.length === 1);
   const guests = players.filter(({ role }) => role === "GUEST");
   const isAllGuestsReady =
     guests.length > 0 && guests.every(({ status }) => status === "READY");
@@ -40,7 +44,7 @@ export default function WaitingRoom() {
             </p>
           )}
         </div>
-        <MuteButton />
+        <SoundButton />
       </header>
 
       <LobbyStage players={players} capacity={capacity} />

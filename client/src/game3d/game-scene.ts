@@ -450,19 +450,18 @@ export class GameScene {
       if (isReady && !player.isReady) character.cheerUntil = this.time + 0.6;
       player.isReady = isReady;
 
-      // 구역 위에 서 있어도 아직 고르지 않은 상태임을 알 수 있게 표시
-      const isThinking = stage === "ANSWERING" && !actor.choiceNumber;
       const name = document.createElement("span");
       name.className = "truncate";
       name.textContent = actor.nickname;
-      const html = [
+      let html = [
         actor.isHost && HOST_ICON,
         name.outerHTML,
         isReady && READY_ICON,
-        isThinking && THINKING_ICON,
       ]
         .filter(Boolean)
         .join("");
+      // 문제를 푸는 동안에는 이름이 선지를 가리므로 아직 고르지 않았다는 표시만 남긴다
+      if (stage === "ANSWERING") html = actor.choiceNumber ? "" : THINKING_ICON;
       if (player.labelHtml !== html) {
         player.labelHtml = html;
         label.innerHTML = html;
@@ -884,9 +883,10 @@ export class GameScene {
       });
     }
 
-    for (const { character, label, labelSize } of this.players.values()) {
+    for (const { character, label, labelHtml, labelSize } of this.players.values()) {
       const { labelHeight } = character;
-      const isHidden = labelHeight === null || this.podium !== null;
+      const isHidden =
+        labelHeight === null || !labelHtml || this.podium !== null;
       label.style.visibility = isHidden ? "hidden" : "visible";
       if (isHidden) continue;
 

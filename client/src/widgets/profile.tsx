@@ -11,20 +11,25 @@ export default function Profile() {
   const [isEditing, setIsEditing] = useState(false);
 
   return (
-    <div className="font-display flex min-w-0 items-center text-[1.0625rem]">
-      <SlimeFace look={user?.userId ?? 0} className="mr-1 -ml-1.5" />
-      <span className="truncate">{user?.nickname || "Guest"}</span>
-      {user && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="이름 변경"
-          className="text-muted-foreground -ml-1 [&_svg]:size-4"
-          onClick={() => setIsEditing(true)}
-        >
-          <Pencil />
-        </Button>
-      )}
+    <div className="font-display wide:flex-col wide:text-xl flex min-w-0 items-center text-[1.0625rem]">
+      <SlimeFace
+        look={user?.userId ?? 0}
+        className="wide:size-[min(16rem,100vh-15rem)] size-12"
+      />
+      <div className="flex max-w-full min-w-0 items-center">
+        <span className="truncate">{user?.nickname || "Guest"}</span>
+        {user && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="이름 변경"
+            className="text-muted-foreground -ml-1 [&_svg]:size-4"
+            onClick={() => setIsEditing(true)}
+          >
+            <Pencil />
+          </Button>
+        )}
+      </div>
       {user && isEditing && (
         <ProfileEditModal user={user} onClose={() => setIsEditing(false)} />
       )}

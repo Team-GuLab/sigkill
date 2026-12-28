@@ -1,27 +1,28 @@
 import { Suspense, useEffect, useState } from "react";
 import { RoomCreateModal } from "@/components/room/room-create-modal";
-import { Plus } from "lucide-react";
+import { Play, Plus } from "lucide-react";
 import { Button } from "@/ui/button";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { AppError } from "@/api/axios";
+import SoundButton from "@/components/common/sound-button";
 import Rooms from "@/components/room/rooms";
 import ErrorFallback from "@/components/common/error-fallback";
 import { RoomsSkeleton } from "@/components/room/rooms-skeleton";
+import { useQuickStart } from "@/hooks/room/use-quick-start";
+import { useMusic } from "@/hooks/use-music";
 import Profile from "@/widgets/profile";
 
 export default function RoomListPage() {
   const [showModal, setShowModal] = useState(false);
+  const { mutate: quickStart, isPending: isStarting } = useQuickStart();
+  useMusic("LOBBY");
   const { reset } = useQueryErrorResetBoundary();
 
   useEffect(() => {
     // 방에 들어가면 바로 보이도록 3D를 미리 받아둔다. 실패하면 방에서 다시 시도한다
     import("@/game3d/game-scene").catch(() => undefined);
   }, []);
-
-  const handleButtonClick = () => {
-    setShowModal(true);
-  };
 
   const renderErrorFallback = ({
     error,
@@ -42,11 +43,16 @@ export default function RoomListPage() {
   };
 
   return (
-    <div className="wide:px-8 mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col px-4">
-      <h1 className="font-display pt-6 pb-2 text-[1.8125rem] leading-tight">
-        방 목록
-      </h1>
-      <main className="scrollbar-hide [container-type:size] -mx-4 flex min-h-0 flex-1 flex-col overflow-y-auto px-4">
+    // 세로 화면은 제목 옆에 작은 내 캐릭터를, 넓은 화면은 오른쪽에 큰 내 캐릭터를 둔다
+    <div className="wide:max-w-6xl wide:grid-cols-[minmax(0,1fr)_minmax(16rem,24%)] wide:gap-x-10 wide:px-8 mx-auto grid min-h-0 w-full max-w-5xl flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-x-3 px-4">
+      <header className="flex items-center gap-2 pt-6 pb-2">
+        <h1 className="font-display text-[1.8125rem] leading-tight">방 목록</h1>
+        <SoundButton className="size-9" />
+      </header>
+      <div className="wide:row-span-2 wide:self-end wide:justify-self-center wide:pt-4 max-w-full min-w-0 self-end justify-self-end">
+        <Profile />
+      </div>
+      <main className="wide:col-span-1 wide:row-span-2 scrollbar-hide [container-type:size] col-span-2 -mx-4 flex min-h-0 flex-col overflow-y-auto px-4">
         <ErrorBoundary fallbackRender={renderErrorFallback} onReset={reset}>
           <Suspense fallback={<RoomsSkeleton />}>
             <Rooms />
@@ -54,9 +60,22 @@ export default function RoomListPage() {
         </ErrorBoundary>
       </main>
 
-      <footer className="flex items-center justify-between gap-3 pt-2 pb-5">
-        <Profile />
-        <Button size="lg" onClick={handleButtonClick}>
+      <footer className="wide:col-span-1 wide:col-start-2 wide:flex-col col-span-2 flex gap-2 pt-2 pb-5">
+        <Button
+          size="lg"
+          className="wide:flex-none flex-1 px-3"
+          disabled={isStarting}
+          onClick={() => quickStart()}
+        >
+          <Play className="fill-current" />
+          빠른 시작
+        </Button>
+        <Button
+          size="lg"
+          variant="secondary"
+          className="wide:flex-none flex-1 px-3"
+          onClick={() => setShowModal(true)}
+        >
           <Plus strokeWidth={2.6} />방 생성
         </Button>
       </footer>

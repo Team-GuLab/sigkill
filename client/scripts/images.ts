@@ -211,8 +211,8 @@ export const render = () => {
   SLIMES.forEach((_, look) => {
     for (const face of ["open", "dead"] as const) {
       images[`slimes/${look}-${face}.webp`] = shoot(
-        192,
-        192,
+        384,
+        384,
         2,
         drawSlime(look, face),
         "image/webp",

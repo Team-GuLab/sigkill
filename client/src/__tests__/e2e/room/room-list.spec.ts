@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "../utils";
+import { createRoom, login } from "../utils";
 
 test.describe("방 목록 화면", () => {
   test("이름을 바꾸면 새로고침해도 유지되고 방에서도 보인다", async ({
@@ -23,6 +23,56 @@ test.describe("방 목록 화면", () => {
     await expect(
       page.locator("span", { hasText: /^새 이름$/ }).first(),
     ).toBeVisible();
+  });
+
+  test("빠른 시작은 들어갈 방이 없으면 봇이 있는 방을 만든다", async ({
+    page,
+  }) => {
+    // 동시에 실행되는 다른 테스트의 방에 들어가지 않게 한다
+    await page.route("**/api/v1/rooms?*", async route => {
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({
+        json: { ...body, result: { ...body.result, rooms: [] } },
+      });
+    });
+    await login(page);
+    await page.getByRole("button", { name: "빠른 시작" }).click();
+
+    await expect(page.getByText("4/6")).toBeVisible();
+    await expect(page.getByRole("button", { name: "게임 시작" })).toBeEnabled();
+    // 새로고침해도 봇이 더 늘지 않는다
+    await page.reload();
+    await expect(page.getByText("4/6")).toBeVisible();
+  });
+
+  test("빠른 시작은 기다리는 방이 있으면 그 방에 들어간다", async ({
+    page,
+    browser,
+  }) => {
+    await login(page);
+    const roomId = await createRoom(page);
+
+    const context = await browser.newContext();
+    const guest = await context.newPage();
+    await guest.route("**/api/v1/rooms?*", async route => {
+      const url = new URL(route.request().url());
+      url.searchParams.set("size", "100");
+      const response = await route.fetch({ url: url.href });
+      const body = await response.json();
+      const rooms = body.result.rooms.filter(
+        (room: { roomId: string }) => room.roomId === roomId,
+      );
+      await route.fulfill({
+        json: { ...body, result: { ...body.result, rooms } },
+      });
+    });
+    await login(guest);
+    await guest.getByRole("button", { name: "빠른 시작" }).click();
+
+    await expect(guest).toHaveURL(new RegExp(`/waiting-room/${roomId}`));
+    await expect(guest.getByText("2/6")).toBeVisible();
+    await context.close();
   });
 
   for (const roomCount of [0, 6]) {
@@ -54,6 +104,9 @@ test.describe("방 목록 화면", () => {
       ).toBeVisible({ visible: roomCount === 0 });
       await expect(
         page.getByRole("button", { name: "방 생성" }),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
+        page.getByRole("button", { name: "빠른 시작" }),
       ).toBeInViewport({ ratio: 1 });
       const overflow = await page.evaluate(() =>
         [document.documentElement, document.querySelector("main")!].map(

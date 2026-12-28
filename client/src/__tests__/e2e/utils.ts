@@ -46,7 +46,7 @@ export async function showAllRooms(page: Page): Promise<void> {
  */
 export async function login(page: Page): Promise<void> {
   await page.goto(ROUTE_PATHS.LANDING);
-  await page.getByRole("button", { name: "Game Start" }).click();
+  await page.getByRole("button", { name: "시작하기" }).click();
   await expect(page).toHaveURL(ROUTE_PATHS.ROOM_LIST);
 }
 
@@ -97,7 +97,7 @@ export async function setupRoom(
   const roomTitle = uniqueRoomTitle("SIGKILL");
 
   await page.goto(ROUTE_PATHS.LANDING);
-  await page.getByRole("button", { name: "Game Start" }).click();
+  await page.getByRole("button", { name: "시작하기" }).click();
   await expect(page).toHaveURL(ROUTE_PATHS.ROOM_LIST);
 
   await page.getByRole("button", { name: "방 생성" }).click();
@@ -110,7 +110,7 @@ export async function setupRoom(
   await showAllRooms(pageB);
 
   await pageB.goto(ROUTE_PATHS.LANDING);
-  await pageB.getByRole("button", { name: "Game Start" }).click();
+  await pageB.getByRole("button", { name: "시작하기" }).click();
   await expect(pageB).toHaveURL(ROUTE_PATHS.ROOM_LIST, {
     timeout: 10000,
   });

@@ -10,9 +10,9 @@ import {
 test.describe("방", () => {
   test.describe("생성하기", () => {
     test.beforeEach(async ({ page }) => {
-      // 랜딩페이지에서 Game Start 클릭으로 로그인 후 방 목록 진입
+      // 랜딩페이지에서 시작하기 클릭으로 로그인 후 방 목록 진입
       await page.goto(ROUTE_PATHS.LANDING);
-      await page.getByRole("button", { name: "Game Start" }).click();
+      await page.getByRole("button", { name: "시작하기" }).click();
       await expect(page).toHaveURL(ROUTE_PATHS.ROOM_LIST);
 
       await page.getByRole("button", { name: "방 생성" }).click();
@@ -39,7 +39,7 @@ test.describe("방", () => {
       const pageB = await contextB.newPage();
       await showAllRooms(pageB);
       await pageB.goto(ROUTE_PATHS.LANDING);
-      await pageB.getByRole("button", { name: "Game Start" }).click();
+      await pageB.getByRole("button", { name: "시작하기" }).click();
       await expect(pageB).toHaveURL(ROUTE_PATHS.ROOM_LIST);
 
       // Act
@@ -72,7 +72,7 @@ test.describe("방", () => {
       const pageC = await contextC.newPage();
       await showAllRooms(pageC);
       await pageC.goto(ROUTE_PATHS.LANDING);
-      await pageC.getByRole("button", { name: "Game Start" }).click();
+      await pageC.getByRole("button", { name: "시작하기" }).click();
       await expect(pageC).toHaveURL(ROUTE_PATHS.ROOM_LIST);
 
       // Assert
