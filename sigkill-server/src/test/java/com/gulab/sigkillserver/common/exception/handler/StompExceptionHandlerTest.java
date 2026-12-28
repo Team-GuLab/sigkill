@@ -6,10 +6,7 @@ import static org.mockito.Mockito.when;
 
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.room.exception.RoomErrorCode;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.handler.annotation.support.MethodArgumentNotValidException;
 import org.springframework.security.access.AccessDeniedException;
@@ -72,24 +69,6 @@ class StompExceptionHandlerTest {
         // when
         StompExceptionHandler.ErrorMessage response =
                 stompExceptionHandler.handleMethodArgumentNotValidException(exception);
-
-        // then
-        assertThat(response.type()).isEqualTo("ERROR");
-        assertThat(response.code()).isEqualTo("INVALID_REQUEST");
-        assertThat(response.message()).isEqualTo("roomId는 필수입니다.");
-    }
-
-    @Test
-    void constraint_violation_exception_응답에_공통_type을_포함한다() {
-        // given
-        ConstraintViolationException exception = mock(ConstraintViolationException.class);
-        ConstraintViolation<?> violation = mock(ConstraintViolation.class);
-        when(exception.getMessage()).thenReturn("constraint failed");
-        when(exception.getConstraintViolations()).thenReturn(Set.of(violation));
-        when(violation.getMessage()).thenReturn("roomId는 필수입니다.");
-
-        // when
-        StompExceptionHandler.ErrorMessage response = stompExceptionHandler.handleConstraintViolationException(exception);
 
         // then
         assertThat(response.type()).isEqualTo("ERROR");

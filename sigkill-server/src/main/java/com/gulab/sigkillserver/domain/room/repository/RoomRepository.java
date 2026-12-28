@@ -33,20 +33,10 @@ public class RoomRepository {
     }
 
     public List<Room> findAll() {
-        return new java.util.ArrayList<>(store.values());
-    }
-
-    public long count() {
-        return store.size();
+        return List.copyOf(store.values());
     }
 
     public void deleteById(String roomId) {
         store.remove(roomId);
-    }
-
-    public int clear() {
-        int removedCount = store.size();
-        store.clear();
-        return removedCount;
     }
 }

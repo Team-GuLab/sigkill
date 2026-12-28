@@ -23,7 +23,7 @@ public class PlayerRepository {
 
     public Player getInRoomOrThrow(Long userId, String roomId) {
         Player player = findById(userId).orElseThrow(() -> new CustomException(PLAYER_NOT_IN_ANY_ROOM));
-        if (!player.getRoomId().equals(roomId)) {
+        if (!player.isIn(roomId)) {
             throw new CustomException(PLAYER_NOT_IN_ROOM);
         }
         return player;
@@ -47,24 +47,11 @@ public class PlayerRepository {
 
     public List<Player> findAllByRoomId(String roomId) {
         return store.values().stream()
-                .filter(p -> p.getRoomId().equals(roomId))
+                .filter(p -> p.isIn(roomId))
                 .toList();
     }
 
     public int countByRoomId(String roomId) {
-        return (int) store.values().stream()
-                .filter(p -> p.getRoomId().equals(roomId))
-                .count();
-    }
-
-    public boolean existsByRoomIdAndUserId(String roomId, Long userId) {
-        Player player = store.get(userId);
-        return player != null && player.getRoomId().equals(roomId);
-    }
-
-    public int clear() {
-        int removedCount = store.size();
-        store.clear();
-        return removedCount;
+        return findAllByRoomId(roomId).size();
     }
 }

@@ -5,7 +5,6 @@ import static com.gulab.sigkillserver.domain.user.constant.UserConstants.MAX_NIC
 import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.LOOK_RESERVED;
 import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.NICKNAME_LENGTH_INVALID;
 import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.NICKNAME_RESERVED;
-import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.USER_NOT_FOUND;
 
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
@@ -72,8 +71,7 @@ public class UserService {
             throw new CustomException(LOOK_RESERVED);
         }
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(USER_NOT_FOUND));
+        User user = userRepository.getOrThrow(userId);
         user = userRepository.save(user.withNickname(nickname).withLook(look));
         log.info("사용자 정보 수정됨 - action=user-updated, userId={}, nickname={}, look={}", userId, nickname, look);
         return UserResponse.of(user);

@@ -28,7 +28,6 @@ public enum RoomErrorCode implements CustomErrorCode {
     ROOM_PAGING_PARAMETER_INVALID("페이지 번호와 페이지 크기는 0 이상의 정수여야 합니다", HttpStatus.BAD_REQUEST),
     ROOM_ID_ALREADY_EXISTS("이미 존재하는 방 ID입니다", HttpStatus.CONFLICT),
     ONLY_HOST_CAN_START_GAME("게임 시작은 방장만 할 수 있습니다", HttpStatus.FORBIDDEN),
-    ONLY_HOST_CAN_ADD_BOT("봇 추가는 방장만 할 수 있습니다", HttpStatus.FORBIDDEN),
     ONLY_HOST_CAN_KICK("내보내기는 방장만 할 수 있습니다", HttpStatus.FORBIDDEN),
     HOST_CANNOT_KICK_SELF("방장은 자신을 내보낼 수 없습니다", HttpStatus.BAD_REQUEST),
     KICKED_FROM_ROOM("방장이 내보낸 방에는 다시 들어갈 수 없습니다", HttpStatus.FORBIDDEN),

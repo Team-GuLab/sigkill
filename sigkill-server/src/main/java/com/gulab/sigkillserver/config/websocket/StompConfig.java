@@ -3,13 +3,13 @@ package com.gulab.sigkillserver.config.websocket;
 import com.gulab.sigkillserver.config.AppProfileProperties;
 import com.gulab.sigkillserver.config.security.StompHandler;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.task.ThreadPoolTaskSchedulerBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 
@@ -46,11 +46,7 @@ public class StompConfig implements WebSocketMessageBrokerConfigurer {
 
     @Bean
     public TaskScheduler stompHeartbeatTaskScheduler() {
-        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-        scheduler.setPoolSize(2);
-        scheduler.setThreadNamePrefix("stomp-heartbeat-");
-        scheduler.initialize();
-        return scheduler;
+        return new ThreadPoolTaskSchedulerBuilder().poolSize(2).threadNamePrefix("stomp-heartbeat-").build();
     }
 
     // WebSocket connect, subscribe, disconnect 시에는 http 헤더 및 메시지를 넣을 수 있으므로 StompHandler에서 인증 처리

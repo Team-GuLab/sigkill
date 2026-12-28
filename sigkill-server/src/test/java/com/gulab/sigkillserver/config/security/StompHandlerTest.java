@@ -7,10 +7,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gulab.sigkillserver.domain.game.model.Game;
+import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
-import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.security.Principal;
@@ -51,7 +51,7 @@ class StompHandlerTest {
     }
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
+        Player player = Player.create(User.create(null, nickname, UserRole.GUEST).withUserId(userId), roomId);
         player.activate();
         return player;
     }

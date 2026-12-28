@@ -1,5 +1,8 @@
 package com.gulab.sigkillserver.domain.user.repository;
 
+import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.USER_NOT_FOUND;
+
+import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.user.model.User;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +40,10 @@ public class UserRepository {
         return Optional.ofNullable(store.get(userId));
     }
 
+    public User getOrThrow(Long userId) {
+        return findById(userId).orElseThrow(() -> new CustomException(USER_NOT_FOUND));
+    }
+
     public Optional<User> findBySessionId(String sessionId) {
         Long userId = sessionIndex.get(sessionId);
         if (userId == null) {
@@ -54,12 +61,5 @@ public class UserRepository {
 
     public List<User> findAll() {
         return new ArrayList<>(store.values());
-    }
-
-    public synchronized int clear() {
-        int removedCount = store.size();
-        store.clear();
-        sessionIndex.clear();
-        return removedCount;
     }
 }

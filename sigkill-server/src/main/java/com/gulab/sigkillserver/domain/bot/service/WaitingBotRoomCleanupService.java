@@ -6,7 +6,6 @@ import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.model.Room;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
-import com.gulab.sigkillserver.domain.room.service.PendingRoomJoinOrchestrator;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
 import java.time.Instant;
 import java.util.Comparator;
@@ -37,7 +36,6 @@ public class WaitingBotRoomCleanupService {
     private final BotUserService botUserService;
     private final RoomService roomService;
     private final RoomLockManager roomLockManager;
-    private final PendingRoomJoinOrchestrator pendingRoomJoinOrchestrator;
     private final SimpMessagingTemplate messagingTemplate;
     @Qualifier("botTaskScheduler")
     private final TaskScheduler botTaskScheduler;
@@ -46,14 +44,8 @@ public class WaitingBotRoomCleanupService {
     private final Map<String, Integer> drainFailureCounts = new ConcurrentHashMap<>();
 
     public void scheduleDrainIfWaitingBotOnly(String roomId) {
-        boolean shouldSchedule = roomLockManager.executeWithLock(roomId, () -> {
-            Room room = roomRepository.findById(roomId).orElse(null);
-            if (!isWaitingBotOnlyRoom(room)) {
-                return false;
-            }
-            room.markClosing();
-            return drainingRoomIds.add(roomId);
-        });
+        boolean shouldSchedule = roomLockManager.executeWithLock(roomId,
+                () -> closeIfBotOnly(roomId) && drainingRoomIds.add(roomId));
         if (!shouldSchedule) {
             return;
         }
@@ -81,7 +73,6 @@ public class WaitingBotRoomCleanupService {
                 return;
             }
 
-            pendingRoomJoinOrchestrator.cancelPendingJoinTimeout(drainResult.botUserId());
             botUserService.deleteBotUser(drainResult.botUserId());
             drainFailureCounts.remove(roomId);
 
@@ -97,61 +88,36 @@ public class WaitingBotRoomCleanupService {
     }
 
     private DrainResult drainOneBot(String roomId) {
-        Room room = roomRepository.findById(roomId).orElse(null);
-        if (!isWaitingBotOnlyRoom(room)) {
-            clearClosing(room);
+        if (!closeIfBotOnly(roomId)) {
             return null;
         }
 
-        List<Player> botPlayers = findBotPlayers(roomId);
-        if (botPlayers.isEmpty()) {
-            clearClosing(room);
-            return null;
-        }
-
-        Player leavingBot = selectBotToLeave(room, botPlayers);
+        Player leavingBot = selectBotToLeave(
+                roomRepository.getOrThrow(roomId), playerRepository.findAllByRoomId(roomId));
         boolean wasActive = leavingBot.isActive();
         LeaveRoomResult leaveRoomResult = roomService.leaveRoom(roomId, leavingBot.getUserId());
-
-        Room remainingRoom = roomRepository.findById(roomId).orElse(null);
-        boolean shouldContinue = isWaitingBotOnlyRoom(remainingRoom);
-        if (!shouldContinue) {
-            clearClosing(remainingRoom);
-        }
-
-        return new DrainResult(leavingBot.getUserId(), wasActive, leaveRoomResult, shouldContinue);
+        return new DrainResult(leavingBot.getUserId(), wasActive, leaveRoomResult, closeIfBotOnly(roomId));
     }
 
     private Player selectBotToLeave(Room room, List<Player> botPlayers) {
         return botPlayers.stream()
-                .filter(player -> player.getUserId().equals(room.getHostId()))
+                .filter(player -> room.isHost(player.getUserId()))
                 .findFirst()
                 .orElseGet(() -> botPlayers.stream()
                         .min(Comparator.comparing(Player::getCreatedAt))
                         .orElseThrow());
     }
 
-    private boolean isWaitingBotOnlyRoom(Room room) {
-        if (room == null || room.isInGame()) {
-            return false;
-        }
-        List<Player> players = playerRepository.findAllByRoomId(room.getRoomId());
-        if (players.isEmpty()) {
-            return false;
-        }
-        return players.stream().allMatch(player -> botUserService.isBotUser(player.getUserId()));
-    }
-
-    private List<Player> findBotPlayers(String roomId) {
-        return playerRepository.findAllByRoomId(roomId).stream()
-                .filter(player -> botUserService.isBotUser(player.getUserId()))
-                .toList();
-    }
-
-    private void clearClosing(Room room) {
-        if (room != null) {
-            room.clearClosing();
-        }
+    /**
+     * @return 대기 중인 방에 봇만 남아 닫았으면 true
+     */
+    private boolean closeIfBotOnly(String roomId) {
+        return roomRepository.findById(roomId)
+                .map(room -> {
+                    room.updateClosing(playerRepository.findAllByRoomId(roomId));
+                    return room.isClosing();
+                })
+                .orElse(false);
     }
 
     private void broadcastDrainEvents(String roomId, DrainResult drainResult) {
@@ -160,10 +126,8 @@ public class WaitingBotRoomCleanupService {
         }
 
         try {
-            messagingTemplate.convertAndSend("/topic/room/" + roomId, drainResult.leaveRoomResult().playerLeftEvent());
-            if (drainResult.leaveRoomResult().hasHostChangedEvent()) {
-                messagingTemplate.convertAndSend("/topic/room/" + roomId, drainResult.leaveRoomResult().hostChangedEvent());
-            }
+            drainResult.leaveRoomResult().events().forEach(event ->
+                    messagingTemplate.convertAndSend("/topic/room/" + roomId, event));
         } catch (RuntimeException e) {
             log.warn("bot.cleanup waiting-room-drain broadcast failed - roomId={}", roomId, e);
         }
@@ -171,7 +135,7 @@ public class WaitingBotRoomCleanupService {
 
     private void handleDrainFailure(String roomId, RuntimeException e) {
         int failureCount = drainFailureCounts.merge(roomId, 1, Integer::sum);
-        if (!shouldRetryDrain(roomId)) {
+        if (!roomLockManager.executeWithLock(roomId, () -> closeIfBotOnly(roomId))) {
             completeDrain(roomId);
             log.warn("bot.cleanup waiting-room-drain failed without retry - roomId={}, failureCount={}",
                     roomId, failureCount, e);
@@ -182,18 +146,6 @@ public class WaitingBotRoomCleanupService {
         log.warn("bot.cleanup waiting-room-drain failed - roomId={}, failureCount={}, retryDelayMillis={}",
                 roomId, failureCount, retryDelayMillis, e);
         scheduleDrain(roomId, retryDelayMillis);
-    }
-
-    private boolean shouldRetryDrain(String roomId) {
-        return roomLockManager.executeWithLock(roomId, () -> {
-            Room room = roomRepository.findById(roomId).orElse(null);
-            if (!isWaitingBotOnlyRoom(room)) {
-                clearClosing(room);
-                return false;
-            }
-            room.markClosing();
-            return true;
-        });
     }
 
     private long retryDelayMillis(int failureCount) {

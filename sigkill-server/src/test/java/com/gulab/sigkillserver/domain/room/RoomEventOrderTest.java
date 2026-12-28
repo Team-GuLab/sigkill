@@ -13,7 +13,6 @@ import com.gulab.sigkillserver.domain.bot.service.BotUserService;
 import com.gulab.sigkillserver.domain.bot.service.WaitingBotRoomCleanupService;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameFlowOrchestrator;
@@ -61,17 +60,16 @@ class RoomEventOrderTest {
     private final RoomRepository roomRepository = new RoomRepository();
     private final QuizRepository quizRepository =
             new QuizRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json"));
-    private final QuizChoiceNumberMappingRepository mappingRepository = new QuizChoiceNumberMappingRepository();
     private final GamePlayerRepository gamePlayerRepository = new GamePlayerRepository();
     private final RoomLockManager roomLockManager = new RoomLockManager();
     private final SimpMessagingTemplate messagingTemplate = mock(SimpMessagingTemplate.class);
     private final TaskScheduler taskScheduler = mock(TaskScheduler.class);
     private final WaitingBotRoomCleanupService cleanupService = mock(WaitingBotRoomCleanupService.class);
     private final BotUserService botUserService = new BotUserService(userRepository);
+    private final GameRepository gameRepository = new GameRepository();
     private final GameService gameService = new GameService(
-            userRepository, new GameRepository(), quizRepository, playerRepository, roomRepository,
-            mappingRepository, gamePlayerRepository, new GameEventBuilder(),
-            roomLockManager
+            gameRepository, quizRepository, playerRepository, roomRepository, gamePlayerRepository,
+            new GameEventBuilder(), roomLockManager
     );
     private final RoomService roomService =
             new RoomService(roomRepository, userRepository, playerRepository, roomLockManager, gameService);
@@ -83,7 +81,7 @@ class RoomEventOrderTest {
     );
     private final BotOrchestrator botOrchestrator = new BotOrchestrator(
             botUserService, roomService, roomRepository, playerRepository, roomLockManager, gameService,
-            mock(GameFlowOrchestrator.class), quizRepository, mappingRepository, gamePlayerRepository,
+            mock(GameFlowOrchestrator.class), quizRepository, gameRepository, gamePlayerRepository,
             cleanupService, messagingTemplate, taskScheduler
     );
     private final RoomWebSocketController controller = new RoomWebSocketController(

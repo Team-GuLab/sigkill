@@ -62,11 +62,4 @@ public class GamePlayerRepository {
             gameIdIndex.remove(gameId);
         }
     }
-
-    public synchronized int clear() {
-        int removedCount = store.size();
-        store.clear();
-        gameIdIndex.clear();
-        return removedCount;
-    }
 }

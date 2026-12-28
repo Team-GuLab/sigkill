@@ -67,6 +67,10 @@ public class QuizRepository {
         return Optional.ofNullable(quizzesById.get(quizId));
     }
 
+    public Quiz getOrThrow(long quizId) {
+        return findById(quizId).orElseThrow(() -> new CustomException(QuizErrorCode.QUIZ_NOT_FOUND));
+    }
+
     private Quiz[] loadQuizzes(ObjectMapper objectMapper, Resource quizResource) {
         try (InputStream inputStream = quizResource.getInputStream()) {
             Quiz[] quizzes = objectMapper.readValue(inputStream, Quiz[].class);

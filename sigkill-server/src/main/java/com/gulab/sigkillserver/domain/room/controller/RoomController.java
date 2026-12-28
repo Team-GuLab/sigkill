@@ -92,7 +92,7 @@ public class RoomController {
         roomExitCoordinator.leaveAbandonedRoom(userId, roomId);
         RoomService.JoinRoomResult joinRoomResult = roomService.joinRoom(roomId, userId);
         RoomInfoResponse roomInfoResponse = joinRoomResult.roomInfoResponse();
-        if (joinRoomResult.isCreatedPending()) {
+        if (joinRoomResult.isNew()) {
             pendingRoomJoinOrchestrator.schedulePendingJoinTimeout(roomId, userId);
         }
         RoomEnvelopeResponse response = RoomEnvelopeResponse.of(roomInfoResponse);

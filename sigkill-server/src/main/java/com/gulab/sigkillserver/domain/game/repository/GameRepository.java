@@ -39,6 +39,10 @@ public class GameRepository {
         return Optional.ofNullable(store.get(gameId));
     }
 
+    public Game getOrThrow(Long gameId) {
+        return findById(gameId).orElseThrow(() -> new CustomException(GameErrorCode.GAME_NOT_FOUND));
+    }
+
     public synchronized void deleteById(Long gameId) {
         Game removedGame = store.remove(gameId);
         if (removedGame != null && removedGame.getRoomId() != null) {
@@ -52,20 +56,5 @@ public class GameRepository {
             return Optional.empty();
         }
         return Optional.ofNullable(store.get(gameId));
-    }
-
-    public synchronized void deleteByRoomId(String roomId) {
-        Long gameId = roomIdIndex.remove(roomId);
-        if (gameId != null) {
-            store.remove(gameId);
-        }
-    }
-
-    public synchronized int clear() {
-        int removedCount = store.size();
-        store.clear();
-        roomIdIndex.clear();
-        idGenerator.set(0);
-        return removedCount;
     }
 }

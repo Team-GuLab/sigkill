@@ -12,7 +12,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameService;
@@ -24,7 +23,6 @@ import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.room.service.PendingRoomJoinOrchestrator;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
-import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
@@ -59,12 +57,10 @@ class WaitingBotRoomCleanupServiceTest {
         roomLockManager = new RoomLockManager();
 
         GameService gameService = new GameService(
-                userRepository,
                 new GameRepository(),
                 new QuizRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json")),
                 playerRepository,
                 roomRepository,
-                new QuizChoiceNumberMappingRepository(),
                 new GamePlayerRepository(),
                 new GameEventBuilder(),
                 roomLockManager
@@ -86,7 +82,6 @@ class WaitingBotRoomCleanupServiceTest {
                 botUserService,
                 roomService,
                 roomLockManager,
-                pendingRoomJoinOrchestrator,
                 messagingTemplate,
                 botTaskScheduler
         );
@@ -98,7 +93,7 @@ class WaitingBotRoomCleanupServiceTest {
     }
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname, Look.random(UserRole.GUEST));
+        Player player = Player.create(userRepository.getOrThrow(userId), roomId);
         player.activate();
         return player;
     }
@@ -178,7 +173,6 @@ class WaitingBotRoomCleanupServiceTest {
                 botUserService,
                 retryingRoomService,
                 roomLockManager,
-                pendingRoomJoinOrchestrator,
                 messagingTemplate,
                 botTaskScheduler
         );

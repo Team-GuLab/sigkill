@@ -51,6 +51,6 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<BaseResponse<String>> failure(HttpStatus status, String code, String message) {
-        return ResponseEntity.status(status).body(BaseResponse.onFailure(code, message, null));
+        return ResponseEntity.status(status).body(BaseResponse.onFailure(code, message));
     }
 }

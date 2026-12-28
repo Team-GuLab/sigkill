@@ -7,21 +7,17 @@ import lombok.Getter;
 @Getter
 public class QuizChoiceNumberMapping {
 
-    private final long gameId;
-    private final long quizId;
     private final Map<Integer, Long> numberToChoiceId;
 
-    private QuizChoiceNumberMapping(long gameId, long quizId, Map<Integer, Long> numberToChoiceId) {
-        this.gameId = gameId;
-        this.quizId = quizId;
+    private QuizChoiceNumberMapping(Map<Integer, Long> numberToChoiceId) {
         this.numberToChoiceId = Map.copyOf(numberToChoiceId);
     }
 
-    public static QuizChoiceNumberMapping create(long gameId, long quizId, Map<Integer, Long> numberToChoiceId) {
+    public static QuizChoiceNumberMapping create(Map<Integer, Long> numberToChoiceId) {
         if (numberToChoiceId == null || numberToChoiceId.isEmpty()) {
             throw new IllegalArgumentException("numberToChoiceId must not be null or empty");
         }
-        return new QuizChoiceNumberMapping(gameId, quizId, numberToChoiceId);
+        return new QuizChoiceNumberMapping(numberToChoiceId);
     }
 
     public Optional<Long> findChoiceIdByNumber(int choiceNumber) {

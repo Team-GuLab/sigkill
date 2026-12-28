@@ -15,12 +15,12 @@ public record BaseResponse<T>(ZonedDateTime timeStamp, String code, String messa
         );
     }
 
-    public static <T> BaseResponse<T> onFailure(String code, String message, T result) {
+    public static <T> BaseResponse<T> onFailure(String code, String message) {
         return new BaseResponse<>(
                 ZonedDateTime.now(),
                 code,
                 message,
-                result
+                null
         );
     }
 }

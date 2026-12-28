@@ -57,7 +57,8 @@
 
 - 저장소는 `ConcurrentHashMap` 기반이고 로그인 세션도 톰캣 메모리에 둔다. DB와 Redis는 쓰지 않는다
 - 서버 재시작 시 데이터 초기화. 접속해 있던 사람은 다시 로그인한다
-- 있어야 하는 방과 플레이어는 `RoomRepository.getOrThrow`, `PlayerRepository.getInRoomOrThrow`로 찾는다
+- 있어야 하는 대상은 저장소의 `getOrThrow`로 찾는다. 방 안의 플레이어는 `PlayerRepository.getInRoomOrThrow`
+- 방장 여부, 입장 가능 여부, 점수 반영처럼 한 객체의 값으로 정해지는 규칙은 서비스가 아니라 모델(`Room`, `Player`, `Game`, `GamePlayer`)에 둔다
 - 방 하나당 게임 하나이므로 상태를 변경하는 모든 연산(방 입장/퇴장/준비/이동, 게임 시작/로드/퀴즈 시작/제출/종료)은 `roomId` 단위 락으로 직렬화 (`RoomLockManager`). 방 번호 형식도 여기서 검사한다
 - `RoomLockManager`는 roomId(1000~9999)를 인덱스로 변환한 `ReentrantLock` 배열로 구현
 

@@ -12,7 +12,7 @@ import com.gulab.sigkillserver.domain.game.model.GamePlayer;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
+import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
 import com.gulab.sigkillserver.domain.game.service.GameFlowOrchestrator;
 import com.gulab.sigkillserver.domain.game.service.GameService;
@@ -64,7 +64,7 @@ public class BotOrchestrator {
     private final GameService gameService;
     private final GameFlowOrchestrator gameFlowOrchestrator;
     private final QuizRepository quizRepository;
-    private final QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
+    private final GameRepository gameRepository;
     private final GamePlayerRepository gamePlayerRepository;
     private final WaitingBotRoomCleanupService waitingBotRoomCleanupService;
     private final SimpMessagingTemplate messagingTemplate;
@@ -147,13 +147,9 @@ public class BotOrchestrator {
     @EventListener
     public void onGameEnded(GameEndEvent event) {
         try {
-            List<Player> botPlayers = findBotPlayers(event.roomId());
-            if (botPlayers.isEmpty()) {
-                return;
-            }
-
-            if (hasHumanPlayers(event.roomId())) {
-                botPlayers.forEach(botPlayer -> scheduleAfterDelay(
+            List<Player> players = playerRepository.findAllByRoomId(event.roomId());
+            if (!players.stream().allMatch(Player::isBot)) {
+                players.stream().filter(Player::isBot).forEach(botPlayer -> scheduleAfterDelay(
                         () -> processBotReady(event.roomId(), botPlayer.getUserId()),
                         randomBetween(MIN_POST_GAME_DELAY_MILLIS, MAX_POST_GAME_DELAY_MILLIS)
                 ));
@@ -194,11 +190,9 @@ public class BotOrchestrator {
     private void processBotSubmit(QuizStartEvent event, Long botUserId) {
         try {
             long quizId = event.payload().quiz().quizId();
-            Quiz quiz = quizRepository.findById(quizId)
-                    .orElseThrow(() -> new IllegalStateException("quiz must exist for bot submission"));
-            QuizChoiceNumberMapping numberMapping = quizChoiceNumberMappingRepository
-                    .findByGameIdAndQuizId(event.gameId(), quizId)
-                    .orElseThrow(() -> new IllegalStateException("choice mapping must exist for bot submission"));
+            Quiz quiz = quizRepository.getOrThrow(quizId);
+            QuizChoiceNumberMapping numberMapping =
+                    gameRepository.getOrThrow(event.gameId()).getChoiceNumberMappingOrThrow();
             int selectedChoiceNumber = selectChoiceNumber(quiz, numberMapping);
 
             ChoiceSubmitEvent choiceSubmitEvent = gameService.submitChoice(
@@ -252,10 +246,8 @@ public class BotOrchestrator {
     }
 
     private void validateBotAddRequest(Room room, Player requester) {
-        if (!room.getHostId().equals(requester.getUserId())
-                || room.isClosing()
-                || room.isInGame()
-                || playerRepository.countByRoomId(room.getRoomId()) >= room.getCapacity()) {
+        if (!room.isHost(requester.getUserId())
+                || !room.canJoin(playerRepository.countByRoomId(room.getRoomId()))) {
             throw new CustomException(CANNOT_CREATE_BOT);
         }
     }
@@ -271,17 +263,6 @@ public class BotOrchestrator {
         } finally {
             botUserService.deleteBotUser(botUserId);
         }
-    }
-
-    private boolean hasHumanPlayers(String roomId) {
-        return playerRepository.findAllByRoomId(roomId).stream()
-                .anyMatch(player -> !botUserService.isBotUser(player.getUserId()));
-    }
-
-    private List<Player> findBotPlayers(String roomId) {
-        return playerRepository.findAllByRoomId(roomId).stream()
-                .filter(player -> botUserService.isBotUser(player.getUserId()))
-                .toList();
     }
 
     private void scheduleAfterDelay(Runnable task, long delayMillis) {
