@@ -26,8 +26,16 @@ const START: GameEvent = {
   players: [ME],
 };
 const LOADED: GameEvent = { type: "GAME_LOADED", allLoaded: true };
-const QUIZ_1: GameEvent = { type: "QUIZ_START", quiz: createQuiz(1) };
-const QUIZ_2: GameEvent = { type: "QUIZ_START", quiz: createQuiz(2) };
+const QUIZ_1: GameEvent = {
+  type: "QUIZ_START",
+  quiz: createQuiz(1),
+  choices: { 1: 3 },
+};
+const QUIZ_2: GameEvent = {
+  type: "QUIZ_START",
+  quiz: createQuiz(2),
+  choices: { 1: 4 },
+};
 const SUBMIT: GameEvent = { type: "CHOICE_SUBMIT", userId: 1, choiceNumber: 1 };
 const QUIZ_END: GameEvent = {
   type: "QUIZ_END",
@@ -70,13 +78,16 @@ describe("게임 상태 전이", () => {
       choiceNumber: 2,
     });
 
-    expect(phase).toMatchObject({ choiceSubmits: { 1: 2 } });
+    expect(phase).toMatchObject({ playerChoices: { 1: 2 } });
   });
 
-  it("다음 문제에는 이전 답이 남지 않는다", () => {
+  it("답을 옮기지 않으면 문제가 나온 순간 서 있던 칸이 답이 된다", () => {
     const phase = play(START, LOADED, QUIZ_1, SUBMIT, QUIZ_END, QUIZ_2);
 
-    expect(phase).toMatchObject({ quiz: { quizId: 2 }, choiceSubmits: {} });
+    expect(phase).toMatchObject({
+      quiz: { quizId: 2 },
+      playerChoices: { 1: 4 },
+    });
   });
 
   it.each([
@@ -95,8 +106,8 @@ describe("게임 상태 전이", () => {
     play(START, LOADED, QUIZ_1, SUBMIT, QUIZ_END, QUIZ_2, QUIZ_END, GAME_END);
 
     expect(useGameStore.getState().quizRecords).toMatchObject([
-      { quiz: { quizId: 1 }, choiceSubmits: { 1: 1 } },
-      { quiz: { quizId: 2 }, choiceSubmits: {} },
+      { quiz: { quizId: 1 }, playerChoices: { 1: 1 } },
+      { quiz: { quizId: 2 }, playerChoices: { 1: 4 } },
     ]);
 
     play(START);

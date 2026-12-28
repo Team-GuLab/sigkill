@@ -18,7 +18,6 @@ import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMem
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceMemoryRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameFlowOrchestrator;
 import com.gulab.sigkillserver.domain.game.service.GameService;
@@ -77,7 +76,7 @@ class RoomEventOrderTest {
     private final BotUserService botUserService = new BotUserService(userRepository);
     private final GameService gameService = new GameService(
             userRepository, new GameMemoryRepository(), quizRepository, playerRepository, roomRepository,
-            new SelectedChoiceMemoryRepository(), mappingRepository, gamePlayerRepository, new GameEventBuilder(),
+            mappingRepository, gamePlayerRepository, new GameEventBuilder(),
             roomLockManager
     );
     private final RoomService roomService =

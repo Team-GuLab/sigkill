@@ -40,6 +40,7 @@ import com.gulab.sigkillserver.domain.room.dto.shared.RoomInfoResponse;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.HostChangedEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerJoinEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerLeftEvent;
+import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerMoveEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerReadyEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerUnreadyEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.RoomSnapshotEvent;
@@ -351,7 +352,7 @@ public class RoomService {
     }
 
     /**
-     * 연결을 끊고 떠난 플레이어를 게임 중이라도 방에서 내보낸다. 진행 중인 게임에서는 미제출로 탈락한다
+     * 연결을 끊고 떠난 플레이어를 게임 중이라도 방에서 내보낸다. 진행 중인 게임에서는 탈락한다
      */
     public LeaveRoomResult abandonRoom(String roomId, Long userId) {
         return leaveRoom(roomId, userId, true);
@@ -530,6 +531,21 @@ public class RoomService {
         log.info("'{}' 방 플레이어 준비 취소 - action=player-unready, roomId={}, userId={}, userNickname={}",
                 roomTitle.get(), roomId, userId, nickname.get());
         return playerUnreadyEvent;
+    }
+
+    /**
+     * 대기방에서 다른 칸으로 이동. 게임 중에는 답을 제출해 이동한다
+     */
+    public PlayerMoveEvent movePlayer(String roomId, Long userId, int choiceNumber) {
+        validateRoomId(roomId);
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = getRoomOrThrow(roomId);
+            Player player = getPlayerInRoomOrThrow(userId, room.getRoomId());
+            validatePlayerActive(player);
+            validateRoomNotInGame(room);
+            player.moveTo(choiceNumber);
+            return PlayerMoveEvent.of(player, room.getHostId());
+        });
     }
 
     /**

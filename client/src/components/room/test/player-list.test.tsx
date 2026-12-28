@@ -7,6 +7,7 @@ const createPlayer = (userId: number): Player => ({
   nickname: `손님${userId}`,
   status: "NOT_READY",
   role: "GUEST",
+  choiceNumber: 1,
 });
 
 const [A, B, C] = [1, 2, 3].map(createPlayer);

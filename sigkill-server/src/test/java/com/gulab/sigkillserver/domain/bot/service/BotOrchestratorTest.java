@@ -19,8 +19,8 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.event.QuizStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndPayload;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndReason;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
-import com.gulab.sigkillserver.domain.game.model.SelectedChoice;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
@@ -29,8 +29,6 @@ import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMem
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceRepository;
 import com.gulab.sigkillserver.domain.game.service.GameFlowOrchestrator;
 import com.gulab.sigkillserver.domain.game.service.GameService;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
@@ -69,7 +67,6 @@ class BotOrchestratorTest {
     private QuizRepository quizRepository;
     private PlayerRepository playerRepository;
     private RoomRepository roomRepository;
-    private SelectedChoiceRepository selectedChoiceRepository;
     private QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
     private GamePlayerRepository gamePlayerRepository;
     private RoomLockManager roomLockManager;
@@ -89,7 +86,6 @@ class BotOrchestratorTest {
         quizRepository = new QuizMemoryRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json"));
         playerRepository = new PlayerMemoryRepository();
         roomRepository = new RoomMemoryRepository();
-        selectedChoiceRepository = new SelectedChoiceMemoryRepository();
         quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingMemoryRepository();
         gamePlayerRepository = new GamePlayerMemoryRepository();
         roomLockManager = new RoomLockManager();
@@ -100,7 +96,6 @@ class BotOrchestratorTest {
                 quizRepository,
                 playerRepository,
                 roomRepository,
-                selectedChoiceRepository,
                 quizChoiceNumberMappingRepository,
                 gamePlayerRepository,
                 new com.gulab.sigkillserver.domain.game.service.GameEventBuilder(),
@@ -330,10 +325,6 @@ class BotOrchestratorTest {
             verify(messagingTemplate).convertAndSend(eq("/topic/game/" + gameStartEvent.gameId()), eventCaptor.capture());
             ChoiceSubmitEvent choiceSubmitEvent = (ChoiceSubmitEvent) eventCaptor.getValue();
             assertThat(choiceSubmitEvent.payload().actor().userId()).isEqualTo(botUser.getUserId());
-            assertThat(selectedChoiceRepository.findByGameIdAndQuizId(
-                    gameStartEvent.gameId(),
-                    quizStartEvent.payload().quiz().quizId()
-            )).hasSize(1);
         }
 
         @Test
@@ -358,10 +349,9 @@ class BotOrchestratorTest {
             botOrchestrator.onQuizStarted(quizStartEvent);
 
             // then
-            assertThat(selectedChoiceRepository.findByGameIdAndQuizId(
-                    gameStartEvent.gameId(),
-                    quizStartEvent.payload().quiz().quizId()
-            )).extracting(SelectedChoice::userId).containsExactly(botUser.getUserId());
+            ArgumentCaptor<ChoiceSubmitEvent> eventCaptor = ArgumentCaptor.forClass(ChoiceSubmitEvent.class);
+            verify(messagingTemplate).convertAndSend(eq("/topic/game/" + gameStartEvent.gameId()), eventCaptor.capture());
+            assertThat(eventCaptor.getValue().payload().actor().userId()).isEqualTo(botUser.getUserId());
         }
 
         @Test
@@ -369,7 +359,7 @@ class BotOrchestratorTest {
             // given
             User host = createGuestUser("host-session", "호스트");
             String roomId = createActiveRoom(host);
-            createReadyBot(roomId);
+            User botUser = createReadyBot(roomId);
             excludeQuizzesWithoutConfusingChoice(roomId);
             Long gameId = roomService.startGame(roomId, host.getUserId()).gameId();
             QuizStartEvent quizStartEvent = gameService.startQuiz(host.getUserId(), roomId, gameId);
@@ -381,12 +371,13 @@ class BotOrchestratorTest {
                     });
 
             // when
+            QuizChoiceNumberMapping mapping =
+                    quizChoiceNumberMappingRepository.findByGameIdAndQuizId(gameId, quiz.quizId()).orElseThrow();
             List<Long> wrongChoiceIds = new ArrayList<>();
             for (int i = 0; i < 2_000; i++) {
                 botOrchestrator.onQuizStarted(quizStartEvent);
-                long choiceId = selectedChoiceRepository.findByGameIdAndQuizId(gameId, quiz.quizId())
-                        .getFirst()
-                        .choiceId();
+                int choiceNumber = playerRepository.findById(botUser.getUserId()).orElseThrow().getChoiceNumber();
+                long choiceId = mapping.findChoiceIdByNumber(choiceNumber).orElseThrow();
                 if (!quiz.isCorrectChoice(choiceId)) {
                     wrongChoiceIds.add(choiceId);
                 }

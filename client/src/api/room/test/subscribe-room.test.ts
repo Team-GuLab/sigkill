@@ -57,6 +57,7 @@ describe("대기방 웹소켓 구독 테스트", () => {
         nickname: "테스트 유저",
         status: "READY",
         role: "HOST",
+        choiceNumber: 1,
       },
     };
 

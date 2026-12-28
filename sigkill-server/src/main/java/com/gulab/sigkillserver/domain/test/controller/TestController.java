@@ -4,7 +4,6 @@ import com.gulab.sigkillserver.common.BaseResponse;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceRepository;
 import com.gulab.sigkillserver.domain.game.service.GameFlowOrchestrator;
 import com.gulab.sigkillserver.domain.room.dto.shared.RoomInfoResponse;
 import com.gulab.sigkillserver.domain.room.model.Player;
@@ -51,7 +50,6 @@ public class TestController {
     private final RoomRepository roomRepository;
     private final GameRepository gameRepository;
     private final GamePlayerRepository gamePlayerRepository;
-    private final SelectedChoiceRepository selectedChoiceRepository;
     private final QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
     private final GameFlowOrchestrator gameFlowOrchestrator;
     private final PendingRoomJoinOrchestrator pendingRoomJoinOrchestrator;
@@ -139,7 +137,6 @@ public class TestController {
         GameFlowOrchestrator.FlowCleanupResult flowCleanupResult = gameFlowOrchestrator.clearAllFlows();
         PendingRoomJoinOrchestrator.PendingJoinCleanupResult pendingJoinCleanupResult =
                 pendingRoomJoinOrchestrator.clearAllPendingJoinTimeouts();
-        int clearedSelectedChoiceCount = selectedChoiceRepository.clear();
         int clearedQuizChoiceMappingCount = quizChoiceNumberMappingRepository.clear();
         int clearedGamePlayerCount = gamePlayerRepository.clear();
         int clearedGameCount = gameRepository.clear();
@@ -153,21 +150,19 @@ public class TestController {
                 clearedPlayerCount,
                 clearedGameCount,
                 clearedGamePlayerCount,
-                clearedSelectedChoiceCount,
                 clearedQuizChoiceMappingCount,
                 flowCleanupResult.canceledScheduledTaskCount(),
                 flowCleanupResult.clearedInitialQuizStartFlagCount(),
                 pendingJoinCleanupResult.canceledScheduledTaskCount()
         );
 
-        log.info("테스트 메모리 정리 완료 - users={}, rooms={}, players={}, games={}, gamePlayers={}, selectedChoices={}, "
+        log.info("테스트 메모리 정리 완료 - users={}, rooms={}, players={}, games={}, gamePlayers={}, "
                         + "quizChoiceMappings={}, canceledFlows={}, clearedInitialFlags={}, canceledPendingJoins={}",
                 response.clearedUserCount(),
                 response.clearedRoomCount(),
                 response.clearedPlayerCount(),
                 response.clearedGameCount(),
                 response.clearedGamePlayerCount(),
-                response.clearedSelectedChoiceCount(),
                 response.clearedQuizChoiceMappingCount(),
                 response.canceledScheduledFlowCount(),
                 response.clearedInitialQuizStartFlagCount(),
@@ -247,7 +242,6 @@ public class TestController {
             int clearedPlayerCount,
             int clearedGameCount,
             int clearedGamePlayerCount,
-            int clearedSelectedChoiceCount,
             int clearedQuizChoiceMappingCount,
             int canceledScheduledFlowCount,
             int clearedInitialQuizStartFlagCount,

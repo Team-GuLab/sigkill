@@ -14,7 +14,7 @@ export default function Profile() {
     <div className="font-display wide:flex-col wide:text-xl flex min-w-0 items-center text-[1.0625rem]">
       <SlimeFace
         look={user?.userId ?? 0}
-        className="wide:size-[min(16rem,100vh-15rem)] size-12"
+        className="animate-breathe wide:size-[clamp(3rem,100vh-18rem,16rem)] size-12 origin-bottom motion-reduce:animate-none"
       />
       <div className="flex max-w-full min-w-0 items-center">
         <span className="truncate">{user?.nickname || "Guest"}</span>

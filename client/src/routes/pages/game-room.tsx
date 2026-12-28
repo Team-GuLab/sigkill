@@ -27,7 +27,9 @@ export default function GameRoom() {
 
   useSubscribeGame({ gameId: gameId ?? 0 });
 
-  useMusic(gameEnd ? "LOBBY" : "GAME");
+  // 우승 연출의 소리가 묻히지 않게 결과 화면이 뜰 때까지 음악을 멈춘다
+  const resultMusic = isResultOpen ? "LOBBY" : null;
+  useMusic(gameEnd ? resultMusic : "GAME");
 
   useEffect(() => {
     if (!gameEnd) return;

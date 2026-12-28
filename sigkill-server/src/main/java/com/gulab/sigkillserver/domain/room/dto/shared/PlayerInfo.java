@@ -8,14 +8,16 @@ public record PlayerInfo(
         Long userId,
         String nickname,
         ReadyStatus status,
-        PlayerRole role
+        PlayerRole role,
+        int choiceNumber
 ) {
     public static PlayerInfo of(Player player, Long hostId) {
         return new PlayerInfo(
                 player.getUserId(),
                 player.getNickname(),
                 player.getReadyStatus(),
-                Objects.equals(player.getUserId(), hostId) ? PlayerRole.HOST : PlayerRole.GUEST
+                Objects.equals(player.getUserId(), hostId) ? PlayerRole.HOST : PlayerRole.GUEST,
+                player.getChoiceNumber()
         );
     }
 }

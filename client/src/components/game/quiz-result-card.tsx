@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Clock, Lightbulb } from "lucide-react";
+import { CircleCheck, CircleX, Lightbulb } from "lucide-react";
 import type { QuizResult } from "@/api/game/types";
 import { cn } from "@/lib/utils";
 import { useGamePhase, useGameQuizRecords } from "@/store/game-store";
@@ -20,11 +20,6 @@ const RESULTS: Record<QuizResult, typeof NO_RESULT> = {
     title: "오답",
     Icon: CircleX,
     className: "text-destructive",
-  },
-  NO_SUBMISSION: {
-    title: "미제출",
-    Icon: Clock,
-    className: "text-warning",
   },
   NONE: NO_RESULT,
 };

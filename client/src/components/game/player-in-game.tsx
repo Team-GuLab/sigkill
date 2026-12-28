@@ -22,7 +22,7 @@ export default function PlayerInGame({
   const quizResultAnimation =
     quizResult === "CORRECT"
       ? "animate-bounce"
-      : quizResult === "WRONG" || quizResult === "NO_SUBMISSION"
+      : quizResult === "WRONG"
         ? "animate-blink"
         : "";
 

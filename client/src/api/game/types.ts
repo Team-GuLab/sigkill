@@ -15,7 +15,7 @@ export interface QuizInfo {
 
 // 게임 플레이어 상태
 export type PlayerStatus = "ALIVE" | "DEAD";
-export type QuizResult = "CORRECT" | "WRONG" | "NO_SUBMISSION" | "NONE";
+export type QuizResult = "CORRECT" | "WRONG" | "NONE";
 
 export interface GamePlayer {
   userId: number;
@@ -77,7 +77,11 @@ export interface GameLoadedPlayer {
 // STOMP 응답 메시지
 export type QuizStartMessage = GameBroadcastMessage<
   "QUIZ_START",
-  { quiz: QuizDetail }
+  {
+    quiz: QuizDetail;
+    /** 문제가 나온 순간 서 있는 칸. 옮기지 않으면 그대로 답이 된다 */
+    players: { userId: number; choiceNumber: number }[];
+  }
 >;
 
 export type ChoiceSubmitMessage = GameBroadcastMessage<

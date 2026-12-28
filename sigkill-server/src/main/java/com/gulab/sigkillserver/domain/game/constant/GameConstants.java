@@ -46,6 +46,11 @@ public class GameConstants {
      */
     public static final int QUIZ_COUNT = 5;
 
+    /**
+     * 퀴즈 하나의 선택지 개수
+     */
+    public static final int CHOICE_COUNT = 4;
+
     private GameConstants() {
     }
 }

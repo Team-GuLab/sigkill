@@ -11,7 +11,6 @@ import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceMemoryRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameService;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
@@ -54,7 +53,6 @@ class PendingRoomJoinOrchestratorTest {
                 new QuizMemoryRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json")),
                 playerRepository,
                 roomRepository,
-                new SelectedChoiceMemoryRepository(),
                 new QuizChoiceNumberMappingMemoryRepository(),
                 new GamePlayerMemoryRepository(),
                 new GameEventBuilder(),

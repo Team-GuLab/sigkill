@@ -43,7 +43,7 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
   test.setTimeout(90_000);
   test.use({ actionTimeout: 15_000 });
 
-  test("방이 가득 차면 봇 생성 버튼이 잠기고 방장은 방에 남는다", async ({
+  test("방이 가득 차면 봇 추가 버튼이 잠기고 방장은 방에 남는다", async ({
     page,
   }) => {
     await login(page);
@@ -51,17 +51,17 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
 
     await addBots(page, 5);
 
-    await expect(page.getByRole("button", { name: "봇 생성" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "봇 추가" })).toBeDisabled();
     await expect(page).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
     await expect(toasts(page)).toHaveCount(0);
   });
 
-  test("봇 생성을 연타해도 방에서 튕기지 않는다", async ({ page }) => {
+  test("봇 추가를 연타해도 방에서 튕기지 않는다", async ({ page }) => {
     await login(page);
     const roomId = await createRoom(page);
 
     // 화면이 바뀌기 전에 정원보다 많이 누른다
-    await page.getByRole("button", { name: "봇 생성" }).evaluate(button => {
+    await page.getByRole("button", { name: "봇 추가" }).evaluate(button => {
       for (let i = 0; i < 12; i++) (button as HTMLButtonElement).click();
     });
 
@@ -299,10 +299,32 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await expect(page.getByText("게임 결과")).toBeVisible({
       timeout: GAME_DURATION,
     });
-    await page.getByRole("button", { name: "확인" }).click();
+    await page.getByRole("button", { name: "한 판 더" }).click();
     await page.waitForTimeout(AFTER_GRACE);
     await expect(page.getByText("2/6")).toBeVisible();
     await expect(guest.getByText("2/6")).toBeVisible();
+
+    await guest.context().close();
+  });
+
+  test("한 판 더를 누르면 준비되고, 결과 화면에서 바로 나갈 수도 있다", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(GAME_DURATION + 90_000);
+    const { guest } = await setupHostAndGuest(page, browser);
+    await startGame(page, guest);
+    const rematch = page.getByRole("button", { name: "한 판 더" });
+    await expect(rematch).toBeVisible({ timeout: GAME_DURATION + 20_000 });
+
+    await guest.getByRole("button", { name: "한 판 더" }).click();
+    await expect(
+      guest.getByRole("button", { name: "준비 취소" }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "나가기" }).click();
+    await expect(page).toHaveURL(ROUTE_PATHS.ROOM_LIST);
+    await expect(guest.getByText("1/6")).toBeVisible();
 
     await guest.context().close();
   });
@@ -321,7 +343,7 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await expect(page.getByText("게임 결과")).toBeVisible({
       timeout: GAME_DURATION,
     });
-    await page.getByRole("button", { name: "확인" }).click();
+    await page.getByRole("button", { name: "한 판 더" }).click();
     await expect(page.getByText("1/6")).toBeVisible({ timeout: 10_000 });
   });
 

@@ -18,12 +18,14 @@ import { INK, SLIMES } from "./palette";
 import { type Face, MINE_RING, Slime } from "./slime";
 
 const GHOST_HEIGHT = 0.8;
-/** 높이 뜨면 뒷줄 키캡 위에 있는 것처럼 보여, 답을 고른 유령은 낮게 뜬다 */
+/** 높이 뜨면 뒷줄 키캡 위에 있는 것처럼 보여, 구역에 선 유령은 낮게 뜬다 */
 const GHOST_ZONE_HEIGHT = 0.15;
 const GHOST_RISE_TIME = 0.5;
 const GHOST_WAIT_TIME = 0.15;
 /** 날아가는 도중에 떠오르는 높이 */
 const GHOST_ARC = 0.45;
+/** 전원 탈락했을 때 유령들이 들썩이는 높이 */
+const GHOST_DANCE = 0.7;
 /** 속도 1마다 기우는 각도(rad)와 그 한계 */
 const GHOST_LEAN = 0.13;
 const GHOST_MAX_LEAN = 0.65;
@@ -32,7 +34,7 @@ const GHOST_DAMPING = 8;
 const STRETCH_STIFFNESS = 260;
 const STRETCH_DAMPING = 13;
 const FALL_HEIGHT = 7;
-const FALL_TIME = 0.45;
+export const FALL_TIME = 0.45;
 
 /** 함정이 정하는 탈락 연출. 캐릭터는 유령으로 바뀌는 과정만 맡는다 */
 export interface Death {
@@ -116,14 +118,14 @@ export class Character {
   readonly group = new Group();
   readonly color: string;
   readonly isMe: boolean;
-  /** 선택한 구역. null이면 아직 고르지 않은 상태 */
+  /** 서 있는 구역. null이면 구역 밖 */
   zone: number | null = null;
   /** 서 있거나 이동 중인 목적지 */
   destination: Point;
   isAlive = true;
   isScared = false;
   cheerUntil = 0;
-  /** 유령이 답을 고르기 전에 기다리는 자리 */
+  /** 갓 탈락한 유령이 다음 문제를 기다리는 자리 */
   ghostSlot: Point = { x: 0, z: 0 };
 
   private readonly slime: Slime;
@@ -322,6 +324,11 @@ export class Character {
     this.ghost.scale.set(wide, tall, wide);
     this.ghost.rotation.set(y, x, -x + Math.sin(sway * 0.6) * 0.05);
     this.ghost.position.y = this.ghostHeight + arc + Math.sin(sway) * 0.12;
+    if (time < this.cheerUntil) {
+      const beat = time * 5 + this.phase;
+      this.ghost.position.y += Math.abs(Math.sin(beat)) * GHOST_DANCE;
+      this.ghost.rotation.z += Math.sin(beat) * 0.3;
+    }
   }
 
   private updateMove(delta: number) {

@@ -1,5 +1,5 @@
 import {
-  useGameChoiceSubmits,
+  useGamePlayerChoices,
   useGamePlayers,
   useGameQuizEndAnswer,
   useGameQuizEndPlayerResults,
@@ -10,7 +10,7 @@ import { useUser } from "@/store/user-store";
 export default function PlayerField() {
   const user = useUser();
   const players = useGamePlayers();
-  const choiceSubmits = useGameChoiceSubmits();
+  const playerChoices = useGamePlayerChoices();
   const quizEndAnswer = useGameQuizEndAnswer();
   const quizEndPlayerResults = useGameQuizEndPlayerResults();
 
@@ -25,7 +25,7 @@ export default function PlayerField() {
   return (
     <div className="grid grid-cols-3 gap-6 md:grid-cols-4 lg:grid-cols-6">
       {players.map(player => {
-        const choiceNumber = choiceSubmits[player.userId];
+        const choiceNumber = playerChoices[player.userId];
 
         const quizResult = quizEndAnswer
           ? quizEndPlayerResults.find(p => p.userId === player.userId)

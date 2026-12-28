@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gulab.sigkillserver.common.exception.CustomException;
+import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameResponseType;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
@@ -19,8 +20,6 @@ import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMem
 import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceRepository;
 import com.gulab.sigkillserver.domain.game.service.GameEventBuilder;
 import com.gulab.sigkillserver.domain.game.service.GameService;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
@@ -68,7 +67,6 @@ class RoomServiceTest {
     private QuizRepository quizRepository;
     private PlayerRepository playerRepository;
     private RoomRepository roomRepository;
-    private SelectedChoiceRepository selectedChoiceRepository;
     private QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
     private GamePlayerRepository gamePlayerRepository;
     private GameEventBuilder gameEventBuilder;
@@ -85,7 +83,6 @@ class RoomServiceTest {
                 new ClassPathResource("quiz/quiz.json"));
         playerRepository = new PlayerMemoryRepository();
         roomRepository = new RoomMemoryRepository();
-        selectedChoiceRepository = new SelectedChoiceMemoryRepository();
         quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingMemoryRepository();
         gamePlayerRepository = new GamePlayerMemoryRepository();
         gameEventBuilder = new GameEventBuilder();
@@ -97,7 +94,6 @@ class RoomServiceTest {
                 quizRepository,
                 playerRepository,
                 roomRepository,
-                selectedChoiceRepository,
                 quizChoiceNumberMappingRepository,
                 gamePlayerRepository,
                 gameEventBuilder,
@@ -1174,6 +1170,39 @@ class RoomServiceTest {
             assertThat(result.hostChangedEvent()).isNull();
             assertThat(roomRepository.findById(TEST_ROOM_ID)).isEmpty();
             assertThat(playerRepository.countByRoomId(TEST_ROOM_ID)).isZero();
+        }
+    }
+
+    @Nested
+    class MovePlayerTests {
+        @Test
+        void 입장하면_임의의_칸에_서고_대기방에서_옮길_수_있다() {
+            // given
+            User host = createAndSaveUser("host-session", "호스트유저");
+            User guest = createAndSaveUser("guest-session", "게스트유저");
+            createAndSaveRoomWithHost(TEST_ROOM_ID, TEST_ROOM_TITLE, TEST_CAPACITY, host);
+            joinActiveRoom(TEST_ROOM_ID, guest.getUserId());
+            Player player = playerRepository.findById(guest.getUserId()).orElseThrow();
+            assertThat(player.getChoiceNumber()).isBetween(1, GameConstants.CHOICE_COUNT);
+
+            // when
+            var result = roomService.movePlayer(TEST_ROOM_ID, guest.getUserId(), 4);
+
+            // then
+            assertThat(result.player().choiceNumber()).isEqualTo(4);
+            assertThat(player.getChoiceNumber()).isEqualTo(4);
+        }
+
+        @Test
+        void 게임_중에는_대기방_이동을_할_수_없다() {
+            // given
+            User host = createAndSaveUser("host-session", "호스트유저");
+            createAndSaveRoomWithHost(TEST_ROOM_ID, TEST_ROOM_TITLE, TEST_CAPACITY, host).startGame();
+
+            // when & then
+            assertThrowsCustomExceptionWithCode(
+                    () -> roomService.movePlayer(TEST_ROOM_ID, host.getUserId(), 1),
+                    RoomErrorCode.ROOM_IN_GAME.name());
         }
     }
 

@@ -19,11 +19,15 @@ describe("게임 중인 방 에러", () => {
   });
 
   it("방 참가자는 대기방에 남는다", () => {
-    useRoomStore
-      .getState()
-      .setPlayers([
-        { userId: 1, nickname: "나", role: "HOST", status: "NOT_READY" },
-      ]);
+    useRoomStore.getState().setPlayers([
+      {
+        userId: 1,
+        nickname: "나",
+        role: "HOST",
+        status: "NOT_READY",
+        choiceNumber: 1,
+      },
+    ]);
 
     handleErrorMessage(ROOM_IN_GAME);
 
@@ -40,11 +44,15 @@ describe("게임 중인 방 에러", () => {
 
 describe("방이 가득 찼을 때", () => {
   it("봇을 더 부른 방장은 방에 남는다", () => {
-    useRoomStore
-      .getState()
-      .setPlayers([
-        { userId: 1, nickname: "나", role: "HOST", status: "NOT_READY" },
-      ]);
+    useRoomStore.getState().setPlayers([
+      {
+        userId: 1,
+        nickname: "나",
+        role: "HOST",
+        status: "NOT_READY",
+        choiceNumber: 1,
+      },
+    ]);
 
     handleErrorMessage({
       type: "ERROR",

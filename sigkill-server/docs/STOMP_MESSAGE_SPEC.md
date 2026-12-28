@@ -84,7 +84,8 @@
     "userId": 2,
     "nickname": "귀여운사자",
     "status": "NOT_READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 2
   }
 }
 ```
@@ -168,7 +169,8 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
     "userId": 2,
     "nickname": "참가자",
     "status": "NOT_READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 3
   }
 }
 ```
@@ -201,13 +203,15 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       "userId": 1,
       "nickname": "방장",
       "status": "NOT_READY",
-      "role": "HOST"
+      "role": "HOST",
+      "choiceNumber": 4
     },
     {
       "userId": 2,
       "nickname": "참가자",
       "status": "NOT_READY",
-      "role": "GUEST"
+      "role": "GUEST",
+      "choiceNumber": 1
     }
   ]
 }
@@ -242,7 +246,8 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
     "userId": 2,
     "nickname": "참가자",
     "status": "READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 2
   }
 }
 ```
@@ -254,7 +259,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 - 마지막 1명이 퇴장하면 방이 삭제되며 `HOST_CHANGED`는 전송되지 않는다.
 - 클라이언트가 명시적으로 `leave`를 보내지 않고 연결이 끊기면 서버는 5초를 기다린다. 그 안에 다시 연결하면(새로고침, 네트워크 전환, 다른 탭) 방에 남고, 아니면 자동 퇴장 처리 후 동일 이벤트를 브로드캐스트한다.
 - 게임 중에는 `leave`가 `CANNOT_LEAVE_DURING_GAME`으로 실패하고, 연결이 끊겨도 방에 남는다. 게임이 끝날 때까지 돌아오지 않으면 자동 퇴장 처리한다.
-- 연결을 끊고 떠난 사용자가 REST로 다른 방을 만들거나 입장하면, 게임 중이라도 이전 방에서 바로 자동 퇴장 처리한다. 진행 중인 게임에서는 미제출로 탈락한다.
+- 연결을 끊고 떠난 사용자가 REST로 다른 방을 만들거나 입장하면, 게임 중이라도 이전 방에서 바로 자동 퇴장 처리한다. 진행 중인 게임에서는 탈락한다.
 - `PENDING` 플레이어는 room topic의 공개 멤버가 아니므로, 명시 퇴장/자동 퇴장/timeout 정리 어느 경우에도 `PLAYER_LEFT`나 `HOST_CHANGED`를 브로드캐스트하지 않는다.
 - 마지막 사람이 나가고 waiting room에 봇만 남으면 방은 내부적으로 closing 상태로 전환되며 새 입장은 `ROOM_CLOSING`으로 거부된다.
 - `leave` 또는 연결 종료 자체로는 서버가 game topic에 `GAME_LOADED`를 만들지 않는다.
@@ -271,13 +276,15 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
     "userId": 3,
     "nickname": "새 방장",
     "status": "NOT_READY",
-    "role": "HOST"
+    "role": "HOST",
+    "choiceNumber": 3
   },
   "oldHost": {
     "userId": 1,
     "nickname": "이전 방장",
     "status": "NOT_READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 4
   },
   "reason": "HOST_LEFT"
 }
@@ -296,7 +303,8 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
     "userId": 2,
     "nickname": "참가자",
     "status": "READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 1
   },
   "allReady": false
 }
@@ -321,14 +329,48 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
     "userId": 2,
     "nickname": "참가자",
     "status": "NOT_READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 2
   }
 }
 ```
 
 - `PENDING` 플레이어는 준비 취소를 요청할 수 없으며 `PLAYER_UNREADY` 이벤트도 발생시키지 않는다
 
-### 5.6 Ping / Pong (연결 상태 확인)
+### 5.6 대기방 이동
+
+- SEND: `/app/room/move`
+- SUBSCRIBE: `/topic/room/{roomId}`
+- Response type: `PLAYER_MOVE`
+
+요청 예시 (`choiceNumber`는 1~4):
+
+```json
+{
+  "roomId": "1234",
+  "choiceNumber": 3
+}
+```
+
+응답 예시:
+
+```json
+{
+  "type": "PLAYER_MOVE",
+  "player": {
+    "userId": 2,
+    "nickname": "참가자",
+    "status": "NOT_READY",
+    "role": "GUEST",
+    "choiceNumber": 3
+  }
+}
+```
+
+- `choiceNumber`는 서 있는 칸이다. 방에 들어올 때 서버가 임의로 정하고, 게임과 다음 문제까지 그대로 이어진다
+- `ACTIVE` 플레이어가 `WAITING` 상태의 방에서만 옮길 수 있다. 게임 중에는 답 제출(6.4)로 옮긴다
+
+### 5.7 Ping / Pong (연결 상태 확인)
 
 - SEND: `/app/ping`
 - SUBSCRIBE: `/user/queue/pong`
@@ -505,7 +547,17 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
           "text": "SQL Query"
         }
       ]
-    }
+    },
+    "players": [
+      {
+        "userId": 1,
+        "choiceNumber": 2
+      },
+      {
+        "userId": 15432,
+        "choiceNumber": 4
+      }
+    ]
   }
 }
 ```
@@ -513,6 +565,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 동작 규칙:
 
 - `GAME_LOADED` 응답에서 `payload.allLoaded=true`가 된 이후 서버는 3초 대기 후 `QUIZ_START`를 자동 브로드캐스트한다.
+- `players`는 방에 있는 사람이 서 있는 칸이다. 옮기지 않으면 이 번호가 그대로 답이 된다.
 - 봇은 탈락한 뒤에도 `QUIZ_START` 이후 서버 내부에서 지연된 `submitChoice()`를 호출하고, 결과는 기존 `CHOICE_SUBMIT`으로만 노출된다.
 - `QUIZ_START` 이후 서버는 10초 대기 후 `QUIZ_END`를 자동 브로드캐스트한다.
 - 생존자 수와 관계없이 모든 문제를 진행한다. 마지막 문제의 `QUIZ_END` 이후 같은 채널에 `GAME_END`를 브로드캐스트하고 종료한다.
@@ -604,7 +657,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
         "userId": 53,
         "nickname": "성재",
         "status": "DEAD",
-        "quizResult": "NO_SUBMISSION",
+        "quizResult": "WRONG",
         "score": 0
       },
       {
@@ -675,7 +728,6 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 
 - `CORRECT`
 - `WRONG`
-- `NO_SUBMISSION`
 
 탈락한(`DEAD`) 플레이어도 계속 답을 제출하고 `quizResult`를 받는다. `score`는 탈락하기 전까지 맞힌 수이며 더 오르지 않는다.
 
@@ -724,7 +776,8 @@ public enum RoomResponseType {
     PLAYER_LEFT,
     HOST_CHANGED,
     PLAYER_READY,
-    PLAYER_UNREADY
+    PLAYER_UNREADY,
+    PLAYER_MOVE
 }
 ```
 
