@@ -63,6 +63,30 @@ class QuizMemoryRepositoryTest {
                     .isSorted();
         }
 
+        @Test
+        void 가장_긴_보기를_찍어도_정답률이_우연보다_높지_않다() {
+            // given
+            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+            List<Quiz> quizzes = repository.findByCategoryId("CS", 100, Set.of());
+
+            // when
+            long longestAnswerCount = quizzes.stream().filter(this::isAnswerLongest).count();
+
+            // then
+            assertThat(longestAnswerCount).isLessThanOrEqualTo(quizzes.size() / 4);
+        }
+
+        private boolean isAnswerLongest(Quiz quiz) {
+            int answerLength = quiz.choices().stream()
+                    .filter(choice -> choice.choiceId() == quiz.correctChoiceId())
+                    .mapToInt(choice -> choice.text().length())
+                    .findFirst()
+                    .orElseThrow();
+            return quiz.choices().stream()
+                    .filter(choice -> choice.choiceId() != quiz.correctChoiceId())
+                    .allMatch(choice -> choice.text().length() < answerLength);
+        }
+
         @RepeatedTest(20)
         void 첫_퀴즈는_입문_퀴즈다() {
             // given
