@@ -162,6 +162,10 @@ export class GameScene {
   /** 게임이 끝나고 돌아와도 같은 색을 쓰도록 기억한다 (userId별) */
   private readonly looks = new Map<number, number>();
   private readonly effects = new Effects();
+  private readonly trapStage: TrapStage = {
+    effects: this.effects,
+    camera: this.camera,
+  };
   private readonly board = new Board();
   /** 시상대를 보여주는 동안 숨기는 키캡과 캐릭터 */
   private readonly arena = new Group();
@@ -317,7 +321,7 @@ export class GameScene {
           victims: [...this.players.values()].map(({ character }) => character),
           isFirst: true,
         },
-        this.getTrapStage(),
+        this.trapStage,
       );
       trap.update(STRIKE_DELAY / 2);
       this.scene.add(trap.group);
@@ -337,11 +341,6 @@ export class GameScene {
     traps.forEach(({ group }) => this.scene.remove(group));
     this.keycaps.forEach(({ offset }) => offset.set(0, 0));
     this.renderer.render(this.scene, this.camera);
-  }
-
-  private getTrapStage(splatVictim?: Character): TrapStage {
-    const { effects, camera } = this;
-    return { effects, camera, splatVictim };
   }
 
   private syncKeycaps(state: ArenaState) {
@@ -590,14 +589,12 @@ export class GameScene {
         targets.push({ center: victim.destination, victims: [victim] });
       }
 
-      const stage = this.getTrapStage(
-        this.shouldReduceMotion
-          ? undefined
-          : (victims.find(({ isMe }) => isMe) ?? victims[0]),
-      );
       targets.forEach((target, index) => {
         this.addTrap(
-          TRAP_FACTORIES[trap]({ ...target, isFirst: index === 0 }, stage),
+          TRAP_FACTORIES[trap](
+            { ...target, isFirst: index === 0 },
+            this.trapStage,
+          ),
           // 한 명만 노리는 함정은 마지막 구역과 함께 떨어진다
           Math.min(index, wrongZones.length - 1) * TRAP_STAGGER,
           target.victims.length > 0 ? 1 : 0.3,
