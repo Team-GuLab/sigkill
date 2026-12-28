@@ -1,12 +1,14 @@
 package com.gulab.sigkillserver.config.security;
 
 import com.gulab.sigkillserver.config.AppProfileProperties;
+import com.gulab.sigkillserver.domain.admin.service.AdminAuthService;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.LinkedHashSet;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -25,6 +27,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final AppProfileProperties appProfileProperties;
+    private final AdminAuthService adminAuthService;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -36,6 +39,9 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(permitAllPaths.toArray(String[]::new)).permitAll()
+                        // 게임 로그인과 별개로 관리자 쿠키를 확인한다
+                        .requestMatchers("/api/v1/admin/**").access((authentication, context) ->
+                                new AuthorizationDecision(adminAuthService.isLoggedIn(context.getRequest())))
                         .requestMatchers("/api/**").hasRole("GUEST")
                         .anyRequest().denyAll()
                 )

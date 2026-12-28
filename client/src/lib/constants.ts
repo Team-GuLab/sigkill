@@ -9,4 +9,11 @@ export const QUERY_KEYS = {
       params,
     ],
   } as const,
+  admin: {
+    stats: (includesDevelopers: boolean) => [
+      "admin",
+      "stats",
+      includesDevelopers,
+    ],
+  } as const,
 };

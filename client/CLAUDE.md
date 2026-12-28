@@ -74,6 +74,8 @@ Routes are defined in `src/routes/index.tsx` using `createBrowserRouter`. Path c
 
 `/invite/:roomId` reuses `EnterPage`: one click logs in as a guest, joins the room and opens the waiting room. Opening a waiting-room URL without logging in redirects there.
 
+`/admin` (`AdminPage`) is loaded on demand and has its own password login. The rules for what is recorded are in `sigkill-server/AGENTS.md`. `reportError` (`src/lib/report-error.ts`) sends uncaught screen errors to the server; `main.tsx` hooks it up, so components do not call it.
+
 Pages: `EnterPage` (`/`) → `RoomListPage` (`/rooms`) → `WaitingRoom` (`/waiting-room/:roomId`). The waiting room and the game share `ArenaLayout`, so the 3D arena survives the move between them.
 
 ### WebSocket / STOMP Pattern

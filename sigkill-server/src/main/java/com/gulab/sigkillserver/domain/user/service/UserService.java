@@ -68,7 +68,7 @@ public class UserService {
     public UserResponse updateUser(Long userId, String nickname, Look look) {
         nickname = nickname.strip();
         validateNickname(nickname);
-        if (look.isBotOnly()) {
+        if (look.usesBotAccessory()) {
             throw new CustomException(LOOK_RESERVED);
         }
 

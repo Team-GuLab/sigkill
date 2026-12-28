@@ -7,17 +7,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.game.exception.QuizErrorCode;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizCategory;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoice;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -27,7 +28,7 @@ class QuizMemoryRepositoryTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Nested
-    class FindByCategoryIdTests {
+    class FindByCategoriesTests {
 
         @Test
         void 카테고리와_개수로_조회하면_랜덤_추출_후_난이도_오름차순_목록을_반환한다() {
@@ -35,39 +36,75 @@ class QuizMemoryRepositoryTest {
             QuizMemoryRepository repository = createRepositoryWithDefaultResource();
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 5, Set.of());
+            List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, 5, Set.of());
 
             // then
             assertThat(quizzes).hasSize(5);
-            assertThat(quizzes).allMatch(quiz -> quiz.categoryId().equals("CS"));
+            assertThat(quizzes).allMatch(quiz -> quiz.category() != QuizCategory.TEST);
             assertThat(quizzes)
                     .extracting(Quiz::difficulty)
                     .isSorted();
         }
 
         @Test
-        void 요청_개수가_보유_문제보다_많으면_가능한_개수만큼_반환한다() {
+        void 고른_분야의_퀴즈만_반환한다() {
             // given
-            Resource defaultQuizResource = new ClassPathResource("quiz/quiz.json");
-            QuizMemoryRepository repository = new QuizMemoryRepository(objectMapper, defaultQuizResource);
-            int availableQuizCount = countQuizzesByCategory(defaultQuizResource, "CS");
+            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 100, Set.of());
+            List<Quiz> quizzes = repository.findByCategories(
+                    Set.of(QuizCategory.AI, QuizCategory.WEB), Integer.MAX_VALUE, Set.of());
 
             // then
-            assertThat(quizzes).hasSize(availableQuizCount);
-            assertThat(quizzes).allMatch(quiz -> quiz.categoryId().equals("CS"));
             assertThat(quizzes)
-                    .extracting(Quiz::difficulty)
-                    .isSorted();
+                    .extracting(Quiz::category)
+                    .containsOnly(QuizCategory.AI, QuizCategory.WEB);
+        }
+
+        @ParameterizedTest
+        @MethodSource("playableCategories")
+        void 분야마다_여러_판을_할_만큼_문제가_있다(QuizCategory category) {
+            // given
+            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+
+            // when
+            List<Quiz> quizzes = repository.findByCategories(Set.of(category), Integer.MAX_VALUE, Set.of());
+
+            // then
+            assertThat(quizzes).hasSizeGreaterThanOrEqualTo(20);
+            assertThat(quizzes).filteredOn(quiz -> quiz.difficulty() == 0).hasSizeGreaterThanOrEqualTo(2);
+        }
+
+        private static Set<QuizCategory> playableCategories() {
+            return QuizCategory.PLAYABLE;
+        }
+
+        @Test
+        void 모든_문제는_10초_안에_읽을_수_있는_4지선다다() {
+            // given
+            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
+
+            // when
+            List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, Integer.MAX_VALUE, Set.of());
+
+            // then
+            assertThat(quizzes).extracting(Quiz::question).doesNotHaveDuplicates();
+            assertThat(quizzes).allSatisfy(quiz -> {
+                assertThat(quiz.question()).isNotBlank().hasSizeLessThanOrEqualTo(46);
+                assertThat(quiz.explanation()).isNotBlank();
+                assertThat(quiz.difficulty()).isBetween(0, 5);
+                assertThat(quiz.choices()).hasSize(4).extracting(QuizChoice::text).doesNotHaveDuplicates()
+                        .allSatisfy(text -> assertThat(text).isNotBlank().hasSizeLessThanOrEqualTo(30));
+            });
+            assertThat(quizzes.stream().flatMap(quiz -> quiz.choices().stream()))
+                    .extracting(QuizChoice::choiceId).doesNotHaveDuplicates();
         }
 
         @Test
         void 가장_긴_보기를_찍어도_정답률이_우연보다_높지_않다() {
             // given
             QuizMemoryRepository repository = createRepositoryWithDefaultResource();
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 100, Set.of());
+            List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, Integer.MAX_VALUE, Set.of());
 
             // when
             long longestAnswerCount = quizzes.stream().filter(this::isAnswerLongest).count();
@@ -93,7 +130,7 @@ class QuizMemoryRepositoryTest {
             QuizMemoryRepository repository = createRepositoryWithDefaultResource();
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 5, Set.of());
+            List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, 5, Set.of());
 
             // then
             assertThat(quizzes.getFirst().difficulty()).isZero();
@@ -108,7 +145,7 @@ class QuizMemoryRepositoryTest {
             Set<Long> askedQuizIds = Set.copyOf(allQuizIds.subList(5, allQuizIds.size()));
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 5, askedQuizIds);
+            List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, 5, askedQuizIds);
 
             // then
             assertThat(quizzes)
@@ -125,7 +162,7 @@ class QuizMemoryRepositoryTest {
             Set<Long> askedQuizIds = Set.copyOf(allQuizIds.subList(2, allQuizIds.size()));
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 5, askedQuizIds);
+            List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, 5, askedQuizIds);
 
             // then
             assertThat(quizzes)
@@ -136,24 +173,12 @@ class QuizMemoryRepositoryTest {
         }
 
         @Test
-        void 없는_카테고리로_조회하면_빈_목록을_반환한다() {
+        void count가_0이면_빈_목록을_반환한다() {
             // given
             QuizMemoryRepository repository = createRepositoryWithDefaultResource();
 
             // when
-            List<Quiz> quizzes = repository.findByCategoryId("UNKNOWN", 5, Set.of());
-
-            // then
-            assertThat(quizzes).isEmpty();
-        }
-
-        @Test
-        void count가_0_이하면_빈_목록을_반환한다() {
-            // given
-            QuizMemoryRepository repository = createRepositoryWithDefaultResource();
-
-            // when
-            List<Quiz> quizzes = repository.findByCategoryId("CS", 0, Set.of());
+            List<Quiz> quizzes = repository.findByCategories(QuizCategory.PLAYABLE, 0, Set.of());
 
             // then
             assertThat(quizzes).isEmpty();
@@ -174,7 +199,7 @@ class QuizMemoryRepositoryTest {
             // then
             assertThat(quiz).isPresent();
             assertThat(quiz.orElseThrow().quizId()).isEqualTo(1L);
-            assertThat(quiz.orElseThrow().categoryId()).isEqualTo("CS");
+            assertThat(quiz.orElseThrow().category()).isEqualTo(QuizCategory.NETWORK);
         }
 
         @Test
@@ -205,6 +230,29 @@ class QuizMemoryRepositoryTest {
             );
         }
 
+        @ParameterizedTest
+        @ValueSource(strings = {"", "\"category\": \"UNKNOWN\","})
+        void 분야가_없거나_모르는_분야면_시작시점에_실패한다(String category) {
+            // given
+            Resource invalidCategoryResource = jsonResource("""
+                    [
+                      {
+                        "quizId": 1,
+                        %s
+                        "question": "문제1",
+                        "explanation": "해설1",
+                        "correctChoiceId": 1,
+                        "difficulty": 1,
+                        "choices": [{ "choiceId": 1, "text": "선지1" }]
+                      }
+                    ]
+                    """.formatted(category));
+
+            // when then
+            assertThatThrownBy(() -> new QuizMemoryRepository(objectMapper, invalidCategoryResource))
+                    .isInstanceOf(CustomException.class);
+        }
+
         @Test
         void 중복_quizId가_있으면_시작시점에_실패한다() {
             // given
@@ -212,7 +260,7 @@ class QuizMemoryRepositoryTest {
                     [
                       {
                         "quizId": 1,
-                        "categoryId": "CS",
+                        "category": "WEB",
                         "question": "문제1",
                         "explanation": "해설1",
                         "correctChoiceId": 1,
@@ -221,7 +269,7 @@ class QuizMemoryRepositoryTest {
                       },
                       {
                         "quizId": 1,
-                        "categoryId": "CS",
+                        "category": "WEB",
                         "question": "문제2",
                         "explanation": "해설2",
                         "correctChoiceId": 1,
@@ -245,7 +293,7 @@ class QuizMemoryRepositoryTest {
                     [
                       {
                         "quizId": 1,
-                        "categoryId": "CS",
+                        "category": "WEB",
                         "question": "문제1",
                         "explanation": "해설1",
                         "correctChoiceId": 99,
@@ -269,7 +317,7 @@ class QuizMemoryRepositoryTest {
                     [
                       {
                         "quizId": 1,
-                        "categoryId": "CS",
+                        "category": "WEB",
                         "question": "문제1",
                         "explanation": "해설1",
                         "correctChoiceId": 1,
@@ -297,7 +345,7 @@ class QuizMemoryRepositoryTest {
                     [
                       {
                         "quizId": 1,
-                        "categoryId": "CS",
+                        "category": "WEB",
                         "question": "문제1",
                         "explanation": "해설1",
                         "correctChoiceId": 1,
@@ -331,23 +379,12 @@ class QuizMemoryRepositoryTest {
     }
 
     private List<Long> findAllQuizIds(QuizMemoryRepository repository) {
-        return repository.findByCategoryId("CS", 100, Set.of()).stream()
+        return repository.findByCategories(QuizCategory.PLAYABLE, Integer.MAX_VALUE, Set.of()).stream()
                 .map(Quiz::quizId)
                 .toList();
     }
 
     private Resource jsonResource(String json) {
         return new ByteArrayResource(json.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private int countQuizzesByCategory(Resource resource, String categoryId) {
-        try (InputStream inputStream = resource.getInputStream()) {
-            Quiz[] quizzes = objectMapper.readValue(inputStream, Quiz[].class);
-            return (int) Arrays.stream(quizzes)
-                    .filter(quiz -> categoryId.equals(quiz.categoryId()))
-                    .count();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

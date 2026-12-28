@@ -24,6 +24,7 @@ import com.gulab.sigkillserver.domain.game.exception.QuizErrorCode;
 import com.gulab.sigkillserver.domain.game.model.Game;
 import com.gulab.sigkillserver.domain.game.model.GamePlayerStatus;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizCategory;
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
@@ -122,7 +123,7 @@ class GameServiceTest {
     }
 
     private Game saveGameWithQuizIds(String roomId, int quizCount) {
-        List<Long> quizIds = quizRepository.findByCategoryId(GameConstants.DEFAULT_CATEGORY_ID, quizCount, Set.of())
+        List<Long> quizIds = quizRepository.findByCategories(QuizCategory.PLAYABLE, quizCount, Set.of())
                 .stream()
                 .map(Quiz::quizId)
                 .toList();
@@ -1121,7 +1122,7 @@ class GameServiceTest {
                     [
                       {
                         "quizId": 9001,
-                        "categoryId": "CS",
+                        "category": "WEB",
                         "question": "유일 choiceId 테스트 1",
                         "explanation": "정답은 1001이다.",
                         "correctChoiceId": 1001,
@@ -1135,7 +1136,7 @@ class GameServiceTest {
                       },
                       {
                         "quizId": 9002,
-                        "categoryId": "CS",
+                        "category": "WEB",
                         "question": "유일 choiceId 테스트 2",
                         "explanation": "정답은 2004이다.",
                         "correctChoiceId": 2004,
@@ -1421,7 +1422,15 @@ class GameServiceTest {
     @Nested
     class FreshQuizTests {
 
-        private static final int GAMES_UNTIL_EXHAUSTED = 15;
+        private int gamesUntilExhausted;
+
+        @BeforeEach
+        void countGames() {
+            int quizCount = quizRepository.findByCategories(QuizCategory.PLAYABLE, Integer.MAX_VALUE, Set.of()).size();
+            // 마지막 게임까지 딱 맞게 쓰도록 문제 수는 QUIZ_COUNT의 배수로 둔다
+            assertThat(quizCount % GameConstants.QUIZ_COUNT).isZero();
+            gamesUntilExhausted = quizCount / GameConstants.QUIZ_COUNT;
+        }
 
         @Test
         void 퀴즈를_다_쓸_때까지_같은_방에서는_같은_퀴즈가_나오지_않는다() {
@@ -1430,13 +1439,13 @@ class GameServiceTest {
 
             // when
             List<Long> askedQuizIds = new ArrayList<>();
-            for (int i = 0; i < GAMES_UNTIL_EXHAUSTED; i++) {
+            for (int i = 0; i < gamesUntilExhausted; i++) {
                 askedQuizIds.addAll(playGame(room));
             }
 
             // then
             assertThat(askedQuizIds)
-                    .hasSize(GAMES_UNTIL_EXHAUSTED * GameConstants.QUIZ_COUNT)
+                    .hasSize(gamesUntilExhausted * GameConstants.QUIZ_COUNT)
                     .doesNotHaveDuplicates();
         }
 
@@ -1444,7 +1453,7 @@ class GameServiceTest {
         void 퀴즈를_다_쓴_뒤에는_처음부터_다시_뽑는다() {
             // given
             Room room = saveRoomWithTwoPlayers("4134");
-            for (int i = 0; i < GAMES_UNTIL_EXHAUSTED; i++) {
+            for (int i = 0; i < gamesUntilExhausted; i++) {
                 playGame(room);
             }
 

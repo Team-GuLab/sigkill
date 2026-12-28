@@ -113,4 +113,5 @@ jobs:
             echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
             APP_IMAGE="${{ env.APP_IMAGE }}" \
             SPRING_PROFILES_ACTIVE="dev" \
+            ADMIN_PASSWORD="${{ secrets.ADMIN_PASSWORD_DEV }}" \
             docker compose -f docker-compose.yml up -d --pull always --remove-orphans
