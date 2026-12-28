@@ -98,12 +98,7 @@ public class GameService {
             }
 
             // 퀴즈 정보 가져오기
-            List<Long> quizIds = quizRepository.findByCategoryId(
-                            quizCategoryId,
-                            GameConstants.QUIZ_COUNT)
-                    .stream()
-                    .map(Quiz::quizId)
-                    .toList();
+            List<Long> quizIds = pickQuizIds(lockedRoom, quizCategoryId);
 
             // Game 객체 생성
             Game game = Game.create(lockedRoom.getRoomId(), quizIds);
@@ -186,7 +181,7 @@ public class GameService {
             Game game = getGameOrThrow(gameId);
             validateGameInProgress(room, game);
 
-            if (game.getCurrentQuizIndex() >= game.getTotalQuizCount() - 1) {
+            if (isLastQuiz(game)) {
                 throw new CustomException(QUIZ_INDEX_OUT_OF_BOUNDS);
             }
 
@@ -277,10 +272,7 @@ public class GameService {
         }
     }
 
-    private QuizResult resolveQuizResult(GamePlayer gamePlayer, SelectedChoice selectedChoice, long correctChoiceId) {
-        if (!gamePlayer.isAlive()) {
-            return QuizResult.SKIPPED_DEAD;
-        }
+    private QuizResult resolveQuizResult(SelectedChoice selectedChoice, long correctChoiceId) {
         if (selectedChoice == null) {
             return QuizResult.NO_SUBMISSION;
         }
@@ -323,12 +315,15 @@ public class GameService {
             // 정답 판별, 점수 계산
             for (GamePlayer gp : gamePlayers) {
                 SelectedChoice selectedChoice = userIdToSelectedChoice.get(gp.getUserId());
-                QuizResult quizResult = resolveQuizResult(gp, selectedChoice, correctChoiceId);
+                QuizResult quizResult = resolveQuizResult(selectedChoice, correctChoiceId);
 
-                switch (quizResult) {
-                    case CORRECT -> gp.addScore(1);
-                    case WRONG, NO_SUBMISSION -> gp.kill();
-                    case SKIPPED_DEAD -> {}
+                // 탈락한 사람도 계속 풀고 결과를 받지만, 순위를 정하는 점수는 오르지 않는다
+                if (gp.isAlive()) {
+                    if (quizResult == QuizResult.CORRECT) {
+                        gp.addScore(1);
+                    } else {
+                        gp.kill();
+                    }
                 }
 
                 quizAnswerInfoList.add(gameEventBuilder.toQuizEndPlayerInfo(gp, quizResult));
@@ -345,12 +340,8 @@ public class GameService {
             );
 
             // 게임 종료 판별
-            int livePlayerCount = (int) gamePlayers.stream()
-                    .filter(GamePlayer::isAlive)
-                    .count();
-            boolean isQuizExhausted = game.getCurrentQuizIndex() >= game.getTotalQuizCount() - 1;
             GameEndEvent gameEndEvent = null;
-            if (livePlayerCount <= 1 || isQuizExhausted) {
+            if (isLastQuiz(game)) {
                 gameEndEvent = endGame(player.getUserId(), room.getRoomId(), game.getGameId());
             }
 
@@ -375,9 +366,13 @@ public class GameService {
             Game game = getGameOrThrow(gameId);
             validateGameInProgress(room, game);
 
+            if (!isLastQuiz(game)) {
+                throw new CustomException(GAME_IN_PROGRESS);
+            }
+
             // 게임 결과 확인
             List<GamePlayer> gamePlayers = gamePlayerRepository.getByGameId(gameId);
-            GameEndReason reason = determineGameEndReason(gamePlayers, game);
+            GameEndReason reason = determineGameEndReason(gamePlayers);
             List<GameRankingInfo> rankings = gameEventBuilder.buildRankings(gamePlayers);
             long occurredAt = Instant.now().toEpochMilli();
             GameEndEvent gameEndEvent = gameEventBuilder.toGameEndEvent(room, game, reason, rankings, occurredAt);
@@ -397,11 +392,31 @@ public class GameService {
         });
     }
 
-    private GameEndReason determineGameEndReason(List<GamePlayer> gamePlayers, Game game) {
+    /**
+     * 이 방에서 아직 내지 않은 퀴즈를 뽑는다. 남은 퀴즈가 모자라면 기록을 비우고 처음부터 다시 돈다
+     */
+    private List<Long> pickQuizIds(Room room, String categoryId) {
+        Set<Long> askedQuizIds = room.getAskedQuizIds();
+        List<Long> quizIds = quizRepository.findByCategoryId(categoryId, GameConstants.QUIZ_COUNT, askedQuizIds)
+                .stream()
+                .map(Quiz::quizId)
+                .toList();
+
+        if (quizIds.stream().anyMatch(askedQuizIds::contains)) {
+            room.clearAskedQuizzes();
+        }
+        room.addAskedQuizzes(quizIds);
+        return quizIds;
+    }
+
+    private boolean isLastQuiz(Game game) {
+        return game.getCurrentQuizIndex() >= game.getTotalQuizCount() - 1;
+    }
+
+    private GameEndReason determineGameEndReason(List<GamePlayer> gamePlayers) {
         long aliveCount = gamePlayers.stream()
                 .filter(GamePlayer::isAlive)
                 .count();
-        boolean isQuizExhausted = game.getCurrentQuizIndex() >= game.getTotalQuizCount() - 1;
 
         if (aliveCount == 0) {
             return GameEndReason.ALL_DEAD;
@@ -409,10 +424,7 @@ public class GameService {
         if (aliveCount == 1) {
             return GameEndReason.ONE_SURVIVOR;
         }
-        if (isQuizExhausted) {
-            return GameEndReason.QUIZ_EXHAUSTED;
-        }
-        throw new CustomException(GAME_IN_PROGRESS);
+        return GameEndReason.QUIZ_EXHAUSTED;
     }
 
     private void validateRoomId(String roomId) {

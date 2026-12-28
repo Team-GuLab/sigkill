@@ -51,7 +51,7 @@ export const getRandomSpot = (others: Point[]): Point => {
   return spot;
 };
 
-/** 탈락한 유령이 관전하는 자리 (경기장 뒤편) */
+/** 유령이 답을 고르기 전에 기다리는 자리 (경기장 뒤편) */
 export const getGhostSlot = (index: number, count: number): Point => ({
   x: spread(index, count),
   z: -ARENA_DEPTH / 2 - 0.6,

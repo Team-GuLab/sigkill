@@ -102,6 +102,8 @@ Pages sit on top of the full-screen canvas inside `ArenaPage`, which lets clicks
 - **Traps:** one file per trap in `game3d/traps/`. A `TrapFactory` animates its prop and passes each victim a `Death` pose, so `character.ts` needs no per-trap branch. To add one: add the name to `TRAP_TYPES` (`types.ts`) and register the factory in `traps/index.ts`. Each round uses a different trap: `pickTrap()` shuffles them by `gameId`, so everyone in the game sees the same one.
 - All models are code-built geometry (no model files). Merge same-material parts with `mergeParts()` (`shapes.ts`) to save draw calls.
 
+Eliminated players keep answering as ghosts until the last quiz: they float over the key they pick and get a `quizResult`, but their `score` stops and they never revive.
+
 The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the keyboard and shows the top three on keycap blocks (`podium.ts`). Everyone else is listed next to it. Tied players share a rank and a block height.
 
 ### Look

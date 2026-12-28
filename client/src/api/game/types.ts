@@ -15,18 +15,15 @@ export interface QuizInfo {
 
 // 게임 플레이어 상태
 export type PlayerStatus = "ALIVE" | "DEAD";
-export type QuizResult =
-  | "CORRECT"
-  | "WRONG"
-  | "NO_SUBMISSION"
-  | "SKIPPED_DEAD"
-  | "NONE";
+export type QuizResult = "CORRECT" | "WRONG" | "NO_SUBMISSION" | "NONE";
 
 export interface GamePlayer {
   userId: number;
   nickname: string;
   status: PlayerStatus;
+  /** 탈락한 뒤에도 계속 풀기 때문에 DEAD여도 CORRECT일 수 있다 */
   quizResult: QuizResult;
+  /** 탈락하기 전까지 맞힌 수 */
   score: number;
 }
 

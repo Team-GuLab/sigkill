@@ -18,6 +18,8 @@ import { INK, SLIMES } from "./palette";
 import { type Face, MINE_RING, Slime } from "./slime";
 
 const GHOST_HEIGHT = 0.8;
+/** 높이 뜨면 뒷줄 키캡 위에 있는 것처럼 보여, 답을 고른 유령은 낮게 뜬다 */
+const GHOST_ZONE_HEIGHT = 0.15;
 const GHOST_RISE_TIME = 0.5;
 const GHOST_WAIT_TIME = 0.15;
 const STRETCH_STIFFNESS = 260;
@@ -116,11 +118,12 @@ export class Character {
   isAlive = true;
   isScared = false;
   cheerUntil = 0;
-  /** 탈락하면 유령이 서 있을 자리 */
+  /** 유령이 답을 고르기 전에 기다리는 자리 */
   ghostSlot: Point = { x: 0, z: 0 };
 
   private readonly slime: Slime;
   private readonly ghost = new Group();
+  private ghostHeight = GHOST_HEIGHT;
   private readonly mine: Mesh;
   /** 발밑에 닿는 그림자. 뛰어오르면 옅어진다 */
   private readonly contact: Mesh<PlaneGeometry, MeshBasicMaterial>;
@@ -183,6 +186,11 @@ export class Character {
     return this.isAlive || Boolean(this.death?.isOnKeycap);
   }
 
+  /** 탈락 연출이 끝나지 않아 아직 유령이 되지 않은 상태 */
+  get isDying() {
+    return this.death !== null;
+  }
+
   /** 함정이 붙잡아야 하는 몸 */
   get body() {
     return this.slime.group;
@@ -235,6 +243,7 @@ export class Character {
     this.contact.visible = false;
     this.ghost.visible = true;
     this.ghost.scale.setScalar(1);
+    this.zone = null;
     this.moveTo(this.ghostSlot);
   }
 
@@ -259,8 +268,14 @@ export class Character {
     if (this.death) this.updateDeath(delta);
     else if (this.isAlive) this.updateBody(delta, time, tilt);
     else {
+      this.ghostHeight = MathUtils.damp(
+        this.ghostHeight,
+        this.zone === null ? GHOST_HEIGHT : GHOST_ZONE_HEIGHT,
+        6,
+        delta,
+      );
       this.ghost.position.y =
-        GHOST_HEIGHT + Math.sin(time * 2 + this.phase) * 0.12;
+        this.ghostHeight + Math.sin(time * 2 + this.phase) * 0.12;
     }
   }
 

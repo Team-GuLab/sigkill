@@ -5,6 +5,9 @@ import { useGameStore } from "@/store/game-store";
 import { useChoiceSubmission } from "../use-choice-submission";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@/store/user-store", () => ({
+  useUser: () => ({ userId: 1, nickname: "나" }),
+}));
 
 const startQuiz = () => {
   const { reset, transition } = useGameStore.getState();
@@ -39,6 +42,28 @@ describe("useChoiceSubmission", () => {
       quizId: 7,
       choiceNumber: 2,
     });
+    expect(result.current.selectedChoiceNumber).toBe(2);
+  });
+
+  it("탈락한 뒤에도 답을 고를 수 있다", () => {
+    vi.mocked(publishMessage).mockReturnValue(true);
+    useGameStore.getState().transition({
+      type: "PLAYER_STATUS_UPDATED",
+      players: [
+        {
+          userId: 1,
+          nickname: "나",
+          status: "DEAD",
+          quizResult: "WRONG",
+          score: 0,
+        },
+      ],
+    });
+    const { result } = renderHook(() => useChoiceSubmission());
+
+    act(() => result.current.submitChoice(2));
+
+    expect(result.current.isLocked).toBe(false);
     expect(result.current.selectedChoiceNumber).toBe(2);
   });
 
