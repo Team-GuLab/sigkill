@@ -16,6 +16,7 @@ public class User extends BaseEntity {
     @With
     private Long userId;
     private String sessionId;
+    @With
     private String nickname;
     private UserRole role;
 

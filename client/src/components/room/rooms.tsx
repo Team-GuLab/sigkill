@@ -31,6 +31,7 @@ export default function Rooms() {
   };
 
   const { totalPages, rooms } = data;
+  const isEmpty = totalPages === 0 && rooms.length === 0;
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-2">
@@ -45,11 +46,15 @@ export default function Rooms() {
         </RoomGrid>
       </section>
 
-      {totalPages === 0 && rooms.length === 0 && (
+      {isEmpty && (
         <EmptyData
-          image={<RoomTray playerCount={0} className="w-[min(18rem,55vh)]" />}
+          image={
+            <RoomTray
+              playerCount={0}
+              className="wide:w-[min(18rem,133cqh-8rem)] w-[min(18rem,60cqh)]"
+            />
+          }
           title="방이 없습니다"
-          description="방을 만들면 봇과 게임할 수 있습니다"
           buttonText="새로고침"
           buttonIcon={
             <span
@@ -61,6 +66,13 @@ export default function Rooms() {
           }
           onButtonClick={handleRefresh}
         />
+      )}
+
+      {isEmpty && (
+        // 바로 아래에 있는 방 생성 버튼을 가리킨다
+        <p className="bg-card shadow-soft after:bg-card relative mb-3 self-end rounded-2xl px-4 py-2.5 text-sm break-keep after:absolute after:right-14 after:-bottom-1 after:size-3 after:rotate-45">
+          방을 만들면 봇과 게임할 수 있습니다
+        </p>
       )}
 
       {totalPages > 1 && (

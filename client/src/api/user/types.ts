@@ -3,4 +3,5 @@ export interface User {
   nickname: string;
 }
 
-export type GuestLoginResponse = User;
+/** 고칠 수 있는 내 정보 */
+export type UpdateUserParams = Pick<User, "nickname">;
