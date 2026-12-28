@@ -74,7 +74,7 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="fixed inset-0 overflow-y-auto">
+    <div className="fixed inset-0 overflow-y-auto select-text">
       <meta name="robots" content="noindex" />
       {renderContent()}
     </div>
