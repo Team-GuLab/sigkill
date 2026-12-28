@@ -85,11 +85,13 @@ const SLOW_FPS = 40;
 const FPS_WINDOW = 2000;
 
 const LABEL_GAP = 4;
+/** 발과 그 아래 이름표 사이의 거리(px) */
+const FEET_GAP = 10;
 /** 이름표가 화면 옆으로 잘리지 않게 두는 여백(px) */
 const LABEL_MARGIN = 10;
 // 가로로 눕힌 휴대폰은 경기장이 작아 글자를 키우지 않는다
 const LABEL_CLASS =
-  "font-display shadow-label absolute top-0 left-0 flex max-w-34 items-center gap-1 rounded-full px-2 py-0.5 text-xs after:absolute after:top-full after:left-1/2 after:h-(--tail) after:w-0.5 after:bg-inherit [@media(min-width:40rem)_and_(min-height:37rem)]:max-w-52 [@media(min-width:40rem)_and_(min-height:37rem)]:text-sm";
+  "font-display shadow-label absolute top-0 left-0 flex max-w-34 not-data-mine:max-w-23 items-center gap-1 rounded-full px-2 py-0.5 text-xs after:absolute after:top-full after:left-1/2 after:h-(--tail) after:w-0.5 after:bg-inherit [@media(min-width:40rem)_and_(min-height:37rem)]:max-w-52! [@media(min-width:40rem)_and_(min-height:37rem)]:text-sm";
 /** 내 이름표는 파란 바탕이라 아이콘도 글자처럼 희게 둔다 */
 const createLabelIcon = (path: string, color: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 ${color} in-data-mine:text-white"><path d="${path}"/></svg>`;
@@ -458,8 +460,9 @@ export class GameScene {
       ]
         .filter(Boolean)
         .join("");
-      // 문제가 나와 있는 동안에는 이름이 선지와 다른 캐릭터를 가리므로 숨긴다
-      if (stage === "ANSWERING" || stage === "RESULT") html = "";
+      // 문제가 나와 있는 동안에는 이름이 선지와 다른 캐릭터를 가리므로 나만 짧게 알린다
+      if (stage === "ANSWERING" || stage === "RESULT")
+        html = actor.isMe ? "나" : "";
       if (player.labelHtml !== html) {
         player.labelHtml = html;
         label.innerHTML = html;
@@ -485,14 +488,12 @@ export class GameScene {
 
   private addPlayer(actor: ArenaActor, dropDelay: number) {
     const zone = actor.choiceNumber ?? null;
-    const character = new Character(
-      actor.look,
-      actor.isMe,
-      zone === null
-        ? getRandomSpot(this.getDestinations())
-        : this.findSlot(zone),
-      this.effects,
-    );
+    const getStart = () => {
+      if (zone === null) return getRandomSpot(this.getDestinations());
+      return actor.isMe ? getZoneSlot(zone, 0) : this.findSlot(zone);
+    };
+    const { look, isMe } = actor;
+    const character = new Character(look, isMe, getStart(), this.effects);
     character.zone = zone;
     if (!this.shouldReduceMotion) character.dropIn(dropDelay);
 
@@ -510,6 +511,7 @@ export class GameScene {
       labelSize: { width: 0, height: 0 },
     };
     this.players.set(actor.userId, player);
+    if (isMe && zone !== null) this.clearFront(character, zone);
     this.arena.add(character.group);
     return player;
   }
@@ -525,7 +527,19 @@ export class GameScene {
     if (character.zone === zone) return;
     character.zone = zone;
     if (!character.isFaded) this.onSound("MOVE", character.isMe ? 1 : 0.35);
-    character.moveTo(this.findSlot(zone, character));
+    character.moveTo(
+      character.isMe ? getZoneSlot(zone, 0) : this.findSlot(zone, character),
+    );
+    if (character.isMe) this.clearFront(character, zone);
+  }
+
+  /** 내 캐릭터가 늘 맨 앞에 서도록 그 자리에 있던 사람이 비켜 준다 */
+  private clearFront(me: Character, zone: number) {
+    for (const { character } of this.players.values()) {
+      if (character === me || character.zone !== zone) continue;
+      if (isCrowded(character.destination, [me.destination], 0.8))
+        character.moveTo(this.findSlot(zone, character));
+    }
   }
 
   private findSlot(zone: number, except?: Character) {
@@ -885,12 +899,9 @@ export class GameScene {
       });
     }
 
-    for (const {
-      character,
-      label,
-      labelHtml,
-      labelSize,
-    } of this.players.values()) {
+    for (const { character, label, labelHtml, labelSize } of [
+      ...this.players.values(),
+    ].sort((a, b) => Number(b.character.isMe) - Number(a.character.isMe))) {
       const { labelOffset } = character;
       const isHidden =
         labelOffset === null || !labelHtml || this.podium !== null;
@@ -909,13 +920,18 @@ export class GameScene {
         y: headY,
         ...labelSize,
       };
-      // 이름이 겹치면 한 줄 위로 올린다
+      // 이름이 겹치면 발밑에 두고, 거기도 겹치면 한 줄씩 위로 올린다
       const findOverlap = () =>
         boxes.find(
           other =>
             Math.abs(other.x - box.x) < (other.width + box.width) / 2 &&
             Math.abs(other.y - box.y) < box.height,
         );
+      if (findOverlap()) {
+        point.copy(character.group.position).project(this.camera);
+        box.y = ((1 - point.y) / 2) * height + box.height + FEET_GAP;
+        if (findOverlap()) box.y = headY;
+      }
       for (let i = 0; i < boxes.length; i++) {
         const overlap = findOverlap();
         if (!overlap) break;
@@ -923,7 +939,7 @@ export class GameScene {
       }
       boxes.push(box);
       // 밀려 올라간 이름표는 뒤로 보내고 주인에게 줄을 이어 준다
-      const tail = headY - box.y;
+      const tail = Math.max(0, headY - box.y);
       label.style.setProperty("--tail", `${tail}px`);
       if (!character.isMe) label.style.zIndex = tail > 0 ? "0" : "1";
 
