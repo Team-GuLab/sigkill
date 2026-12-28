@@ -56,6 +56,11 @@ public class BotOrchestrator {
     private static final long MAX_POST_GAME_DELAY_MILLIS = 1_500L;
     private static final long MIN_SUBMIT_OFFSET_MILLIS = 2_000L;
     private static final long SUBMIT_SAFETY_MARGIN_MILLIS = 200L;
+    /**
+     * 틀린 봇이 가장 헷갈리는 오답을 고를 확률(%). 실제 시험에서도 틀린 사람은 그럴듯한 오답 하나에 몰린다
+     * - 운영체제 시험 69~79%(Webb & Taylor 2014), 물리 개념 시험 평균 약 65%(Bao & Redish 2001)를 참고했다
+     */
+    private static final int CONFUSING_CHOICE_PERCENTAGE = 70;
 
     private final BotUserService botUserService;
     private final RoomService roomService;
@@ -218,21 +223,29 @@ public class BotOrchestrator {
     }
 
     private int selectChoiceNumber(Quiz quiz, QuizChoiceNumberMapping numberMapping) {
-        int correctChoiceNumber = numberMapping.getNumberToChoiceId().entrySet().stream()
-                .filter(entry -> entry.getValue().equals(quiz.correctChoiceId()))
-                .map(Map.Entry::getKey)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("correct choice number must exist"));
-
         if (ThreadLocalRandom.current().nextInt(100) < accuracyPercentage(quiz.difficulty())) {
-            return correctChoiceNumber;
+            return findChoiceNumber(numberMapping, quiz.correctChoiceId());
+        }
+
+        if (quiz.confusingChoiceId() != null
+                && ThreadLocalRandom.current().nextInt(100) < CONFUSING_CHOICE_PERCENTAGE) {
+            return findChoiceNumber(numberMapping, quiz.confusingChoiceId());
         }
 
         List<Integer> wrongChoiceNumbers = numberMapping.getNumberToChoiceId().entrySet().stream()
-                .filter(entry -> !entry.getValue().equals(quiz.correctChoiceId()))
+                .filter(entry -> !entry.getValue().equals(quiz.correctChoiceId())
+                        && !entry.getValue().equals(quiz.confusingChoiceId()))
                 .map(Map.Entry::getKey)
                 .toList();
         return wrongChoiceNumbers.get(ThreadLocalRandom.current().nextInt(wrongChoiceNumbers.size()));
+    }
+
+    private int findChoiceNumber(QuizChoiceNumberMapping numberMapping, long choiceId) {
+        return numberMapping.getNumberToChoiceId().entrySet().stream()
+                .filter(entry -> entry.getValue().equals(choiceId))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("choice number must exist"));
     }
 
     /**
@@ -240,6 +253,7 @@ public class BotOrchestrator {
      */
     private int accuracyPercentage(int difficulty) {
         return switch (difficulty) {
+            case 0 -> 90;
             case 1 -> 70;
             case 2 -> 60;
             case 3 -> 50;

@@ -1415,7 +1415,7 @@ class GameServiceTest {
     @Nested
     class FreshQuizTests {
 
-        private static final int GAMES_UNTIL_EXHAUSTED = 12;
+        private static final int GAMES_UNTIL_EXHAUSTED = 15;
 
         @Test
         void 퀴즈를_다_쓸_때까지_같은_방에서는_같은_퀴즈가_나오지_않는다() {
