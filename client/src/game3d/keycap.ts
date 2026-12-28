@@ -7,7 +7,7 @@ import {
 } from "three";
 import { KEY_DEPTH, KEY_HEIGHT, KEY_WIDTH, type Point } from "./layout";
 import { CAP, CAP_TEXT, CORRECT, MINE, WRONG, ZONES } from "./palette";
-import { addMesh, createLoft } from "./shapes";
+import { addMesh, createLoft, paintCap } from "./shapes";
 
 export type KeyTone = "NEUTRAL" | "SELECTED" | "CORRECT" | "WRONG";
 
@@ -154,20 +154,7 @@ export class Keycap {
     this.skirtMaterial.emissive.set(skirt);
     this.skirtMaterial.emissiveIntensity = tone === "CORRECT" ? 0.15 : 0;
 
-    context.fillStyle = cap;
-    context.fillRect(0, 0, width, height);
-    const tint = context.createRadialGradient(
-      width / 2,
-      height * 0.45,
-      height * 0.2,
-      width / 2,
-      height / 2,
-      width * 0.62,
-    );
-    tint.addColorStop(0, `${skirt}00`);
-    tint.addColorStop(1, `${skirt}${tone === "NEUTRAL" ? "30" : "70"}`);
-    context.fillStyle = tint;
-    context.fillRect(0, 0, width, height);
+    paintCap(context, cap, skirt, tone === "NEUTRAL" ? "30" : "70");
 
     context.strokeStyle = tone === "SELECTED" ? MINE : mark;
     context.lineCap = "round";

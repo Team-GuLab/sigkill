@@ -12,12 +12,5 @@ export const subscribeRoom = (
   roomId: string,
   onMessage: (data: RoomWebSocketMessage) => void,
 ) => {
-  const unsubscribe = subscribeManager<RoomWebSocketMessage>(
-    `/topic/room/${roomId}`,
-    data => {
-      onMessage(data);
-    },
-  );
-
-  return unsubscribe;
+  return subscribeManager(`/topic/room/${roomId}`, onMessage);
 };

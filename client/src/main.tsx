@@ -20,9 +20,7 @@ createRoot(document.getElementById("root")!, {
     reportError(error);
   },
 }).render(
-  // <StrictMode>
   <TanstackQueryClientProvider>
     <Router />
   </TanstackQueryClientProvider>,
-  // </StrictMode>,
 );

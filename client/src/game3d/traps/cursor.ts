@@ -15,12 +15,7 @@ import type { Point } from "../layout";
 import { SATIN, METAL } from "../materials";
 import { INK } from "../palette";
 import { addMesh, addPart, mergeParts } from "../shapes";
-import {
-  LEAVE_AT,
-  STRIKE_DELAY,
-  TRAP_DURATION,
-  type TrapFactory,
-} from "./trap";
+import { getLeave, ramp, STRIKE_DELAY, type TrapFactory } from "./trap";
 
 const BIN: Point = { x: -2.5, z: -CASE_DEPTH / 2 - 1.75 };
 const BIN_TOP = 1.5;
@@ -96,11 +91,7 @@ const createDragDeath = ({ x, z }: Point): Death => {
     isCarriedAway: true,
     pose: (body, elapsed) => {
       const drag = MathUtils.smoothstep(elapsed, DRAG_START, DRAG_END);
-      const fall = MathUtils.clamp(
-        (elapsed - DRAG_END) / (DROP_END - DRAG_END),
-        0,
-        1,
-      );
+      const fall = ramp(elapsed, DRAG_END, DROP_END);
       const arc = Math.sin(drag * Math.PI);
       const size = 1 - drag * 0.3;
       const stretch = 1 + arc * 0.35;
@@ -149,7 +140,7 @@ export const createCursor: TrapFactory = (
     update: elapsed => {
       const after = elapsed - STRIKE_DELAY;
       const appear = MathUtils.smoothstep(elapsed, 0, 0.35);
-      const leave = MathUtils.smoothstep(elapsed, LEAVE_AT, TRAP_DURATION);
+      const leave = getLeave(elapsed);
       // 버려질 때마다 휴지통이 들썩인다
       const thump = Math.max(0, after - DRAG_END);
       const wobble = Math.exp(-thump * 8) * Math.sin(thump * 40) * 0.08;

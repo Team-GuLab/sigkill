@@ -10,10 +10,5 @@ export const subscribeGame = (
   gameId: number,
   onMessage: (data: GameWebSocketMessage) => void,
 ) => {
-  return subscribeManager<GameWebSocketMessage>(
-    `/topic/game/${gameId}`,
-    data => {
-      onMessage(data);
-    },
-  );
+  return subscribeManager(`/topic/game/${gameId}`, onMessage);
 };

@@ -52,7 +52,7 @@ export interface RoomSnapshotMessage {
 
 export interface PlayerJoinMessage {
   type: "PLAYER_JOIN";
-  room: Omit<RoomItem, "playerCount" | "canJoin">;
+  room: WaitingRoom;
   player: Player;
 }
 

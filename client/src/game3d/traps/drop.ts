@@ -9,12 +9,7 @@ import { CASE_FLOOR_Y } from "../board";
 import type { Death } from "../character";
 import { KEY_DEPTH, KEY_WIDTH } from "../layout";
 import { addMesh, createCanvasTexture, createLoft } from "../shapes";
-import {
-  LEAVE_AT,
-  STRIKE_DELAY,
-  TRAP_DURATION,
-  type TrapFactory,
-} from "./trap";
+import { getLeave, STRIKE_DELAY, type TrapFactory } from "./trap";
 
 const FALL_DEPTH = 1.75;
 /** 상황을 깨닫기까지 공중에 떠 있는 시간(초) */
@@ -79,7 +74,7 @@ export const createDrop: TrapFactory = (
     shake: keycap ? 0.4 : 0.15,
     update: elapsed => {
       const after = elapsed - STRIKE_DELAY;
-      const back = MathUtils.smoothstep(elapsed, LEAVE_AT, TRAP_DURATION);
+      const back = getLeave(elapsed);
       if (!keycap) {
         const open = MathUtils.smoothstep(after, -0.05, 0.08);
         hole.scale.setScalar(Math.max(0.001, open * (1 - back)));

@@ -1,7 +1,6 @@
 import {
   Group,
   MathUtils,
-  Mesh,
   NeutralToneMapping,
   type Object3D,
   PCFShadowMap,
@@ -34,6 +33,7 @@ import {
   type Point,
 } from "./layout";
 import { DROP_DELAYS, Podium, PODIUM_FIT_POINTS } from "./podium";
+import { disposeMeshes } from "./shapes";
 import { TRAP_FACTORIES } from "./traps";
 import {
   STRIKE_DELAY,
@@ -284,14 +284,7 @@ export class GameScene {
   dispose() {
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
-    this.scene.traverse(object => {
-      if (!(object instanceof Mesh)) return;
-      object.geometry.dispose();
-      for (const material of [object.material].flat()) {
-        material.map?.dispose();
-        material.dispose();
-      }
-    });
+    disposeMeshes(this.scene);
     this.environment.dispose();
     this.renderer.dispose();
     // 방을 여러 번 드나들어도 브라우저의 WebGL 개수 제한에 걸리지 않게 바로 반납한다

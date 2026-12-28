@@ -47,13 +47,6 @@ export interface GameEnd {
   rankings: GameRanking[];
 }
 
-// 게임 상태
-export interface GameState {
-  roomId: string;
-  gameId: number;
-  quiz: QuizInfo;
-}
-
 // 퀴즈에 대한 선지
 export interface QuizChoice {
   number: number;

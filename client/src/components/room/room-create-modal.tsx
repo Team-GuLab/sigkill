@@ -1,6 +1,7 @@
 import FormDialog from "@/components/common/form-dialog";
 import { Input } from "@/ui/input";
-import { useCreateRoom } from "@/hooks/room/use-create-room";
+import { useMutation } from "@tanstack/react-query";
+import { createRoom } from "@/api/room";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ROUTE_GENERATORS } from "@/routes/paths";
@@ -19,7 +20,8 @@ export function RoomCreateModal({ onClose }: RoomCreateModalProps) {
   const setRoomInfo = useSetRoomInfo();
   const defaultTitle = getDefaultRoomTitle(useUser()?.nickname);
 
-  const { mutate: createRoom, isPending: isCreatingRoom } = useCreateRoom({
+  const { mutate, isPending } = useMutation({
+    mutationFn: createRoom,
     onSuccess: ({ room }) => {
       setRoomInfo(room);
       onClose();
@@ -34,8 +36,8 @@ export function RoomCreateModal({ onClose }: RoomCreateModalProps) {
     <FormDialog
       title="방 생성"
       submitText="생성하기"
-      isSubmitDisabled={isCreatingRoom}
-      onSubmit={() => createRoom({ roomTitle: title.trim() || defaultTitle })}
+      isSubmitDisabled={isPending}
+      onSubmit={() => mutate({ roomTitle: title.trim() || defaultTitle })}
       onClose={onClose}
     >
       <label htmlFor="room-title" className="sr-only">

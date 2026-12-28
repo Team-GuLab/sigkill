@@ -61,11 +61,7 @@ export default function WaitingRoom() {
           )}
           <InviteButton roomId={roomId} />
           {isHost ? (
-            <GameStartButton
-              roomId={roomId}
-              players={players}
-              canStart={isAllGuestsReady}
-            />
+            <GameStartButton roomId={roomId} canStart={isAllGuestsReady} />
           ) : (
             <ReadyButton
               roomId={roomId}

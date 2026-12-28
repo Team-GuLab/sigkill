@@ -1,8 +1,6 @@
 import { handleErrorMessage } from "../handle-error-message";
-import { router } from "@/routes";
 import { useRoomStore } from "@/store/room-store";
 
-vi.mock("@/routes", () => ({ router: { navigate: vi.fn() } }));
 vi.mock("@/store/user-store", () => ({
   useUserStore: { getState: () => ({ user: { userId: 1, nickname: "나" } }) },
 }));
@@ -12,6 +10,8 @@ const ROOM_IN_GAME = {
   code: "ROOM_IN_GAME",
   message: "이미 게임이 진행 중인 방입니다",
 } as const;
+
+const goToRoomList = vi.fn();
 
 describe("게임 중인 방 에러", () => {
   beforeEach(() => {
@@ -30,16 +30,16 @@ describe("게임 중인 방 에러", () => {
       },
     ]);
 
-    handleErrorMessage(ROOM_IN_GAME);
+    handleErrorMessage(ROOM_IN_GAME, goToRoomList);
 
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(goToRoomList).not.toHaveBeenCalled();
     expect(useRoomStore.getState().players).toHaveLength(1);
   });
 
   it("입장이 확정되지 않았으면 방 목록으로 보낸다", () => {
-    handleErrorMessage(ROOM_IN_GAME);
+    handleErrorMessage(ROOM_IN_GAME, goToRoomList);
 
-    expect(router.navigate).toHaveBeenCalledWith("/rooms", { replace: true });
+    expect(goToRoomList).toHaveBeenCalledOnce();
   });
 });
 
@@ -56,12 +56,15 @@ describe("방이 가득 찼을 때", () => {
       },
     ]);
 
-    handleErrorMessage({
-      type: "ERROR",
-      code: "ROOM_FULL",
-      message: "방이 가득 찼습니다",
-    });
+    handleErrorMessage(
+      {
+        type: "ERROR",
+        code: "ROOM_FULL",
+        message: "방이 가득 찼습니다",
+      },
+      goToRoomList,
+    );
 
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(goToRoomList).not.toHaveBeenCalled();
   });
 });

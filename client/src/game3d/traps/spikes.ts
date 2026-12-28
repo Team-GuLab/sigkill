@@ -9,12 +9,7 @@ import {
 } from "three";
 import type { Death } from "../character";
 import { createLathe } from "../shapes";
-import {
-  LEAVE_AT,
-  STRIKE_DELAY,
-  TRAP_DURATION,
-  type TrapFactory,
-} from "./trap";
+import { getLeave, STRIKE_DELAY, type TrapFactory } from "./trap";
 
 const SPIKE_GEOMETRY = createLathe(
   [
@@ -88,7 +83,7 @@ export const createSpikes: TrapFactory = (
     shake: keycap ? 0.7 : 0.3,
     update: elapsed => {
       const open = MathUtils.smoothstep(elapsed, 0, 0.2);
-      const leave = MathUtils.smoothstep(elapsed, LEAVE_AT, TRAP_DURATION);
+      const leave = getLeave(elapsed);
       points.forEach(({ x, z, delay, height }, index) => {
         // 끝만 보이며 떨다가 가운데부터 차례로 솟는다
         const after = elapsed - STRIKE_DELAY - delay;

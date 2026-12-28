@@ -5,7 +5,7 @@ export default function ReadyButton({
   roomId,
   myReadyStatus,
 }: {
-  roomId: string | undefined;
+  roomId: string;
   myReadyStatus: boolean;
 }) {
   return (
@@ -14,13 +14,9 @@ export default function ReadyButton({
       variant={myReadyStatus ? "secondary" : "default"}
       className="min-w-0 flex-1 px-3"
       onClick={() => {
-        if (!roomId) return;
-
-        if (myReadyStatus) {
-          publishMessage("/app/room/unready", { roomId });
-        } else {
-          publishMessage("/app/room/ready", { roomId });
-        }
+        publishMessage(`/app/room/${myReadyStatus ? "unready" : "ready"}`, {
+          roomId,
+        });
       }}
     >
       {myReadyStatus ? "준비 취소" : "준비"}

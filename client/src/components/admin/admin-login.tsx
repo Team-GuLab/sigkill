@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { adminLogin } from "@/api/admin";
-import { AppError } from "@/api/http";
+import { getErrorMessage } from "@/api/http";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 
@@ -18,9 +18,7 @@ export function AdminLogin({ onLogin }: AdminLoginProps) {
       await adminLogin(password);
       onLogin();
     } catch (error) {
-      setErrorMessage(
-        error instanceof AppError ? error.message : "로그인하지 못했습니다.",
-      );
+      setErrorMessage(getErrorMessage(error, "로그인하지 못했습니다."));
     }
   };
 

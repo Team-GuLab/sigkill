@@ -1,4 +1,4 @@
-import { AppError } from "@/api/http";
+import { getErrorMessage } from "@/api/http";
 import logo from "@/assets/logo.avif";
 import smallLogo from "@/assets/logo-small.avif";
 import { joinRoom } from "@/api/room";
@@ -44,9 +44,10 @@ export default function EnterPage() {
       navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId), { replace: true });
     } catch (error) {
       toast.error(
-        error instanceof AppError
-          ? error.message
-          : "방에 참가하지 못했습니다. 잠시후 다시 시도해주세요.",
+        getErrorMessage(
+          error,
+          "방에 참가하지 못했습니다. 잠시후 다시 시도해주세요.",
+        ),
       );
       navigate(ROUTE_PATHS.ROOM_LIST, { replace: true });
     }

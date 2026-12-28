@@ -90,3 +90,7 @@ export const request = async <T = void>(
   if (isLoginExpired(error)) goToLogin();
   throw error;
 };
+
+/** 서버가 알려준 이유가 있으면 그대로, 없으면 정해 둔 문구를 보여준다 */
+export const getErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof AppError ? error.message : fallback;
