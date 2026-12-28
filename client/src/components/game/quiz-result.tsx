@@ -88,7 +88,7 @@ export function QuizExplanation() {
       <span className="sr-only">{title}</span>
       {explanation}
       {isBecomingGhost && (
-        <span className="font-display text-destructive block text-sm">
+        <span className="font-display text-destructive mt-1 block">
           탈락! 이제 유령으로 계속 풀어요
         </span>
       )}

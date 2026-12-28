@@ -91,7 +91,10 @@ interface LookPickerProps {
 export default function LookPicker({ look, onChange }: LookPickerProps) {
   return (
     <div className="flex flex-col gap-4">
-      <SlimeFace look={look} className="mx-auto size-24 [@media(max-height:38rem)]:size-16" />
+      <SlimeFace
+        look={look}
+        className="mx-auto size-24 [@media(max-height:38rem)]:size-16"
+      />
       <fieldset className="grid grid-cols-6 justify-items-center gap-y-3">
         <legend className="sr-only">색</legend>
         {SLIME_COLORS.map(color => (

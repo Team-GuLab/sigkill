@@ -76,10 +76,10 @@ export default function GameResult({ gameEnd }: GameResultProps) {
         className={cn(
           "animate-in fade-in slide-in-from-bottom-8 shadow-soft wide:m-0 wide:max-h-none wide:w-96 wide:rounded-[1.75rem] pointer-events-auto -mx-4 -mb-5 flex flex-col rounded-t-[1.75rem] bg-white duration-500",
           // 시상대가 보일 자리를 남긴다
-          scene ? "max-h-[49%]" : "max-h-[90%]",
+          scene ? "max-h-[52%]" : "max-h-[90%]",
         )}
       >
-        <div className="wide:flex-1 min-h-0 overflow-y-auto px-5 pt-4 pb-4">
+        <div className="wide:flex-1 min-h-0 overflow-y-auto px-5 pt-3 pb-4">
           <ol>
             {rankings.map(
               ({ userId, rank, nickname, look, score, isMe }, position) => {
@@ -91,7 +91,7 @@ export default function GameResult({ gameEnd }: GameResultProps) {
                   <li
                     key={userId}
                     className={cn(
-                      "flex h-10 items-center gap-2.5 text-[0.9375rem]",
+                      "flex h-9 items-center gap-2.5 text-[0.9375rem]",
                       isMe &&
                         "bg-accent -mx-2.5 h-16 rounded-2xl px-3 text-lg font-bold",
                       // 시상대에 보이는 사람은 스크린리더만 읽는다

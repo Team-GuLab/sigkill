@@ -297,7 +297,6 @@ export class Character {
     this.fallElapsed = null;
     this.group.visible = true;
     this.slime.group.visible = false;
-    this.mine.visible = this.isMe;
     this.contact.material.opacity = 0;
     this.contact.scale.setScalar(1);
     this.ghost.visible = true;
@@ -344,6 +343,7 @@ export class Character {
     this.ghostDetailMaterial.opacity = opacity / GHOST_OPACITY;
     this.ghostOutlineMaterial.opacity = opacity / GHOST_OPACITY;
 
+    this.mine.visible = this.isMe && !this.isFaded;
     this.contact.material.opacity = MathUtils.damp(
       this.contact.material.opacity,
       this.zone === null || this.isFaded ? 0 : GHOST_SHADOW,

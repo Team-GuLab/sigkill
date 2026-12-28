@@ -446,6 +446,7 @@ export class GameScene {
       this.removePlayer(userId);
     }
 
+    const hasSurvivor = actors.some(({ isAlive }) => isAlive);
     const isWatching = actors.some(({ isMe, isAlive }) => isMe && !isAlive);
     actors.forEach((actor, index) => {
       const player =
@@ -470,8 +471,8 @@ export class GameScene {
       // 문제가 나와 있는 동안에는 이름이 선지와 다른 캐릭터를 가리므로 나만 짧게 알린다
       if (stage === "ANSWERING" || stage === "RESULT")
         html = actor.isMe ? "나" : "";
-      // 마지막에는 우승자와 나만 알린다
-      if (stage === "FINISHED" && !actor.isAlive && !actor.isMe) html = "";
+      // 마지막에는 우승자만 알린다
+      if (stage === "FINISHED" && !actor.isAlive) html = "";
       if (player.labelHtml !== html) {
         player.labelHtml = html;
         label.innerHTML = html;
@@ -487,7 +488,9 @@ export class GameScene {
         if (character.isAlive || character.isDying) character.becomeGhost();
       }
       // 갓 탈락한 유령은 결과를 보는 동안 또렷하고, 다음 문제부터 생존자의 화면에서 옅어진다
-      if (isWatching) character.isFaded = false;
+      if (stage === "FINISHED")
+        character.isFaded = !actor.isAlive && hasSurvivor;
+      else if (isWatching) character.isFaded = false;
       else if (stage === "ANSWERING") character.isFaded = !actor.isAlive;
       if (actor.choiceNumber !== undefined) {
         this.sendTo(character, actor.choiceNumber);
@@ -636,7 +639,12 @@ export class GameScene {
       return;
     }
     this.onSound("WIN");
-    if (survivors.length === 1) this.closeUp.target = survivors[0].destination;
+    if (survivors.length === 1) {
+      const [winner] = survivors;
+      // 유령들 사이에서 걸어 나와 혼자 선다
+      if (winner.zone !== null) winner.moveTo(getZoneCenter(winner.zone));
+      this.closeUp.target = winner.destination;
+    }
     survivors.forEach(survivor => {
       survivor.cheerUntil = Infinity;
       survivor.wearCrown();
