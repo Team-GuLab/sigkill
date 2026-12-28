@@ -10,7 +10,7 @@ npm run build      # tsc + vite build
 npm run lint       # ESLint
 npm run test       # Vitest (unit/component tests)
 npm run preview    # Preview production build
-npm run images     # Re-render src/assets and public/og-image.jpg from the game models (needs macOS and Google Chrome)
+npm run images     # Re-render src/assets and public/invite-card.jpg from the game models (needs macOS and Google Chrome)
 npm run fonts      # Rebuild src/assets/fonts from the characters the app uses
 ```
 
@@ -127,7 +127,7 @@ The result screen (`GameResult`) sends the `PODIUM` stage: the scene hides the k
 
 ### Sharing and Search
 
-`index.html` holds the link preview and search tags. The preview image is a screenshot of `scripts/og-image.html`. `VITE_APP_DOMAIN` sets the host of its URL: production by default, overridden in the dev deploy. `public/robots.txt` and `public/sitemap.xml` always point to production.
+`index.html` holds the link preview and search tags. Links are mostly shared as invitations, so the `og:` tags read as one; `title` and `description` are for search results. The preview image is a screenshot of `scripts/invite-card.html`. `VITE_APP_DOMAIN` sets the host of its URL: production by default, overridden in the dev deploy. `public/robots.txt` and `public/sitemap.xml` always point to production.
 
 ### Sound
 
