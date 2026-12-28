@@ -38,6 +38,8 @@ public class StompHandler implements ChannelInterceptor {
             EnumSet.of(StompCommand.CONNECT, StompCommand.SUBSCRIBE, StompCommand.SEND);
     private static final Set<String> ALLOWED_USER_QUEUE_DESTINATIONS = Set.of(
             "/user/queue/errors",
+            "/user/queue/room",
+            "/user/queue/game",
             "/user/queue/pong"
     );
 

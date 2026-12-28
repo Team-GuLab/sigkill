@@ -28,7 +28,7 @@ export const DROP_DELAYS = [1.6, 0.95, 0.4];
 /** 화면 안에 항상 들어와야 하는 지점. 위쪽은 왕관을 쓰고 뛰는 높이 */
 export const PODIUM_FIT_POINTS = [-1, 1].flatMap(side => [
   new Vector3(side * 3.5, DESK_Y, BLOCK_WIDTH / 2),
-  new Vector3(side * 0.8, 3.6, 0),
+  new Vector3(side * 0.8, 4, 0),
 ]);
 
 export interface PodiumPlace {

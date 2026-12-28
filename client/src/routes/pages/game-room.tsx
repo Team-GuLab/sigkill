@@ -1,5 +1,4 @@
-import { AppError } from "@/api/http";
-import { useGameEnd, useGameId, useResetGame } from "@/store/game-store";
+import { useGameEnd, useResetGame } from "@/store/game-store";
 import { useResetRoom } from "@/store/room-store";
 import { useSubscribeGame } from "@/hooks/game/use-subscribe-game";
 import { useMusic } from "@/hooks/use-music";
@@ -15,8 +14,7 @@ import { useEffect, useState } from "react";
 /** 경기장에서 우승 연출을 보여준 뒤 결과 화면으로 넘어가는 시간(ms) */
 const RESULT_DELAY = 3000;
 
-export default function GameRoom() {
-  const gameId = useGameId();
+export default function GameRoom({ gameId }: { gameId: number }) {
   const resetGame = useResetGame();
   const resetRoom = useResetRoom();
   const { selectedChoiceNumber, isLocked, submitChoice } =
@@ -25,7 +23,7 @@ export default function GameRoom() {
   const gameEnd = useGameEnd();
   const [isResultOpen, setIsResultOpen] = useState(false);
 
-  useSubscribeGame({ gameId: gameId ?? 0 });
+  useSubscribeGame({ gameId });
 
   // 우승 연출의 소리가 묻히지 않게 결과 화면이 뜰 때까지 음악을 멈춘다
   const resultMusic = isResultOpen ? "LOBBY" : null;
@@ -44,10 +42,6 @@ export default function GameRoom() {
     };
   }, [resetGame, resetRoom]);
 
-  if (!gameId) {
-    throw new AppError("진행 중인 게임이 없습니다.");
-  }
-
   if (gameEnd && isResultOpen) return <GameResult gameEnd={gameEnd} />;
 
   return (
@@ -61,7 +55,7 @@ export default function GameRoom() {
         onSelect={submitChoice}
       >
         <StartCountdown />
-        <div className="wide:right-auto wide:mx-0 wide:w-[min(20rem,calc(50vw-48vh))] absolute inset-x-4 top-2 mx-auto max-w-sm">
+        <div className="wide:right-auto wide:mx-0 wide:w-[min(20rem,calc(50vw-48vh))] absolute inset-x-4 top-0 mx-auto max-w-sm">
           <QuizResultCard />
         </div>
       </ArenaStage>

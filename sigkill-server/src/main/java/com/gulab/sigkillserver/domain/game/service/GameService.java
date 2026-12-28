@@ -19,7 +19,6 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.QuizStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndReason;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameRankingInfo;
-import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizChoiceInfo;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizEndPlayerInfo;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizResult;
 import com.gulab.sigkillserver.domain.game.model.Game;
@@ -42,6 +41,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -84,15 +84,58 @@ public class GameService {
             List<Player> players = playerRepository.findAllByRoomId(lockedRoom.getRoomId()).stream()
                     .filter(Player::isActive)
                     .toList();
+            List<GamePlayer> gamePlayers = new ArrayList<>();
             for (Player p : players) {
                 GamePlayer gp = GamePlayer.create(p.getUserId(), game.getGameId(), p.getNickname(), p.getLook());
-                gamePlayerRepository.save(gp);
+                gamePlayers.add(gamePlayerRepository.save(gp));
             }
 
             // 게임 시작
             lockedRoom.startGame();
 
-            return gameEventBuilder.toGameStartEvent(game, players);
+            return gameEventBuilder.toGameStartEvent(game, gamePlayers);
+        });
+    }
+
+    /**
+     * 게임 도중에 연결이 끊겼다 돌아온 사람에게 줄, 지금 상태의 게임 시작 정보. 하던 게임이 없으면 비어 있다
+     */
+    public Optional<GameStartEvent> findOngoingGame(String roomId, Long userId) {
+        return roomLockManager.executeWithLock(roomId, () -> {
+            if (!roomRepository.getOrThrow(roomId).isInGame()) {
+                return Optional.empty();
+            }
+            return gameRepository.findByRoomId(roomId).flatMap(game -> {
+                List<GamePlayer> gamePlayers = gamePlayerRepository.getByGameId(game.getGameId());
+                boolean isInGame = gamePlayers.stream().anyMatch(gp -> userId.equals(gp.getUserId()));
+                return isInGame
+                        ? Optional.of(gameEventBuilder.toGameStartEvent(game, gamePlayers))
+                        : Optional.empty();
+            });
+        });
+    }
+
+    public boolean hasStarted(Long gameId) {
+        return gameRepository.getOrThrow(gameId).hasStarted();
+    }
+
+    /**
+     * 게임 도중에 돌아온 사람이 이어서 풀 퀴즈. 퀴즈와 퀴즈 사이라면 비어 있고, 다음 퀴즈부터 푼다
+     */
+    public Optional<QuizStartEvent> findActiveQuiz(Long userId, Long gameId) {
+        Game game = gameRepository.getOrThrow(gameId);
+        String roomId = game.getRoomId();
+        return roomLockManager.executeWithLock(roomId, () -> {
+            playerRepository.getInRoomOrThrow(userId, roomId);
+            if (!game.isQuizActive()) {
+                return Optional.empty();
+            }
+            return Optional.of(gameEventBuilder.toQuizStartEvent(
+                    game,
+                    quizRepository.getOrThrow(game.getCurrentQuizId()),
+                    Instant.now().toEpochMilli(),
+                    playerRepository.findAllByRoomId(roomId)
+            ));
         });
     }
 
@@ -160,26 +203,19 @@ public class GameService {
             long quizId = game.startNextQuiz(quizStartTime);
             Quiz quiz = quizRepository.getOrThrow(quizId);
 
-            // 퀴즈 정보 불러오기 및 퀴즈 선택지 ID - 번호 매핑 정보 생성
+            // 보기를 섞어 번호를 매긴다
             List<QuizChoice> shuffled = new ArrayList<>(quiz.choices());
             Collections.shuffle(shuffled);
             Map<Integer, Long> numberToChoiceId = new LinkedHashMap<>();
-            List<QuizChoiceInfo> quizChoiceInfos = new ArrayList<>();
-
-            for (int i = 0; i < shuffled.size(); i++) {
-                int number = i + 1;
-                QuizChoice c = shuffled.get(i);
-                numberToChoiceId.put(number, c.choiceId());
-                quizChoiceInfos.add(new QuizChoiceInfo(number, c.text()));
+            for (QuizChoice choice : shuffled) {
+                numberToChoiceId.put(numberToChoiceId.size() + 1, choice.choiceId());
             }
-
             game.assignChoiceNumbers(QuizChoiceNumberMapping.create(numberToChoiceId));
 
             return gameEventBuilder.toQuizStartEvent(
                     game,
                     quiz,
                     quizStartTime,
-                    quizChoiceInfos,
                     playerRepository.findAllByRoomId(roomId)
             );
         });

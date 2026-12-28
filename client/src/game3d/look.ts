@@ -5,11 +5,27 @@ export const SLIME_COLORS = [
   "PURPLE",
   "ORANGE",
   "YELLOW",
+  "RED",
+  "LIME",
+  "SKY",
+  "MAGENTA",
+  "CHOCO",
+  "GRAY",
 ] as const;
 
 /** 사람이 고를 수 있는 장신구 */
 export const ACCESSORIES = [
   "NONE",
+  "HERO",
+  "SANTA",
+  "NINJA",
+  "WIZARD",
+  "VIKING",
+  "SHARK",
+  "FROG",
+  "PUMPKIN",
+  "ASTRONAUT",
+  "UNICORN",
   "HEADPHONES",
   "RIBBON",
   "SPROUT",

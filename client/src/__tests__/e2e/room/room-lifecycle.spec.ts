@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
 import { addBots, createRoom, expectToBeVisibleInToast, login } from "../utils";
 
-/** 연결이 끊긴 플레이어를 서버가 내보내는 5초보다 넉넉히 긴 시간(ms) */
+/** 연결이 끊긴 플레이어를 테스트 서버가 내보내는 5초보다 넉넉히 긴 시간(ms) */
 const AFTER_GRACE = 7000;
 
 /** 다섯 문제를 모두 풀고 결과가 나올 때까지의 시간(ms). 모두 탈락하면 더 일찍 끝난다 */
@@ -283,24 +283,26 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await expect(page.getByText("1/6")).toBeVisible();
   });
 
-  test("게임 중에 새로고침하면 같은 방으로 돌아와 다음 판을 할 수 있다", async ({
+  test("게임 중에 새로고침하면 하던 판으로 돌아와 끝까지 한다", async ({
     page,
     browser,
   }) => {
     test.setTimeout(GAME_DURATION + 90_000);
-    const { roomId, guest } = await setupHostAndGuest(page, browser);
+    const { guest } = await setupHostAndGuest(page, browser);
     await startGame(page, guest);
     await expect(guest.getByText("1/5")).toBeVisible({ timeout: 20_000 });
+    const gameUrl = guest.url();
 
     await guest.reload();
-    await guest.getByText("대기방으로 이동").click();
-    await expect(guest).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
+    await expect(guest).toHaveURL(gameUrl);
+    await expect(guest.getByText("1/5")).toBeVisible();
 
-    await expect(page.getByText("게임 결과")).toBeVisible({
-      timeout: GAME_DURATION,
-    });
-    await page.getByRole("button", { name: "한 판 더" }).click();
-    await page.waitForTimeout(AFTER_GRACE);
+    for (const player of [page, guest]) {
+      await expect(player.getByText("게임 결과")).toBeVisible({
+        timeout: GAME_DURATION,
+      });
+      await player.getByRole("button", { name: "한 판 더" }).click();
+    }
     await expect(page.getByText("2/6")).toBeVisible();
     await expect(guest.getByText("2/6")).toBeVisible();
 

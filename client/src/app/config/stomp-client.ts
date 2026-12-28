@@ -18,6 +18,8 @@ export const getClient = (): Client => {
       reconnectDelay: 5000,
       // 응답 없이 멈춘 연결을 끝없이 기다리지 않는다
       connectionTimeout: ENTER_TIMEOUT,
+      // 휴대폰에서 다른 앱에 다녀와 끊긴 소켓은 닫힐 때까지 기다리지 않고 버린다
+      discardWebsocketOnCommFailure: true,
     });
   }
   return client;

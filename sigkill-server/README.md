@@ -138,7 +138,7 @@ docker compose up --build
 
 ### 3) 비정상 종료 자동 퇴장 처리
 
-- 클라이언트가 `leave` 없이 연결이 끊기면 5초 동안 재연결을 기다린 뒤 서버가 자동으로 퇴장 처리
+- 클라이언트가 `leave` 없이 연결이 끊기면 30초 동안 재연결을 기다린 뒤 서버가 자동으로 퇴장 처리
 - 필요 시 `PLAYER_LEFT`, `HOST_CHANGED`를 기존 room topic으로 브로드캐스트
 - 이 경로에서는 game topic synthetic `GAME_LOADED`를 만들지 않음
 
@@ -150,6 +150,8 @@ docker compose up --build
   - 현재 해당 방 멤버가 아닌 사용자(미참가/다른 방 참가)
 - 사용자 큐는 허용 목록만 구독 가능:
   - `/user/queue/errors`
+  - `/user/queue/room`
+  - `/user/queue/game`
   - `/user/queue/pong`
 
 ### 5) 게임 타이머 전용 TaskScheduler

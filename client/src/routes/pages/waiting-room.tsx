@@ -35,10 +35,10 @@ export default function WaitingRoom() {
 
   return (
     <ArenaPage>
-      <header className="pointer-events-auto flex h-12 items-center gap-3">
+      <header className="pointer-events-auto flex h-12 items-center gap-2">
         <LeaveButton roomId={roomId} />
         <div className="mr-auto min-w-0">
-          <h1 className="font-display truncate text-2xl leading-tight">
+          <h1 className="font-display wide:text-2xl truncate text-lg leading-tight">
             {roomInfo?.roomTitle}
           </h1>
           {me && (

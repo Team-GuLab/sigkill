@@ -6,6 +6,7 @@ import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 import lombok.Getter;
 
 @Getter
@@ -17,6 +18,8 @@ public class Player extends BaseEntity {
     private final boolean isBot;
     private ReadyStatus readyStatus = ReadyStatus.NOT_READY;
     private JoinStatus joinStatus = JoinStatus.PENDING;
+    /** 연결이 끊긴 횟수. 끊길 때마다 새로 기다리려고 센다 */
+    private final AtomicInteger disconnectCount = new AtomicInteger();
     /**
      * 서 있는 칸(선택지 번호). 대기방에서 고른 자리가 게임과 다음 퀴즈까지 이어지고, 퀴즈가 끝날 때의 자리가 곧 답이다
      */
@@ -32,6 +35,14 @@ public class Player extends BaseEntity {
 
     public static Player create(User user, String roomId) {
         return new Player(user, roomId);
+    }
+
+    public int countDisconnect() {
+        return disconnectCount.incrementAndGet();
+    }
+
+    public boolean isLastDisconnect(int count) {
+        return disconnectCount.get() == count;
     }
 
     public boolean isIn(String roomId) {

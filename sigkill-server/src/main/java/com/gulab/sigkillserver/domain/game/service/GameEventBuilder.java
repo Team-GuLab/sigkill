@@ -1,6 +1,5 @@
 package com.gulab.sigkillserver.domain.game.service;
 
-import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.ChoiceSubmitEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameEndEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameLoadEvent;
@@ -27,8 +26,8 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizStartPayload;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizStartPlayerInfo;
 import com.gulab.sigkillserver.domain.game.model.Game;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
-import com.gulab.sigkillserver.domain.game.model.GamePlayerStatus;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,22 +37,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameEventBuilder {
 
-    public GameStartEvent toGameStartEvent(Game game, List<Player> players) {
-        List<QuizEndPlayerInfo> playerInfos = players.stream()
-                .map(player -> new QuizEndPlayerInfo(
-                        player.getUserId(),
-                        player.getNickname(),
-                        player.getLook(),
-                        GamePlayerStatus.ALIVE,
-                        QuizResult.NONE,
-                        0
-                ))
+    public GameStartEvent toGameStartEvent(Game game, List<GamePlayer> gamePlayers) {
+        List<QuizEndPlayerInfo> playerInfos = gamePlayers.stream()
+                .map(gamePlayer -> toQuizEndPlayerInfo(gamePlayer, QuizResult.NONE))
                 .toList();
         return GameStartEvent.of(
                 game.getRoomId(),
                 game.getGameId(),
                 new GameStartPayload(
-                        new GameStartQuizInfo(0, game.getTotalQuizCount()),
+                        new GameStartQuizInfo(game.getCurrentQuizIndex() + 1, game.getTotalQuizCount()),
                         playerInfos
                 )
         );
@@ -81,21 +73,18 @@ public class GameEventBuilder {
         );
     }
 
-    public QuizStartEvent toQuizStartEvent(
-            Game game,
-            Quiz quiz,
-            long quizStartTime,
-            List<QuizChoiceInfo> quizChoiceInfos,
-            List<Player> players
-    ) {
+    /**
+     * @param startTime 받는 사람이 풀기 시작하는 시각. 도중에 돌아온 사람은 퀴즈가 나온 시각보다 늦다
+     */
+    public QuizStartEvent toQuizStartEvent(Game game, Quiz quiz, long startTime, List<Player> players) {
         QuizStartInfo quizStartInfo = new QuizStartInfo(
                 quiz.quizId(),
                 game.getCurrentQuizIndex() + 1,
                 game.getTotalQuizCount(),
-                quizStartTime,
-                quizStartTime + GameConstants.QUIZ_COUNTDOWN_MILLIS,
+                startTime,
+                game.getQuizEndTime(),
                 quiz.question(),
-                quizChoiceInfos
+                toChoiceInfos(game, quiz)
         );
 
         List<QuizStartPlayerInfo> playerInfos = players.stream()
@@ -105,9 +94,18 @@ public class GameEventBuilder {
         return QuizStartEvent.of(
                 game.getRoomId(),
                 game.getGameId(),
-                quizStartTime,
+                startTime,
                 new QuizStartPayload(quizStartInfo, playerInfos)
         );
+    }
+
+    private List<QuizChoiceInfo> toChoiceInfos(Game game, Quiz quiz) {
+        QuizChoiceNumberMapping mapping = game.getChoiceNumberMappingOrThrow();
+        return quiz.choices().stream()
+                .map(choice -> new QuizChoiceInfo(
+                        mapping.findNumberByChoiceId(choice.choiceId()).orElseThrow(), choice.text()))
+                .sorted(Comparator.comparingInt(QuizChoiceInfo::number))
+                .toList();
     }
 
     public ChoiceSubmitEvent toChoiceSubmitEvent(

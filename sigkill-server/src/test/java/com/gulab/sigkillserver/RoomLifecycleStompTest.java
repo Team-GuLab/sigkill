@@ -49,7 +49,7 @@ class RoomLifecycleStompTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     /**
-     * 연결이 끊긴 플레이어를 내보내는 5초보다 넉넉히 긴 시간
+     * 연결이 끊긴 플레이어를 내보내는 시간(테스트 설정 5초)보다 넉넉히 긴 시간
      */
     private static final Duration AFTER_GRACE = Duration.ofSeconds(7);
 
@@ -63,7 +63,7 @@ class RoomLifecycleStompTest {
     private SimpUserRegistry userRegistry;
 
     @Test
-    void 연결이_끊겨도_5초_안에_다시_연결하면_방에_남는다() throws Exception {
+    void 연결이_끊겨도_대기_시간_안에_다시_연결하면_방에_남는다() throws Exception {
         // given
         Client host = new Client();
         String roomId = host.createRoom(6);
@@ -190,6 +190,41 @@ class RoomLifecycleStompTest {
         host.waitForGameEnd();
         host.waitForMessage("PLAYER_LEFT", guest);
         assertThat(host.playerIdsInRoom(roomId)).containsExactly(host.userId);
+    }
+
+    @Test
+    void 게임_중에_끊겼다_돌아오면_같은_판에서_풀던_문제를_이어서_푼다() throws Exception {
+        // given
+        Client host = new Client();
+        Client guest = new Client();
+        String roomId = startGame(host, guest);
+        host.loadGame();
+        guest.loadGame();
+        JsonNode quizStart = guest.waitForMessage("QUIZ_START");
+
+        // when
+        guest.disconnect();
+        guest.received.clear();
+        guest.enter(roomId);
+        guest.loadGame();
+
+        // then
+        JsonNode resumed = guest.waitForMessage("QUIZ_START");
+        JsonNode quiz = resumed.path("payload").path("quiz");
+        JsonNode originalQuiz = quizStart.path("payload").path("quiz");
+        assertThat(resumed.path("gameId")).isEqualTo(quizStart.path("gameId"));
+        assertThat(quiz.path("quizId")).isEqualTo(originalQuiz.path("quizId"));
+        assertThat(quiz.path("choices")).isEqualTo(originalQuiz.path("choices"));
+        assertThat(quiz.path("endTime")).isEqualTo(originalQuiz.path("endTime"));
+        assertThat(quiz.path("startTime").asLong()).isGreaterThan(originalQuiz.path("startTime").asLong());
+
+        guest.sendJson("/app/game/submit", Map.of("gameId", resumed.path("gameId").asLong(),
+                "quizId", quiz.path("quizId").asLong(), "choiceNumber", 2));
+        host.waitForMessage("CHOICE_SUBMIT");
+        guest.waitForMessage("QUIZ_END");
+        // 돌아온 사람에게만 보내고 남아 있던 사람의 화면은 건드리지 않는다
+        assertThat(host.count("GAME_START")).isEqualTo(1);
+        assertThat(host.count("QUIZ_START")).isEqualTo(1);
     }
 
     @Test
@@ -364,6 +399,7 @@ class RoomLifecycleStompTest {
         void enter(String roomId) throws Exception {
             session = connect();
             subscribe("/user/queue/errors");
+            subscribe("/user/queue/room");
             subscribe("/topic/room/" + roomId);
             send("/app/room/join", roomId);
             send("/app/room/snapshot", roomId);
@@ -372,6 +408,7 @@ class RoomLifecycleStompTest {
         void loadGame() throws Exception {
             long gameId = waitForMessage("GAME_START").path("gameId").asLong();
             subscribe("/topic/game/" + gameId);
+            subscribe("/user/queue/game");
             sendJson("/app/game/load", Map.of("gameId", gameId));
         }
 

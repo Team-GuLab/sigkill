@@ -27,6 +27,8 @@ management:
         enabled: true
 
 app:
+  # 연결이 끊긴 플레이어를 방에서 내보내기 전에 기다리는 시간. 휴대폰에서 초대 링크를 보내고 돌아올 수 있게 한다
+  disconnect-grace: 30s
   # 비어 있으면 관리자 로그인을 막는다
   admin-password: ${ADMIN_PASSWORD:}
   # 이용 기록. 배포해도 남도록 서버의 로그 폴더에 둔다

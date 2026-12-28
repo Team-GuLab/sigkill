@@ -60,6 +60,24 @@ public class Game {
         this.choiceNumberMapping = choiceNumberMapping;
     }
 
+    /**
+     * 첫 퀴즈가 나왔는지 여부
+     */
+    public boolean hasStarted() {
+        return currentQuizIndex >= 0;
+    }
+
+    /**
+     * 지금 답을 고를 수 있는 퀴즈가 있는지 여부
+     */
+    public boolean isQuizActive() {
+        return choiceNumberMapping != null;
+    }
+
+    public long getQuizEndTime() {
+        return quizStartTime + GameConstants.QUIZ_COUNTDOWN_MILLIS;
+    }
+
     public void endQuiz() {
         this.choiceNumberMapping = null;
     }
@@ -84,9 +102,6 @@ public class Game {
     }
 
     public boolean hasExceededDeadline(long submitTime) {
-        long deadline = quizStartTime
-                + GameConstants.QUIZ_COUNTDOWN_MILLIS
-                + GameConstants.QUIZ_ANSWER_ALLOWANCE_MILLIS;
-        return submitTime > deadline;
+        return submitTime > getQuizEndTime() + GameConstants.QUIZ_ANSWER_ALLOWANCE_MILLIS;
     }
 }

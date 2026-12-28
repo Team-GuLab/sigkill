@@ -29,6 +29,7 @@ import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -105,8 +106,8 @@ class WaitingBotRoomCleanupServiceTest {
     @Test
     void waiting_bot_only_room은_leaveRoom_경로로_끝까지_정리된다() {
         // given
-        var botHost = botUserService.createBotUser();
-        var botGuest = botUserService.createBotUser();
+        var botHost = botUserService.createBotUser(Set.of());
+        var botGuest = botUserService.createBotUser(Set.of());
         Room room = Room.create("1456", "봇 방", botHost.getUserId(), 6);
         roomRepository.save(room);
         playerRepository.create(activePlayer(botHost.getUserId(), room.getRoomId(), botHost.getNickname()));
@@ -134,8 +135,8 @@ class WaitingBotRoomCleanupServiceTest {
     @Test
     void waiting_bot_only_room이_드레인_예약되면_closing_상태가_되어_새_입장이_거부된다() {
         // given
-        var botHost = botUserService.createBotUser();
-        var botGuest = botUserService.createBotUser();
+        var botHost = botUserService.createBotUser(Set.of());
+        var botGuest = botUserService.createBotUser(Set.of());
         User human = createGuestUser("human-session", "사람");
         Room room = Room.create("1457", "닫히는 봇 방", botHost.getUserId(), 6);
         roomRepository.save(room);
@@ -159,8 +160,8 @@ class WaitingBotRoomCleanupServiceTest {
     @Test
     void drainRoom_실패시_retry를_스케줄해_정리를_재개한다() {
         // given
-        var botHost = botUserService.createBotUser();
-        var botGuest = botUserService.createBotUser();
+        var botHost = botUserService.createBotUser(Set.of());
+        var botGuest = botUserService.createBotUser(Set.of());
         Room room = Room.create("1458", "재시도 봇 방", botHost.getUserId(), 6);
         roomRepository.save(room);
         playerRepository.create(activePlayer(botHost.getUserId(), room.getRoomId(), botHost.getNickname()));

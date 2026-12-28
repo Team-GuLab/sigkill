@@ -8,7 +8,7 @@ import { handleRoomMessage } from "@/api/room/handle-room-message";
 import { subscribeError } from "@/api/error/subscribe-error";
 import { handleErrorMessage } from "@/api/error/handle-error-message";
 import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
-import { useGameTransition } from "@/store/game-store";
+import { useGameStore, useGameTransition } from "@/store/game-store";
 import { useUserStore } from "@/store/user-store";
 import { useResetRoom } from "@/store/room-store";
 import {
@@ -22,6 +22,9 @@ const RETRY_DELAY = 1000;
 const MAX_RETRY = 8;
 const RECONNECT_TOAST_ID = "room-reconnect";
 
+const showReconnecting = () =>
+  toast.loading("다시 연결하는 중", { id: RECONNECT_TOAST_ID });
+
 interface UseSubscribeRoomProps {
   roomId: string | undefined;
 }
@@ -30,6 +33,7 @@ interface UseSubscribeRoomProps {
  * 대기방 입장과 구독 관리
  * - 새로고침하거나 주소로 바로 들어와도 참가할 수 있게 연결하기 전에 먼저 입장을 요청한다
  * - 연결이 끊기면 서버가 잠시 자리를 남겨두므로, 방 목록으로 보내지 않고 다시 연결한다
+ * - 게임 중에 끊겨도 여기로 와서 다시 연결하면 서버가 하던 게임을 다시 알려준다
  */
 export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
   const navigate = useNavigate();
@@ -60,7 +64,7 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
         return;
       }
       retryCount++;
-      toast.loading("다시 연결하는 중", { id: RECONNECT_TOAST_ID });
+      showReconnecting();
       clearTimeout(retryTimer);
       retryTimer = setTimeout(enter, RETRY_DELAY);
     };
@@ -82,12 +86,11 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
         return;
       }
 
-      // 비정상 종료 감지
-      getClient().onWebSocketClose = event => {
-        if (event.code === 1000) return;
+      // 우리가 끊은 것이 아니면 다시 연결한다. 종료 코드는 정상이어도 상대가 끊은 것일 수 있다
+      getClient().onWebSocketClose = () => {
+        if (!getClient().active) return;
         if (isTransitioningToGame.current) {
-          // 게임 중에 끊기면 서버는 방에서 내보내지 않으므로 대기방으로 돌아가 다시 연결한다
-          toast.error("연결이 끊겨 대기방으로 돌아왔습니다.");
+          showReconnecting();
           navigate(ROUTE_GENERATORS.WAITING_ROOM(roomId), { replace: true });
           return;
         }
@@ -96,6 +99,8 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
 
       roomUnsubscribe.current = subscribeRoom(roomId, message => {
         if (message.type === "GAME_START") {
+          // 시작하는 순간에 돌아오면 같은 게임을 두 번 알려줄 수 있다
+          if (useGameStore.getState().gameId === message.gameId) return;
           isTransitioningToGame.current = true;
           transition({
             type: "GAME_START",
@@ -110,7 +115,7 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
           });
           return;
         }
-        if (message.type === "ROOM_SNAPSHOT" && retryCount > 0) {
+        if (message.type === "ROOM_SNAPSHOT") {
           retryCount = 0;
           toast.dismiss(RECONNECT_TOAST_ID);
         }

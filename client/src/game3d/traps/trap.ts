@@ -6,8 +6,8 @@ import type { Point } from "../layout";
 
 /** 함정이 등장한 뒤 실제로 타격하기까지 걸리는 시간(초) */
 export const STRIKE_DELAY = 0.7;
-const LEAVE_AT = 1.7;
-export const TRAP_DURATION = 2.1;
+const LEAVE_AT = 1.5;
+export const TRAP_DURATION = 1.8;
 
 export interface TrapTarget {
   /** 타격 지점 */

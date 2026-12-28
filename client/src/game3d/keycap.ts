@@ -5,7 +5,13 @@ import {
   SRGBColorSpace,
   Vector2,
 } from "three";
-import { KEY_DEPTH, KEY_HEIGHT, KEY_WIDTH, type Point } from "./layout";
+import {
+  IS_PORTRAIT,
+  KEY_DEPTH,
+  KEY_HEIGHT,
+  KEY_WIDTH,
+  type Point,
+} from "./layout";
 import { CAP, CAP_TEXT, CORRECT, MINE, WRONG, ZONES } from "./palette";
 import { addMesh, createLoft, paintCap } from "./shapes";
 
@@ -13,11 +19,20 @@ export type KeyTone = "NEUTRAL" | "SELECTED" | "CORRECT" | "WRONG";
 
 const FONT = `"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
 const PIXELS_PER_UNIT = 180;
-const TEXT_AREA_HEIGHT = 190;
+/** 비스듬히 보여 납작해지는 만큼 글자를 세로로 늘이는 배율 */
+const TEXT_STRETCH = IS_PORTRAIT ? 1 : 1.2;
+/** 색을 구분하기 어려워도 알 수 있게, 정답을 공개하면 번호를 대신하는 표시 */
+const MARKS: Partial<Record<KeyTone, string>> = { CORRECT: "✓", WRONG: "×" };
 
 // 옆면을 비스듬히 깎은 만큼 윗면이 작다
 const TOP_WIDTH = KEY_WIDTH - 0.46;
 const TOP_DEPTH = KEY_DEPTH - 0.46;
+/** 캐릭터가 서는 뒤쪽을 뺀, 선지가 들어가는 앞쪽의 높이(px) */
+const TEXT_AREA_HEIGHT = TOP_DEPTH * PIXELS_PER_UNIT - 350;
+const MAX_FONT_SIZE = Math.min(138, Math.floor(TEXT_AREA_HEIGHT / 2));
+/** 이 크기로 한 줄에 들어가면 줄을 나누지 않는다 */
+const ONE_LINE_FONT_SIZE = 96;
+const LINE_HEIGHT = 1.15;
 const STIFFNESS = 420;
 const DAMPING = 24;
 
@@ -71,7 +86,7 @@ const wrapText = (
     }
     const breakAt = line.lastIndexOf(" ");
     lines.push(breakAt > 0 ? line.slice(0, breakAt) : line);
-    line = (breakAt > 0 ? line.slice(breakAt + 1) : "") + char;
+    line = ((breakAt > 0 ? line.slice(breakAt + 1) : "") + char).trimStart();
   }
   return [...lines, line.trim()].filter(Boolean);
 };
@@ -143,8 +158,8 @@ export class Keycap {
 
     const { width, height } = this.canvas;
     const zone = ZONES[(this.zone - 1) % ZONES.length];
-    const neutral = { skirt: zone.skirt, mark: zone.number, cap: CAP };
-    const { skirt, mark, cap } = {
+    const neutral = { skirt: zone.skirt, cap: CAP };
+    const { skirt, cap } = {
       NEUTRAL: neutral,
       SELECTED: neutral,
       CORRECT,
@@ -156,59 +171,53 @@ export class Keycap {
 
     paintCap(context, cap, skirt, tone === "NEUTRAL" ? "30" : "70");
 
-    context.strokeStyle = tone === "SELECTED" ? MINE : mark;
-    context.lineCap = "round";
-    context.lineJoin = "round";
     if (tone === "SELECTED") {
+      context.strokeStyle = MINE;
       context.lineWidth = 14;
       context.beginPath();
       context.roundRect(20, 20, width - 40, height - 40, 56);
       context.stroke();
-    } else if (tone !== "NEUTRAL") {
-      // 색을 구분하기 어려워도 알 수 있도록 모양으로도 표시한다
-      const lines =
-        tone === "CORRECT"
-          ? [[-140, 86, -108, 118, -52, 52]]
-          : [
-              [-124, 54, -60, 118],
-              [-60, 54, -124, 118],
-            ];
-      context.lineWidth = 20;
-      context.beginPath();
-      for (const line of lines) {
-        for (let i = 0; i < line.length; i += 2) {
-          if (i === 0) context.moveTo(width + line[i], line[i + 1]);
-          else context.lineTo(width + line[i], line[i + 1]);
-        }
-      }
-      context.stroke();
     }
 
-    // 키캡 각인처럼 왼쪽 위에 번호
-    context.fillStyle = mark;
-    context.font = `900 104px ${FONT}`;
-    context.textBaseline = "top";
-    context.textAlign = "left";
-    context.fillText(String(this.zone), 48, 42);
+    // 캐릭터에 가리지 않도록 번호도 선지와 함께 앞쪽에 적는다
+    const mark = MARKS[tone] ?? `${this.zone}.`;
+    this.drawText(context, text ? `${mark}\u00a0${text}` : String(this.zone));
+    this.texture.needsUpdate = true;
+  }
 
-    // 선지는 아래쪽 영역에 들어갈 때까지 글자를 줄인다 (긴 선지는 세 줄)
-    let fontSize = 90;
+  /** 캐릭터가 서지 않는 앞쪽에 선지를 적는다 */
+  private drawText(context: CanvasRenderingContext2D, text: string) {
+    const { width, height } = this.canvas;
+    const maxWidth = width - 80;
+    const isTooLong = (word: string) =>
+      context.measureText(word).width > maxWidth;
+    context.font = `800 ${ONE_LINE_FONT_SIZE}px ${FONT}`;
+    const canBeOneLine = !isTooLong(text);
+    let fontSize = MAX_FONT_SIZE;
     let lines: string[];
+    // 단어가 잘리지 않고 영역에 들어갈 때까지 줄인다. 짧은 선지는 한 줄, 긴 선지는 세 줄까지 된다
     do {
       fontSize -= 6;
       context.font = `800 ${fontSize}px ${FONT}`;
-      lines = wrapText(context, text, width - 90);
-    } while (lines.length * fontSize > TEXT_AREA_HEIGHT && fontSize > 36);
+      lines = wrapText(context, text, maxWidth);
+    } while (
+      fontSize > 36 &&
+      ((canBeOneLine && lines.length > 1) ||
+        lines.length * fontSize * LINE_HEIGHT * TEXT_STRETCH >
+          TEXT_AREA_HEIGHT ||
+        text.split(" ").some(isTooLong))
+    );
 
     context.fillStyle = CAP_TEXT;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    const lineHeight = fontSize * 1.15;
+    context.save();
+    context.translate(width / 2, height - 30 - TEXT_AREA_HEIGHT / 2);
+    context.scale(1, TEXT_STRETCH);
     lines.forEach((line, index) => {
-      const offset = (index - (lines.length - 1) / 2) * lineHeight;
-      context.fillText(line, width / 2, height - 128 + offset);
+      const offset = (index - (lines.length - 1) / 2) * fontSize * LINE_HEIGHT;
+      context.fillText(line, 0, offset);
     });
-
-    this.texture.needsUpdate = true;
+    context.restore();
   }
 }

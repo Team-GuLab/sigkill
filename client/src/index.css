@@ -7,6 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 /* 3D 경기장 양옆이 비는 가로로 넓은 화면 */
 @custom-variant wide (@media (min-aspect-ratio: 8/5));
+@custom-variant max-wide (@media not (min-aspect-ratio: 8/5));
 
 :root {
   --background: #f4f8fa;
