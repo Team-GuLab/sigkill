@@ -5,6 +5,7 @@ import { updateUser } from "@/api/user";
 import type { User } from "@/api/user/types";
 import FormDialog from "@/components/common/form-dialog";
 import { MAX_NICKNAME_LENGTH } from "@/constants/user";
+import { hasProfanity } from "@/lib/profanity";
 import LookPicker from "./look-picker";
 import { useSetUser } from "@/store/user-store";
 import { LabeledInput } from "@/ui/input";
@@ -32,12 +33,20 @@ export default function ProfileEditModal({
     },
   });
 
+  const handleSubmit = () => {
+    if (hasProfanity(nickname)) {
+      toast.error("이름에 쓸 수 없는 말이 들어 있습니다");
+      return;
+    }
+    mutate({ nickname: nickname.trim(), look });
+  };
+
   return (
     <FormDialog
       title="캐릭터 꾸미기"
       submitText="저장하기"
       isSubmitDisabled={isPending || !nickname.trim()}
-      onSubmit={() => mutate({ nickname: nickname.trim(), look })}
+      onSubmit={handleSubmit}
       onClose={onClose}
     >
       <LookPicker look={look} onChange={setLook} />

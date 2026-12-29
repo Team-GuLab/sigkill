@@ -27,6 +27,26 @@ test.describe("방 목록 화면", () => {
     ).toBeVisible();
   });
 
+  test("욕설이 들어간 이름과 방 제목은 쓸 수 없다", async ({ page }) => {
+    await login(page);
+    await page.getByRole("button", { name: "방 생성" }).click();
+    await page.getByLabel("방 제목").fill("시1발 들어와");
+    await page.getByRole("button", { name: "생성하기" }).click();
+    await expect(
+      page.getByText("방 제목에 쓸 수 없는 말이 들어 있습니다"),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/rooms$/);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "캐릭터 꾸미기" }).click();
+    await page.getByLabel("이름", { exact: true }).fill("병신");
+    await page.getByRole("button", { name: "저장하기" }).click();
+    await expect(
+      page.getByText("이름에 쓸 수 없는 말이 들어 있습니다"),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+
   test("빠른 시작은 들어갈 방이 없으면 봇이 있는 방을 만든다", async ({
     page,
   }) => {
@@ -87,6 +107,7 @@ test.describe("방 목록 화면", () => {
         playerCount: i + 1,
         capacity: 6,
         status: "WAITING",
+        canJoin: i + 1 < 6,
       }));
       await page.route("**/api/v1/rooms?*", async route => {
         const response = await route.fetch();
@@ -108,6 +129,8 @@ test.describe("방 목록 화면", () => {
       await expect(
         page.getByRole("button", { name: "빠른 시작" }),
       ).toBeInViewport({ ratio: 1 });
+      // 글꼴이 늦게 적용되면 줄이 높아진다
+      await page.evaluate(() => document.fonts.load("1rem Jua", "방 0"));
       const overflow = await page.evaluate(() =>
         [document.documentElement, document.querySelector("main")!].map(
           element => element.scrollHeight - element.clientHeight,
