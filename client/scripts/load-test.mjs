@@ -454,10 +454,13 @@ const findBottleneck = (result, baseline) => {
       ? "서버 컴퓨터 전체 (nginx까지 멈춤)"
       : "게임 서버가 꺼졌다 켜짐 (메모리 부족 의심)";
   }
-  if (file && api) return "서버 컴퓨터 전체 (CPU나 네트워크 부족)";
-  if (file || fresh || (!api && !socket && result.errors["웹소켓 연결 실패"])) {
+  // 이미 연결된 웹소켓은 멀쩡한데 새 요청만 거절된다
+  const isRefusing = Object.values(result.probes).some((p) => p.failures > 1);
+  if (!socket && (isRefusing || result.errors["웹소켓 연결 실패"])) {
     return "nginx (연결 수 한도)";
   }
+  if (file && api) return "서버 컴퓨터 전체 (CPU나 네트워크 부족)";
+  if (file || fresh) return "nginx";
   if (api && socket) return "게임 서버 전체 (CPU나 메모리 정리)";
   if (api) return "게임 서버의 HTTP 처리";
   if (socket || result.moves.length > 0) {
