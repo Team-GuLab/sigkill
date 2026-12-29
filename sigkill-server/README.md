@@ -91,86 +91,6 @@ docker compose up --build
   - 방 입장
   - 응답 `result` 형식은 방 생성과 동일하게 `{"room": {...}}`
 
-## STOMP 기능
-
-### 연결 규칙
-
-- Endpoint: `/ws`
-- App Prefix: `/app`
-- Broker Prefix: `/topic`, `/queue`
-- 인증 기준 쿠키: `JSESSIONID`
-
-### Room 명령
-
-- `SEND /app/room/join`
-- `SEND /app/room/bot`
-- `SEND /app/room/leave`
-- `SEND /app/room/ready`
-- `SEND /app/room/unready`
-
-### 구독 채널
-
-- Room 브로드캐스트: `SUBSCRIBE /topic/room/{roomId}`
-- 사용자 에러: `SUBSCRIBE /user/queue/errors`
-- 사용자 pong: `SUBSCRIBE /user/queue/pong`
-
-### 이벤트 타입
-
-- `PLAYER_JOIN`
-- `PLAYER_LEFT`
-- `HOST_CHANGED`
-- `PLAYER_READY`
-- `PLAYER_UNREADY`
-- `PONG`
-- `ERROR` (예외 응답 type)
-
-## 최근 추가된 실시간 안정성 기능
-
-### 1) STOMP Heartbeat
-
-- `SimpleBroker` heartbeat 활성화
-- 값: `10000ms / 10000ms` (server->client / client->server)
-
-### 2) Ping / Pong
-
-- `SEND /app/ping` -> `SUBSCRIBE /user/queue/pong`
-- 응답 필드: `type`, `userId`, `serverTime(epoch milliseconds)`
-
-### 3) 비정상 종료 자동 퇴장 처리
-
-- 클라이언트가 `leave` 없이 연결이 끊기면 30초 동안 재연결을 기다린 뒤 서버가 자동으로 퇴장 처리
-- 필요 시 `PLAYER_LEFT`, `HOST_CHANGED`를 기존 room topic으로 브로드캐스트
-- 이 경로에서는 game topic synthetic `GAME_LOADED`를 만들지 않음
-
-### 4) SUBSCRIBE 인가 강화
-
-- `/topic/room/{roomId}` 구독 허용:
-  - 현재 해당 방 멤버
-- `/topic/room/{roomId}` 구독 거부:
-  - 현재 해당 방 멤버가 아닌 사용자(미참가/다른 방 참가)
-- 사용자 큐는 허용 목록만 구독 가능:
-  - `/user/queue/errors`
-  - `/user/queue/room`
-  - `/user/queue/game`
-  - `/user/queue/pong`
-
-### 5) 게임 타이머 전용 TaskScheduler
-
-- 게임 라운드 타이머 용도로 별도 스케줄러 빈 사용
-- 빈 이름: `gameTaskScheduler`
-- 구현 클래스: `ThreadPoolTaskScheduler`
-- 설정값:
-  - `poolSize = 4`
-  - `threadNamePrefix = game-task-`
-
-### 6) 봇 가상 플레이어
-
-- `/app/room/bot`은 방장만 호출 가능하며, 성공 시 room topic에 `PLAYER_JOIN` 뒤 지연된 `PLAYER_READY`가 순서대로 브로드캐스트됩니다.
-- 봇은 별도 규칙 객체가 아니라 기존 `joinRoom`, `confirmJoin`, `readyPlayer`, `loadGame`, `submitChoice`, `leaveRoom` 서비스 경로를 그대로 호출합니다.
-- `GAME_LOADED`는 사람/봇의 실제 `loadGame()` 결과만 브로드캐스트되며, 퇴장/연결 종료 후 보정용 synthetic 이벤트는 없습니다.
-- 마지막 사람이 나가거나 `GAME_END` 후 사람 없이 봇만 남으면 방은 내부적으로 closing 상태가 되고, 새 입장은 `ROOM_CLOSING`으로 거부됩니다.
-- `GAME_END` 후 사람이 남아 있으면 봇은 다시 `PLAYER_READY`를 브로드캐스트하고, 사람이 없으면 bot-only waiting room을 기존 `leaveRoom()` 경로로 정리합니다.
-
 ## Docker 실행 기본값
 
 JVM 옵션은 [`Dockerfile`](./Dockerfile) 한 곳에서 정합니다.
@@ -178,51 +98,14 @@ JVM 옵션은 [`Dockerfile`](./Dockerfile) 한 곳에서 정합니다.
 - 힙 `-Xmx384m`, `SerialGC`, 컨테이너 제한 `768m`. 40개 방(사람과 봇 240명)이 동시에 플레이할 때 약 220MB를 씁니다
 - 로그 폴더: `/var/log/sigkill`
 
-## 자동배포(GitHub Actions) 메모
+## 자동 배포
 
-- 워크플로 파일:
-  - dev: [`../.github/workflows/deploy-sigkill-server-develop.yml`](../.github/workflows/deploy-sigkill-server-develop.yml)
-  - prod: [`../.github/workflows/deploy-sigkill-server-main.yml`](../.github/workflows/deploy-sigkill-server-main.yml)
-- 배포용 compose 폴더:
-  - dev: [`./deploy/dev/docker-compose.yml`](./deploy/dev/docker-compose.yml)
-  - prod app: [`./deploy/prod/app/docker-compose.yml`](./deploy/prod/app/docker-compose.yml)
-- Docker 이미지 태그:
-  - 공통: `sha-<git sha>`
-  - `develop` 브랜치: `develop`
-  - `main` 브랜치: `latest`
+[`deploy-sigkill-server.yml`](../.github/workflows/deploy-sigkill-server.yml)이 이미지를 만들고 [`deploy/docker-compose.yml`](./deploy/docker-compose.yml)로 서버를 다시 켭니다. 8080 포트는 같은 서버의 nginx만 접속할 수 있습니다.
 
-### `develop` 브랜치
+| 브랜치 | 서버 | 이미지 태그 | 필요한 GitHub Secrets |
+|---|---|---|---|
+| `develop` | dev | `develop`, `sha-<git sha>` | `OCI_DEV_HOST`, `ADMIN_PASSWORD_DEV` |
+| `main` | 운영 | `latest`, `sha-<git sha>` | `PROD_WAS_HOST`, `ADMIN_PASSWORD_PROD` |
 
-- 대상 인스턴스: 테스트용 dev 인스턴스
-- 업로드 파일: [`./deploy/dev/docker-compose.yml`](./deploy/dev/docker-compose.yml)
-- 배포 방식: `SPRING_PROFILES_ACTIVE=dev`를 명시한 뒤 `docker compose up -d --remove-orphans`
-- 기동 서비스:
-  - `sigkill-server`
-
-필요 GitHub Secrets:
-
-- `OCI_DEV_HOST`
-- `OCI_USER`
-- `OCI_SSH_KEY`
-- `ADMIN_PASSWORD_DEV`
-  - 관리자 페이지 비밀번호. 영문과 숫자만 쓴다. 없으면 관리자 로그인만 막힌다
-- `DOCKERHUB_USERNAME`
-- `DOCKERHUB_TOKEN`
-
-### `main` 브랜치
-
-- 대상 인스턴스:
-  - Spring Boot 앱: `was-1`
-- 업로드 파일: [`./deploy/prod/app/docker-compose.yml`](./deploy/prod/app/docker-compose.yml)
-- 배포 방식:
-  - 앱은 `was-1`에서 단독 기동
-  - 앱 컨테이너는 원격 `docker login` 후 `SPRING_PROFILES_ACTIVE=prod docker compose up --pull always --remove-orphans`로 갱신
-
-필요 GitHub Secrets:
-
-- `PROD_WAS_HOST`
-- `OCI_USER`
-- `OCI_SSH_KEY`
-- `ADMIN_PASSWORD_PROD`
-- `DOCKERHUB_USERNAME`
-- `DOCKERHUB_TOKEN`
+`OCI_USER`, `OCI_SSH_KEY`, `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`은 함께 씁니다.
+관리자 페이지 비밀번호(`ADMIN_PASSWORD_*`)는 영문과 숫자만 씁니다. 없으면 관리자 로그인만 막힙니다.

@@ -10,7 +10,7 @@ interface GameBroadcastMessage<T extends string, P> {
 }
 
 // 게임 초기 정보
-export interface QuizInfo {
+interface QuizInfo {
   currentQuizIndex: number;
   totalQuizCount: number;
 }
@@ -65,7 +65,7 @@ export interface QuizDetail {
 }
 
 // 플레이어별 게임 초기화 완료 상태
-export interface GameLoadedPlayer {
+interface GameLoadedPlayer {
   userId: number;
   nickname: string;
   isLoaded: boolean;

@@ -20,7 +20,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,prometheus
+        include: health
   endpoint:
     health:
       probes:
@@ -41,5 +41,4 @@ app:
       - /api/v1/feedback
       - /actuator/health
       - /actuator/health/**
-      - /actuator/prometheus
       - /ws/**

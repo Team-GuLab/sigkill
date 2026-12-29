@@ -2,7 +2,7 @@ import type { SceneSound } from "@/game3d/types";
 import { MUSIC, type MusicName } from "@/lib/music";
 import { useSoundStore } from "@/store/sound-store";
 
-export type SoundName = SceneSound | "SELECT";
+type SoundName = SceneSound | "SELECT";
 
 export interface Voice {
   /** noise는 바람·타격·금속처럼 음정이 없는 소리 */

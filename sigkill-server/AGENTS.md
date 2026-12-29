@@ -60,6 +60,8 @@
 - 있어야 하는 대상은 저장소의 `getOrThrow`로 찾는다. 방 안의 플레이어는 `PlayerRepository.getInRoomOrThrow`
 - 방장 여부, 입장 가능 여부, 점수 반영처럼 한 객체의 값으로 정해지는 규칙은 서비스가 아니라 모델(`Room`, `Player`, `Game`, `GamePlayer`)에 둔다
 - 방 하나당 게임 하나이므로 상태를 변경하는 모든 연산(방 입장/퇴장/준비/이동, 게임 시작/로드/퀴즈 시작/제출/종료)은 `roomId` 단위 락으로 직렬화 (`RoomLockManager`). 방 번호 형식도 여기서 검사한다
+- 방 이벤트(`/topic/room/{roomId}`)는 상태를 바꾼 락 안에서 보낸다. 밖에서 보내면 퇴장 안내보다 예전 참가자 목록이 늦게 도착해 나간 사람이 화면에 남는다
+- 입장은 `reserveJoin`(PENDING) → `confirmJoin`(ACTIVE) 두 단계다. 사용자마다 유효한 예약은 하나이고, 같은 방에 다시 예약하면 만료를 늘리지 않고 그대로 성공한다
 - `RoomLockManager`는 roomId(1000~9999)를 인덱스로 변환한 `ReentrantLock` 배열로 구현
 
 ## Coding Style & Naming Conventions
@@ -77,10 +79,6 @@
 - Use channel-based MDC for log separation:
     - REST: `channel=REST` via `RestMdcFilter`
     - WebSocket/STOMP: `channel=WS` via `StompHandler` and `StompEventListener`
-- Use metrics-first for performance measurement:
-    - REST RPS/RPM: use Actuator `http.server.requests` metrics
-    - WS traffic: use `sigkill.stomp.frames.total{command=...}` counter
-    - Prometheus scrape endpoint: `/actuator/prometheus`
 - Do not emit per-request `INFO` logs from REST controllers for polling/read APIs.
 - Log level guideline:
     - Success: `INFO` only for state-changing operations (create/join/leave/ready/start/end)
@@ -95,6 +93,7 @@
 - JUnit 5 + Spring Boot Test + AssertJ
 - `@Nested`, 명시적 Given/When/Then 주석
 - 테스트명은 서술형(이 저장소는 underscore + 한국어 스타일 사용)
+- 동시성은 `ConsistencyRulesIntegrationTest`에서 `runConcurrently(...)`로 재현한다. 누가 먼저 성공했는지가 아니라 정원, 유일성 같은 최종 상태를 저장소까지 확인한다
 - 핵심 비즈니스 로직의 정상/예외/경계 케이스 모두 커버
 
 ## Analytics & Admin Rules

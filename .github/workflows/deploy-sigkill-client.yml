@@ -1,0 +1,101 @@
+name: Deploy sigkill-client
+
+run-name: Deploy sigkill-client (${{ github.ref_name == 'main' && 'prod' || 'dev' }})
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+    paths:
+      - client/**
+      - .github/workflows/deploy-sigkill-client.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# main은 운영, 나머지는 dev에 배포한다.
+# 운영 비밀값이 비었을 때 dev 값을 쓰지 않도록 값이 아니라 이름을 고른다
+env:
+  WS_URL: ${{ secrets[github.ref_name == 'main' && 'VITE_WS_URL_PROD' || 'VITE_WS_URL_DEV'] }}
+  APP_DOMAIN: ${{ github.ref_name == 'main' && 'https://sigkill-quiz.kr' || 'https://dev.sigkill-quiz.kr' }}
+  DEPLOY_HOST: ${{ secrets[github.ref_name == 'main' && 'PROD_WAS_HOST' || 'OCI_DEV_HOST'] }}
+  SSH_USER: ${{ secrets.OCI_USER }}
+  SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+
+jobs:
+  deploy:
+    name: Build and deploy client
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate secrets
+        run: |
+          for name in WS_URL DEPLOY_HOST SSH_USER SSH_KEY; do
+            [ -n "${!name}" ] || { echo "${name} secret is required"; exit 1; }
+          done
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: client
+        run: pnpm install --frozen-lockfile
+
+      - name: Build client
+        working-directory: client
+        env:
+          VITE_WS_URL: ${{ env.WS_URL }}
+          VITE_APP_DOMAIN: ${{ env.APP_DOMAIN }}
+        run: pnpm build
+
+      - name: Copy build to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ env.DEPLOY_HOST }}
+          username: ${{ env.SSH_USER }}
+          key: ${{ env.SSH_KEY }}
+          source: client/dist/,client/nginx/static-files.conf
+          target: /tmp/sigkill-client/
+          strip_components: 1
+
+      - name: Swap static files and reload nginx
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ env.DEPLOY_HOST }}
+          username: ${{ env.SSH_USER }}
+          key: ${{ env.SSH_KEY }}
+          script: |
+            set -e
+
+            DEPLOY_DIR=/var/www/sigkill/html
+            STAGING_DIR=/tmp/sigkill-client
+
+            # 새 파일이 없으면 지금 화면을 지우지 않고 멈춘다
+            test -f "$STAGING_DIR/dist/index.html"
+            sudo mkdir -p "$(dirname "$DEPLOY_DIR")"
+            sudo rm -rf "$DEPLOY_DIR"
+            sudo mv "$STAGING_DIR/dist" "$DEPLOY_DIR"
+
+            # 서버와 맞지 않는 설정이면 이 설정 없이 배포를 이어간다
+            NGINX_CONF=/etc/nginx/conf.d/sigkill-static-files.conf
+            if ! { sudo install -m 644 "$STAGING_DIR/nginx/static-files.conf" "$NGINX_CONF" && sudo nginx -t; }; then
+              echo "::warning::nginx 압축·캐시·로그인 제한 설정을 적용하지 못했습니다"
+              sudo rm -f "$NGINX_CONF"
+            fi
+            rm -rf "$STAGING_DIR"
+
+            sudo nginx -t
+            sudo systemctl reload nginx

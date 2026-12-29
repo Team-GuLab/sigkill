@@ -3,7 +3,6 @@ package com.gulab.sigkillserver.config.security;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
-import io.micrometer.core.instrument.MeterRegistry;
 import java.security.Principal;
 import java.util.EnumSet;
 import java.util.Set;
@@ -45,7 +44,6 @@ public class StompHandler implements ChannelInterceptor {
 
     private final PlayerRepository playerRepository;
     private final GameRepository gameRepository;
-    private final MeterRegistry meterRegistry;
 
     @Override
     public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
@@ -57,7 +55,6 @@ public class StompHandler implements ChannelInterceptor {
         }
 
         populateWsMdc(accessor);
-        recordStompCommandMetric(accessor.getCommand());
         try {
             StompCommand command = accessor.getCommand();
             if (AUTHENTICATED_COMMANDS.contains(command)) {
@@ -183,17 +180,5 @@ public class StompHandler implements ChannelInterceptor {
         MDC.remove(MDC_DESTINATION);
         MDC.remove(MDC_STOMP_COMMAND);
         MDC.remove(MDC_CHANNEL);
-    }
-
-    private void recordStompCommandMetric(StompCommand command) {
-        if (command == null) {
-            return;
-        }
-
-        meterRegistry.counter(
-                "sigkill.stomp.frames.total",
-                "command",
-                command.name()
-        ).increment();
     }
 }

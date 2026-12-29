@@ -12,7 +12,6 @@ import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.security.Principal;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
@@ -37,11 +36,7 @@ class StompHandlerTest {
     void setup() {
         playerRepository = mock(PlayerRepository.class);
         gameRepository = mock(GameRepository.class);
-        stompHandler = new StompHandler(
-                playerRepository,
-                gameRepository,
-                new SimpleMeterRegistry()
-        );
+        stompHandler = new StompHandler(playerRepository, gameRepository);
         messageChannel = mock(MessageChannel.class);
     }
 
