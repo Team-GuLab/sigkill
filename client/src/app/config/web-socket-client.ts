@@ -48,6 +48,28 @@ export const disconnectWebSocket = async () => {
   }
 };
 
+/** 살아 있는지 묻고 답을 기다리는 시간(ms) */
+const PONG_TIMEOUT = 3000;
+
+/**
+ * 연결된 것처럼 보여도 멈춘 연결이면 끊는다. 끊기면 대기방이 다시 연결한다
+ * - 휴대폰은 다른 앱에 다녀오거나 인터넷이 바뀌면 끊겼다는 소식 없이 멈춘다
+ */
+export const dropDeadConnection = () => {
+  const client = getClient();
+  if (!client.connected) return;
+
+  const { webSocket } = client;
+  const timer = setTimeout(() => {
+    if (client.webSocket === webSocket) client.forceDisconnect();
+  }, PONG_TIMEOUT);
+  const subscription = client.subscribe("/user/queue/pong", () => {
+    clearTimeout(timer);
+    subscription.unsubscribe();
+  });
+  publishMessage("/app/ping", {});
+};
+
 /**
  * 메시지 전송
  * - 재연결을 기다리거나 소켓이 닫히는 중이면 보내지 않는다

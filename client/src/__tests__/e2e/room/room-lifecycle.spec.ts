@@ -113,6 +113,61 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await expect(page).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
   });
 
+  test("다른 앱에 다녀온 사이 연결이 멈췄으면 바로 다시 연결한다", async ({
+    page,
+  }) => {
+    // 끊겼다는 소식 없이 지금 연결의 응답만 멈춘다
+    await page.addInitScript(() => {
+      const NativeWebSocket = window.WebSocket;
+      window.WebSocket = class extends NativeWebSocket {
+        constructor(url: string | URL, protocols?: string | string[]) {
+          super(url, protocols);
+          let isStalled = false;
+          this.addEventListener("message", event => {
+            if (isStalled) event.stopImmediatePropagation();
+          });
+          window.addEventListener("stall-connection", () => {
+            isStalled = true;
+          });
+        }
+      };
+    });
+    await login(page);
+    const roomId = await createRoom(page);
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("stall-connection"));
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await expect(toasts(page)).toHaveText("다시 연결하는 중");
+    await expect(toasts(page)).toHaveCount(0);
+    await addBots(page, 1);
+    await expect(page).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
+  });
+
+  test("인터넷이 돌아왔다는 소식을 놓쳐도 빠른 시작이 된다", async ({
+    page,
+    context,
+  }) => {
+    await page.addInitScript(() =>
+      window.addEventListener(
+        "online",
+        event => event.stopImmediatePropagation(),
+        { capture: true },
+      ),
+    );
+    await login(page);
+
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "빠른 시작" }).click();
+    await expect(toasts(page)).toHaveText("서버에 연결하지 못했습니다.");
+    await context.setOffline(false);
+    await page.getByRole("button", { name: "빠른 시작" }).click();
+
+    await expect(page).toHaveURL(/\/waiting-room\//);
+  });
+
   test("새로고침 뒤 소켓 연결이 멈춰도 같은 방으로 돌아온다", async ({
     page,
   }) => {

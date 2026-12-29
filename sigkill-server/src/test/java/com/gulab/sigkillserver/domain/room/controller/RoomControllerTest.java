@@ -81,7 +81,7 @@ class RoomControllerTest {
 
         // then
         InOrder inOrder = inOrder(roomExitCoordinator, roomService);
-        inOrder.verify(roomExitCoordinator).leaveAbandonedRoom(USER_ID, ROOM_ID);
+        inOrder.verify(roomExitCoordinator).leavePreviousRoom(USER_ID, ROOM_ID);
         inOrder.verify(roomService).joinRoom(ROOM_ID, USER_ID);
     }
 }
