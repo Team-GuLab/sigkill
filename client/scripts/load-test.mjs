@@ -455,7 +455,7 @@ const findBottleneck = (result, baseline) => {
       : "게임 서버가 꺼졌다 켜짐 (메모리 부족 의심)";
   }
   // 이미 연결된 웹소켓은 멀쩡한데 새 요청만 거절된다
-  const isRefusing = Object.values(result.probes).some((p) => p.failures > 1);
+  const isRefusing = Object.values(result.probes).some(p => p.failures > 1);
   if (!socket && (isRefusing || result.errors["웹소켓 연결 실패"])) {
     return "nginx (연결 수 한도)";
   }
