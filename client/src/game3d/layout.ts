@@ -30,7 +30,7 @@ export const getZoneCenter = (zone: number): Point => ({
 /** 앞줄이 서는 깊이. 그 앞은 선지 텍스트가 보이도록 비워둔다 */
 export const getFrontRow = ({ z }: Point) => z - KEY_DEPTH / 2 + 1.35;
 
-/** 첫 자리는 가운데이고, 뒷줄은 앞줄에 가리지 않게 사이사이에 선다 */
+/** 뒷줄은 앞줄에 가리지 않게 사이사이에 선다 */
 const SLOTS = [
   { x: 0, row: 0 },
   { x: -1.3, row: 0 },

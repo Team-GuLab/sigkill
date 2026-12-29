@@ -58,10 +58,8 @@ const TRAP_STAGGER = 0.12;
 const HIT_STOP = 0.1;
 /** 남은 시간을 초마다 소리로 알리기 시작하는 시점(초) */
 const TICK_FROM = 3;
-/** 주인공에게 다가갈 때 줄이는 거리의 비율 */
+/** 우승자에게 다가갈 때 줄이는 거리의 비율 */
 const CLOSE_UP = 0.36;
-/** 내가 탈락하는 장면을 비추는 시간(초) */
-const CLOSE_UP_TIME = 2;
 const PRESS_DEPTH = 0.22;
 const SELECTED_DEPTH = 0.1;
 const FRAME_INTERVAL = 1000 / 60;
@@ -187,7 +185,7 @@ export class GameScene {
   private hitStop = 0;
   private tension = 0;
   private tilt = 0;
-  /** 카메라가 다가가 비추는 캐릭터의 자리와 다가간 정도(0~1) */
+  /** 카메라가 다가가 비추는 우승자의 자리와 다가간 정도(0~1) */
   private closeUp = { target: null as Point | null, x: 0, z: 0, amount: 0 };
   private fpsWindow = { startedAt: 0, frames: 0 };
 
@@ -500,12 +498,14 @@ export class GameScene {
 
   private addPlayer(actor: ArenaActor, dropDelay: number) {
     const zone = actor.choiceNumber ?? null;
-    const getStart = () => {
-      if (zone === null) return getRandomSpot(this.getDestinations());
-      return actor.isMe ? getZoneSlot(zone, 0) : this.findSlot(zone);
-    };
-    const { look, isMe } = actor;
-    const character = new Character(look, isMe, getStart(), this.effects);
+    const character = new Character(
+      actor.look,
+      actor.isMe,
+      zone === null
+        ? getRandomSpot(this.getDestinations())
+        : this.findSlot(zone),
+      this.effects,
+    );
     character.zone = zone;
     if (!this.shouldReduceMotion) character.dropIn(dropDelay);
 
@@ -523,7 +523,6 @@ export class GameScene {
       labelSize: { width: 0, height: 0 },
     };
     this.players.set(actor.userId, player);
-    if (isMe && zone !== null) this.clearFront(character, zone);
     this.arena.add(character.group);
     return player;
   }
@@ -539,19 +538,7 @@ export class GameScene {
     if (character.zone === zone) return;
     character.zone = zone;
     if (!character.isFaded) this.onSound("MOVE", character.isMe ? 1 : 0.35);
-    character.moveTo(
-      character.isMe ? getZoneSlot(zone, 0) : this.findSlot(zone, character),
-    );
-    if (character.isMe) this.clearFront(character, zone);
-  }
-
-  /** 내 캐릭터가 늘 맨 앞에 서도록 그 자리에 있던 사람이 비켜 준다 */
-  private clearFront(me: Character, zone: number) {
-    for (const { character } of this.players.values()) {
-      if (character === me || character.zone !== zone) continue;
-      if (isCrowded(character.destination, [me.destination], 0.8))
-        character.moveTo(this.findSlot(zone, character));
-    }
+    character.moveTo(this.findSlot(zone, character));
   }
 
   private findSlot(zone: number, except?: Character) {
@@ -612,12 +599,6 @@ export class GameScene {
       victims.forEach(victim => {
         victim.isScared = true;
       });
-      const me = victims.find(({ isMe }) => isMe);
-      if (!me) return;
-      this.closeUp.target = me.destination;
-      this.after(CLOSE_UP_TIME, () => {
-        this.closeUp.target = null;
-      });
     });
 
     this.after(TRAP_DELAY + STRIKE_DELAY + 0.35, () => {
@@ -643,6 +624,7 @@ export class GameScene {
       const [winner] = survivors;
       // 유령들 사이에서 걸어 나와 혼자 선다
       if (winner.zone !== null) winner.moveTo(getZoneCenter(winner.zone));
+      winner.zone = null;
       this.closeUp.target = winner.destination;
     }
     survivors.forEach(survivor => {

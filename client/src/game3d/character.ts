@@ -26,9 +26,7 @@ const GHOST_HEIGHT = 0.8;
 /** 유령의 고리 위로 이름표를 띄우는 높이 */
 const GHOST_LABEL_HEIGHT = 1.5;
 /** 세로 화면은 경기장이 작게 보여 캐릭터를 키운다 */
-const SIZE = IS_PORTRAIT ? 1.02 : 0.95;
-/** 여럿이 모여도 내 캐릭터가 먼저 보이게 키우는 배율 */
-const MY_SIZE = SIZE * 1.17;
+const SIZE = IS_PORTRAIT ? 1.08 : 1;
 /** 높이 뜨면 뒷줄 키캡 위에 있는 것처럼 보여, 구역에 선 유령은 낮게 뜬다 */
 const GHOST_ZONE_HEIGHT = 0.15;
 const GHOST_RISE_TIME = 0.5;
@@ -218,7 +216,7 @@ export class Character {
     this.contact.position.y = 0.012;
 
     this.group.add(this.slime.group, this.ghost, this.contact);
-    this.group.scale.setScalar(isMe ? MY_SIZE : SIZE);
+    this.group.scale.setScalar(SIZE);
     this.group.position.set(start.x, 0, start.z);
   }
 

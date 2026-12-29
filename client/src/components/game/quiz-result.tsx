@@ -39,15 +39,11 @@ const useMyResult = () => {
   const { quiz, answer, playerResults, newlyDeadIds } = phase;
   const me = playerResults.find(p => p.userId === user?.userId);
   const isNewlyDead = me !== undefined && newlyDeadIds.includes(me.userId);
-  const isGameOver =
-    quiz.currentQuizIndex === quiz.totalQuizCount ||
-    playerResults.every(({ status }) => status === "DEAD");
 
   return {
     ...(isNewlyDead ? DEAD : RESULTS[me?.quizResult ?? "NONE"]),
     quizId: quiz.quizId,
     explanation: answer.explanation,
-    isBecomingGhost: isNewlyDead && !isGameOver,
   };
 };
 
@@ -76,7 +72,7 @@ export function QuizVerdict() {
 export function QuizExplanation() {
   const result = useMyResult();
   if (!result) return null;
-  const { quizId, title, explanation, isBecomingGhost } = result;
+  const { quizId, title, explanation } = result;
 
   return (
     // 함정이 떨어지는 장면을 가리거나 결과를 먼저 알리지 않도록 연출이 끝난 뒤 보여준다
@@ -87,11 +83,6 @@ export function QuizExplanation() {
     >
       <span className="sr-only">{title}</span>
       {explanation}
-      {isBecomingGhost && (
-        <span className="font-display text-destructive mt-1 block">
-          탈락! 이제 유령으로 계속 풀어요
-        </span>
-      )}
     </div>
   );
 }

@@ -6,9 +6,7 @@ import RoomGrid from "./room-grid";
 import RoomTray from "./room-tray";
 import { EmptyData } from "@/components/common/empty-data";
 import { RefreshCwIcon } from "lucide-react";
-import SlimeFace from "@/components/common/slime-face";
 import { cn } from "@/lib/utils";
-import { useUser } from "@/store/user-store";
 
 const PAGE_SIZE = 6;
 
@@ -22,8 +20,6 @@ export default function Rooms() {
     page: currentPage,
     size: PAGE_SIZE,
   });
-
-  const user = useUser();
 
   const handlePageChange = (page: number) => {
     // 다음 페이지를 받는 동안 스켈레톤으로 바뀌지 않고 지금 목록을 유지한다
@@ -44,18 +40,10 @@ export default function Rooms() {
       {hasNoOpenRoom && (
         <EmptyData
           image={
-            <div className="relative">
-              <RoomTray
-                playerCount={0}
-                className="wide:w-[min(18rem,60cqh)] w-[min(18rem,60cqh)]"
-              />
-              {user && (
-                <SlimeFace
-                  look={user.look}
-                  className="animate-breathe absolute inset-x-0 top-[8%] mx-auto size-[45%] origin-bottom"
-                />
-              )}
-            </div>
+            <RoomTray
+              playerCount={0}
+              className="wide:w-[min(18rem,60cqh)] w-[min(18rem,60cqh)]"
+            />
           }
           title="지금 들어갈 수 있는 방이 없어요"
           buttonText="새로고침"
