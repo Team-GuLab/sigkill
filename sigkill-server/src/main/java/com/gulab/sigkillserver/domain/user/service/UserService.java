@@ -7,6 +7,7 @@ import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.NICKNA
 import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.NICKNAME_RESERVED;
 
 import com.gulab.sigkillserver.common.exception.CustomException;
+import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
 import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
@@ -30,6 +31,7 @@ import org.springframework.stereotype.Service;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
 
     /**
      * 비회원 로그인
@@ -59,6 +61,20 @@ public class UserService {
         );
         
         return UserResponse.of(user);
+    }
+
+    /**
+     * 로그인 세션이 끝난 비회원을 지운다. 다시 쓸 방법이 없는 정보가 서버를 켜 둔 동안 쌓이지 않게 한다
+     */
+    public void deleteBySessionId(String sessionId) {
+        userRepository.findBySessionId(sessionId)
+                .map(User::getUserId)
+                // 게임은 웹소켓으로 하므로 HTTP 세션이 끝나도 방에 남아 있을 수 있다
+                .filter(userId -> playerRepository.findById(userId).isEmpty())
+                .ifPresent(userId -> {
+                    userRepository.deleteById(userId);
+                    log.debug("세션이 끝난 비회원 삭제됨 - action=user-expired, userId={}", userId);
+                });
     }
 
     /**

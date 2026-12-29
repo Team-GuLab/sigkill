@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gulab.sigkillserver.common.exception.CustomException;
+import com.gulab.sigkillserver.domain.room.model.Player;
+import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.user.dto.rest.response.UserResponse;
 import com.gulab.sigkillserver.domain.user.exception.UserErrorCode;
 import com.gulab.sigkillserver.domain.user.model.Look;
@@ -39,12 +41,14 @@ class UserServiceTest {
     private static final Look TEST_LOOK = new Look(Look.Color.PINK, Look.Accessory.CAP);
     private UserService userService;
     private UserRepository userRepository;
+    private PlayerRepository playerRepository;
     private HttpSession mockSession;
 
     @BeforeEach
     void setup() {
         userRepository = new UserRepository();
-        userService = new UserService(userRepository);
+        playerRepository = new PlayerRepository();
+        userService = new UserService(userRepository, playerRepository);
         mockSession = mock(HttpSession.class);
         SecurityContextHolder.clearContext();
     }
@@ -329,5 +333,38 @@ class UserServiceTest {
 
         // then
         assertThat(newUser.getUserId()).isNotEqualTo(oldUserId);
+    }
+
+    @Nested
+    class DeleteBySessionIdTests {
+
+        @Test
+        void 세션이_끝난_비회원을_지운다() {
+            User user = createAndSaveUser(TEST_SESSION_ID, TEST_NICKNAME);
+
+            userService.deleteBySessionId(TEST_SESSION_ID);
+
+            assertThat(userRepository.findById(user.getUserId())).isEmpty();
+            assertThat(userRepository.findBySessionId(TEST_SESSION_ID)).isEmpty();
+        }
+
+        @Test
+        void 방에_있는_비회원은_지우지_않는다() {
+            User user = createAndSaveUser(TEST_SESSION_ID, TEST_NICKNAME);
+            playerRepository.create(Player.create(user, "1001"));
+
+            userService.deleteBySessionId(TEST_SESSION_ID);
+
+            assertThat(userRepository.findById(user.getUserId())).isPresent();
+        }
+
+        @Test
+        void 로그인하지_않은_세션이_끝나면_아무도_지우지_않는다() {
+            createAndSaveUser(TEST_SESSION_ID, TEST_NICKNAME);
+
+            userService.deleteBySessionId("다른 세션");
+
+            assertThat(userRepository.findAll()).hasSize(1);
+        }
     }
 }

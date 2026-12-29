@@ -90,7 +90,7 @@ class ConsistencyRulesIntegrationTest {
         gameEventBuilder = new GameEventBuilder();
         roomLockManager = new RoomLockManager();
 
-        userService = new UserService(userRepository);
+        userService = new UserService(userRepository, playerRepository);
 
         gameService = new GameService(
                 gameRepository,
