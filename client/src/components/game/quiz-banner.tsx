@@ -47,7 +47,7 @@ export default function QuizBanner() {
             {quiz && (
               <div className="flex h-10 items-center justify-center">
                 {correctChoice ? (
-                  <p className="font-display text-success truncate text-xl">
+                  <p className="font-display text-success relative z-10 truncate text-xl">
                     정답 {correctChoice.number}. {correctChoice.text}
                   </p>
                 ) : (

@@ -68,7 +68,7 @@ export function QuizVerdict() {
   );
 }
 
-/** 문제 카드 아래로 이어져 나오는 내 결과와 해설 */
+/** 문제 카드의 아래쪽 모서리를 덮어 한 장으로 이어지는 내 결과와 해설 */
 export function QuizExplanation() {
   const result = useMyResult();
   if (!result) return null;
@@ -79,7 +79,7 @@ export function QuizExplanation() {
     <div
       key={quizId}
       role="alert"
-      className="animate-in fade-in slide-in-from-top-6 fill-mode-both shadow-soft flat:fixed flat:inset-x-auto flat:top-36 flat:left-4 flat:mt-0 flat:w-[calc(50vw-52vh)] flat:rounded-3xl flat:pt-3 absolute inset-x-0 top-full -z-10 -mt-6 rounded-b-3xl bg-white px-5 pt-7 pb-3 text-center text-base leading-snug text-balance break-keep delay-3100 duration-300 [@media(max-height:38rem)]:text-sm"
+      className="animate-in fade-in fill-mode-both shadow-soft flat:[clip-path:none] flat:fixed flat:inset-x-auto flat:top-36 flat:left-4 flat:mt-0 flat:w-[calc(50vw-52vh)] flat:rounded-3xl flat:pt-3 flat:pb-3 absolute inset-x-0 top-full -mt-6 rounded-b-3xl bg-white px-5 pt-8 pb-4 text-center text-base leading-normal text-balance break-keep delay-3100 duration-300 [clip-path:inset(0_-2rem_-2rem)] [@media(max-height:38rem)]:pt-7 [@media(max-height:38rem)]:pb-3 [@media(max-height:38rem)]:text-sm [@media(max-height:38rem)]:leading-snug"
     >
       <span className="sr-only">{title}</span>
       {explanation}
