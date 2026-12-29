@@ -34,7 +34,7 @@ export const PODIUM_FIT_POINTS = [-1, 1].flatMap(side => [
   new Vector3(side * 0.8, 3.8, 0),
 ]);
 
-export interface PodiumPlace {
+interface PodiumPlace {
   look: Look;
   rank: number;
   score: number;

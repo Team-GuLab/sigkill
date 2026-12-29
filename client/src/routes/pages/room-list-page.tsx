@@ -50,7 +50,7 @@ export default function RoomListPage() {
         <Profile />
       </div>
       <SoundButton className="wide:col-start-2 wide:row-start-1 mt-4 justify-self-end" />
-      <main className="wide:col-span-1 wide:row-span-2 wide:row-start-2 scrollbar-hide [container-type:size] col-span-3 -mx-4 flex min-h-0 flex-col overflow-y-auto px-4">
+      <main className="wide:col-span-1 wide:row-span-2 wide:row-start-2 [container-type:size] col-span-3 -mx-4 flex min-h-0 flex-col overflow-y-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <ErrorBoundary fallbackRender={renderErrorFallback} onReset={reset}>
           <Suspense fallback={<RoomsSkeleton />}>
             <Rooms />

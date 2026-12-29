@@ -19,7 +19,7 @@ export interface QuizRecord {
 }
 
 // 게임 단계
-export type GamePhase =
+type GamePhase =
   | { status: "IDLE" }
   | { status: "LOADING" }
   | { status: "WAITING_QUIZ" }
