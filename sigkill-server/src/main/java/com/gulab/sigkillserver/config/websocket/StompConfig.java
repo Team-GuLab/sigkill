@@ -18,7 +18,9 @@ import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 @RequiredArgsConstructor
 public class StompConfig implements WebSocketMessageBrokerConfigurer {
 
-    private static final long HEARTBEAT_INTERVAL_MILLIS = 10_000L;
+    /** 이용자가 끊긴 것을 빨리 알아채도록 자주 보낸다 */
+    private static final long HEARTBEAT_SEND_INTERVAL_MILLIS = 5_000L;
+    private static final long HEARTBEAT_RECEIVE_INTERVAL_MILLIS = 10_000L;
     private static final int MIN_CHANNEL_CORE_POOL_SIZE = 8;
     private static final int MIN_CHANNEL_MAX_POOL_SIZE = 16;
     private static final int CHANNEL_QUEUE_CAPACITY = 10_000;
@@ -38,7 +40,7 @@ public class StompConfig implements WebSocketMessageBrokerConfigurer {
     public void configureMessageBroker(MessageBrokerRegistry registry) {
         registry.enableSimpleBroker("/topic", "/queue")
                 .setTaskScheduler(stompHeartbeatTaskScheduler())
-                .setHeartbeatValue(new long[]{HEARTBEAT_INTERVAL_MILLIS, HEARTBEAT_INTERVAL_MILLIS});
+                .setHeartbeatValue(new long[]{HEARTBEAT_SEND_INTERVAL_MILLIS, HEARTBEAT_RECEIVE_INTERVAL_MILLIS});
         registry.setApplicationDestinationPrefixes("/app");
         // 이벤트가 발생한 순서대로 클라이언트에 도착하게 한다
         registry.setPreservePublishOrder(true);

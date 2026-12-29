@@ -19,7 +19,8 @@ import {
 } from "@/app/config/web-socket-client";
 
 const RETRY_DELAY = 1000;
-const MAX_RETRY = 8;
+/** 엘리베이터나 지하철에서 끊겨도 하던 게임으로 돌아오게 기다리는 시간(ms) */
+const RETRY_LIMIT = 60_000;
 const RECONNECT_TOAST_ID = "room-reconnect";
 
 const showReconnecting = () =>
@@ -50,7 +51,7 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
 
     isTransitioningToGame.current = false;
     let isLeft = false;
-    let retryCount = 0;
+    let disconnectedAt: number | undefined;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     const goToRoomList = () =>
@@ -58,12 +59,12 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
 
     const retry = () => {
       if (isLeft) return;
-      if (retryCount >= MAX_RETRY) {
+      disconnectedAt ??= Date.now();
+      if (Date.now() - disconnectedAt >= RETRY_LIMIT) {
         toast.error("연결이 끊겨 방 목록으로 돌아왔습니다.");
         goToRoomList();
         return;
       }
-      retryCount++;
       showReconnecting();
       clearTimeout(retryTimer);
       retryTimer = setTimeout(enter, RETRY_DELAY);
@@ -116,7 +117,7 @@ export const useSubscribeRoom = ({ roomId }: UseSubscribeRoomProps) => {
           return;
         }
         if (message.type === "ROOM_SNAPSHOT") {
-          retryCount = 0;
+          disconnectedAt = undefined;
           toast.dismiss(RECONNECT_TOAST_ID);
         }
         if (

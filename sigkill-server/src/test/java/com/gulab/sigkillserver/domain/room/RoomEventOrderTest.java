@@ -155,7 +155,7 @@ class RoomEventOrderTest {
     void 연결이_끊긴_방장을_내보낼_때도_다른_알림이_끼어들지_않는다() {
         roomService.confirmJoin(roomId, guestId);
 
-        List<String> sent = sentWhileSomeoneLeaves(() -> roomExitCoordinator.leaveAbandonedRoom(hostId, null));
+        List<String> sent = sentWhileSomeoneLeaves(() -> roomExitCoordinator.leavePreviousRoom(hostId, null));
 
         assertThat(sent).startsWith("방장 퇴장").contains("나가는 사람 퇴장");
         assertThat(sent.get(1)).endsWith("방장으로 변경");

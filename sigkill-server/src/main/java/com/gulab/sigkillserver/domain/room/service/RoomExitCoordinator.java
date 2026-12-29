@@ -79,14 +79,14 @@ public class RoomExitCoordinator {
     }
 
     /**
-     * 연결 없이 이름만 남은 방에서 내보낸다. 다른 방을 만들거나 들어가기 직전에 호출한다
+     * 원래 있던 방에서 내보낸다. 다른 방을 만들거나 들어가기 직전에 호출한다.
+     * 휴대폰의 인터넷이 갑자기 끊기면 서버는 한동안 연결된 줄 알기 때문에, 연결 여부를 따지지 않는다
      *
      * @param nextRoomId 들어가려는 방. 새로 만드는 경우 null
      */
-    public void leaveAbandonedRoom(Long userId, String nextRoomId) {
+    public void leavePreviousRoom(Long userId, String nextRoomId) {
         playerRepository.findById(userId)
                 .filter(player -> !player.isIn(nextRoomId))
-                .filter(player -> !isConnected(userId))
                 .ifPresent(player -> leaveSilently(player, roomService::abandonRoom));
     }
 

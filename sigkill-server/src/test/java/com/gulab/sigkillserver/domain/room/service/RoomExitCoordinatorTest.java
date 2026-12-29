@@ -255,20 +255,21 @@ class RoomExitCoordinatorTest {
     }
 
     @Nested
-    class LeaveAbandonedRoomTests {
+    class LeavePreviousRoomTests {
 
         private static final String ROOM_ID = "1001";
         private static final Long USER_ID = 1L;
 
         @Test
-        void 연결을_끊고_떠난_방이_있으면_게임_중이라도_정리한다() {
+        void 서버가_아직_연결된_줄_알아도_원래_있던_방에서_내보낸다() {
             // given
             Player player = saveActivePlayer(USER_ID, ROOM_ID);
+            connect(USER_ID);
             LeaveRoomResult leaveRoomResult = LeaveRoomResult.of(PlayerLeftEvent.of(player, 99L));
             when(roomService.abandonRoom(ROOM_ID, USER_ID)).thenReturn(leaveRoomResult);
 
             // when
-            roomExitCoordinator.leaveAbandonedRoom(USER_ID, null);
+            roomExitCoordinator.leavePreviousRoom(USER_ID, null);
 
             // then
             verify(messagingTemplate).convertAndSend("/topic/room/" + ROOM_ID, leaveRoomResult.playerLeftEvent());
@@ -280,20 +281,7 @@ class RoomExitCoordinatorTest {
             saveActivePlayer(USER_ID, ROOM_ID);
 
             // when
-            roomExitCoordinator.leaveAbandonedRoom(USER_ID, ROOM_ID);
-
-            // then
-            verifyNoInteractions(roomService);
-        }
-
-        @Test
-        void 다른_탭에서_아직_연결_중이면_내보내지_않는다() {
-            // given
-            saveActivePlayer(USER_ID, ROOM_ID);
-            connect(USER_ID);
-
-            // when
-            roomExitCoordinator.leaveAbandonedRoom(USER_ID, "2002");
+            roomExitCoordinator.leavePreviousRoom(USER_ID, ROOM_ID);
 
             // then
             verifyNoInteractions(roomService);

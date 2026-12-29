@@ -6,6 +6,7 @@ import RoomGrid from "./room-grid";
 import RoomTray from "./room-tray";
 import { EmptyData } from "@/components/common/empty-data";
 import { RefreshCwIcon } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 6;
@@ -26,9 +27,10 @@ export default function Rooms() {
     startTransition(() => setCurrentPage(page));
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsSpinning(true);
-    refetch();
+    const { error } = await refetch();
+    if (error) toast.error(error.message, { id: "rooms-refresh" });
   };
 
   const { totalPages, rooms } = data;
