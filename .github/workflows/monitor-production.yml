@@ -1,0 +1,50 @@
+name: Monitor production
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: monitor-production
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    name: Check production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SITE: https://sigkill-quiz.kr
+      TITLE: "[장애] 운영 서버가 응답하지 않습니다"
+    steps:
+      - name: Open an issue if the site is down
+        run: |
+          # 화면과 게임 서버를 하나씩 본다. 로그인하지 않아 401이 와도 서버는 살아 있는 것이다
+          is_up() {
+            for path in / /api/v1/rooms; do
+              status="$(curl -s -o /dev/null -m 10 -w '%{http_code}' "${SITE}${path}" || true)"
+              echo "${path} ${status}"
+              if [ "${status}" -lt 200 ] || [ "${status}" -ge 500 ]; then return 1; fi
+            done
+          }
+
+          # 배포하느라 잠깐 멈춘 것은 알리지 않는다
+          for wait in 60 60 0; do
+            if is_up; then exit 0; fi
+            sleep "${wait}"
+          done
+
+          # 이미 알린 장애는 이슈를 닫을 때까지 다시 알리지 않는다
+          opened="$(gh issue list --state open --limit 100 --json title --jq 'any(.[]; .title == env.TITLE)')"
+          if [ "${opened}" = "true" ]; then exit 0; fi
+
+          gh issue create --title "${TITLE}" --body "\`${SITE}${path}\` 응답 코드: ${status} (000은 응답 없음)
+
+          확인한 기록: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+
+          복구한 뒤 이 이슈를 닫아 주세요. 열려 있는 동안에는 새로 알리지 않습니다."
