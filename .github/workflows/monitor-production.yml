@@ -2,7 +2,8 @@ name: Monitor production
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    # 정각에는 GitHub가 붐벼 실행이 늦어지거나 빠진다
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 concurrency:
