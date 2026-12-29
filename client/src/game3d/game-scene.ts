@@ -24,11 +24,12 @@ import { Effects } from "./effects";
 import { Keycap, type KeyTone } from "./keycap";
 import {
   ARENA_DEPTH,
-  assignSpots,
   findZoneAt,
   getRandomSpot,
   getZoneCenter,
+  getZoneSlot,
   isCrowded,
+  SLOT_COUNT,
   type Point,
 } from "./layout";
 import { DROP_DELAYS, Podium, PODIUM_FIT_POINTS } from "./podium";
@@ -57,10 +58,8 @@ const TRAP_STAGGER = 0.12;
 const HIT_STOP = 0.1;
 /** 남은 시간을 초마다 소리로 알리기 시작하는 시점(초) */
 const TICK_FROM = 3;
-/** 주인공에게 다가갈 때 줄이는 거리의 비율 */
+/** 우승자에게 다가갈 때 줄이는 거리의 비율 */
 const CLOSE_UP = 0.36;
-/** 내가 탈락하는 장면을 비추는 시간(초) */
-const CLOSE_UP_TIME = 2;
 const PRESS_DEPTH = 0.22;
 const SELECTED_DEPTH = 0.1;
 const FRAME_INTERVAL = 1000 / 60;
@@ -186,7 +185,7 @@ export class GameScene {
   private hitStop = 0;
   private tension = 0;
   private tilt = 0;
-  /** 카메라가 다가가 비추는 캐릭터의 자리와 다가간 정도(0~1) */
+  /** 카메라가 다가가 비추는 우승자의 자리와 다가간 정도(0~1) */
   private closeUp = { target: null as Point | null, x: 0, z: 0, amount: 0 };
   private fpsWindow = { startedAt: 0, frames: 0 };
 
@@ -447,19 +446,10 @@ export class GameScene {
 
     const hasSurvivor = actors.some(({ isAlive }) => isAlive);
     const isWatching = actors.some(({ isMe, isAlive }) => isMe && !isAlive);
-    const spots = assignSpots(
-      new Map(
-        actors.map(({ userId, choiceNumber }) => [
-          userId,
-          choiceNumber ?? this.players.get(userId)?.character.zone ?? null,
-        ]),
-      ),
-    );
     actors.forEach((actor, index) => {
-      const spot = spots.get(actor.userId);
       const player =
         this.players.get(actor.userId) ??
-        this.addPlayer(actor, spot, isFirst ? 0.2 + index * DROP_STAGGER : 0);
+        this.addPlayer(actor, isFirst ? 0.2 + index * DROP_STAGGER : 0);
       const { character, label } = player;
 
       const isReady = Boolean(actor.isReady);
@@ -500,24 +490,23 @@ export class GameScene {
         character.isFaded = !actor.isAlive && hasSurvivor;
       else if (isWatching) character.isFaded = false;
       else if (stage === "ANSWERING") character.isFaded = !actor.isAlive;
-      if (actor.choiceNumber !== undefined && spot) {
-        this.sendTo(character, actor.choiceNumber, spot);
+      if (actor.choiceNumber !== undefined) {
+        this.sendTo(character, actor.choiceNumber);
       }
     });
   }
 
-  private addPlayer(
-    actor: ArenaActor,
-    spot: Point | undefined,
-    dropDelay: number,
-  ) {
+  private addPlayer(actor: ArenaActor, dropDelay: number) {
+    const zone = actor.choiceNumber ?? null;
     const character = new Character(
       actor.look,
       actor.isMe,
-      spot ?? getRandomSpot(this.getDestinations()),
+      zone === null
+        ? getRandomSpot(this.getDestinations())
+        : this.findSlot(zone),
       this.effects,
     );
-    character.zone = actor.choiceNumber ?? null;
+    character.zone = zone;
     if (!this.shouldReduceMotion) character.dropIn(dropDelay);
 
     const label = document.createElement("span");
@@ -538,42 +527,43 @@ export class GameScene {
     return player;
   }
 
-  private getDestinations() {
-    return [...this.players.values()].map(
-      ({ character }) => character.destination,
-    );
+  private getDestinations(except?: Character) {
+    return [...this.players.values()]
+      .filter(({ character }) => character !== except)
+      .map(({ character }) => character.destination);
   }
 
-  /** 구역을 옮기거나, 드나든 사람에 맞춰 같은 구역에서 자리를 바꾼다 */
-  private sendTo(character: Character, zone: number, spot: Point) {
-    if (character.zone !== zone && !character.isFaded) {
-      this.onSound("MOVE", character.isMe ? 1 : 0.35);
-    }
+  /** 구역의 빈자리로 보낸다 */
+  private sendTo(character: Character, zone: number) {
+    if (character.zone === zone) return;
     character.zone = zone;
-    const { x, z } = character.destination;
-    if (x !== spot.x || z !== spot.z) character.moveTo(spot);
+    if (!character.isFaded) this.onSound("MOVE", character.isMe ? 1 : 0.35);
+    character.moveTo(this.findSlot(zone, character));
+  }
+
+  private findSlot(zone: number, except?: Character) {
+    const others = this.getDestinations(except);
+    // 이웃한 자리 사이의 거리보다 작아야 빈자리를 찬 자리로 오해하지 않는다
+    const last = SLOT_COUNT - 1;
+    let slot = 0;
+    while (slot < last && isCrowded(getZoneSlot(zone, slot), others, 0.8))
+      slot++;
+    return getZoneSlot(zone, slot);
   }
 
   private playResult({ actors, correctChoiceNumber, trap }: ArenaState) {
-    const zones = new Map<number, number | null>();
-    for (const { userId, isAlive } of actors) {
-      const zone = this.players.get(userId)?.character.zone ?? null;
-      zones.set(userId, isAlive ? (correctChoiceNumber ?? zone) : zone);
-    }
-    const spots = assignSpots(zones);
     const victims: Character[] = [];
     let myGhost: Character | undefined;
     for (const actor of actors) {
       const character = this.players.get(actor.userId)?.character;
       if (!character) continue;
-      const zone = zones.get(actor.userId) ?? null;
-      const spot = spots.get(actor.userId);
-      if (zone !== null && spot) this.sendTo(character, zone, spot);
       if (!character.isAlive) {
         if (actor.isMe) myGhost = character;
         continue;
       }
-      if (!actor.isAlive) victims.push(character);
+      if (actor.isAlive && correctChoiceNumber !== null)
+        this.sendTo(character, correctChoiceNumber);
+      else victims.push(character);
       character.hurry();
     }
 
@@ -608,12 +598,6 @@ export class GameScene {
       });
       victims.forEach(victim => {
         victim.isScared = true;
-      });
-      const me = victims.find(({ isMe }) => isMe);
-      if (!me) return;
-      this.closeUp.target = me.destination;
-      this.after(CLOSE_UP_TIME, () => {
-        this.closeUp.target = null;
       });
     });
 
@@ -657,9 +641,7 @@ export class GameScene {
   /** 모두 탈락하면 유령들이 가운데로 모여 들썩인다 */
   private playGhostParty() {
     this.onSound("ALL_DEAD");
-    const ghosts = [...this.players]
-      .sort(([a], [b]) => a - b)
-      .map(([, { character }]) => character);
+    const ghosts = [...this.players.values()].map(({ character }) => character);
     ghosts.forEach((ghost, index) => {
       const angle = (index / ghosts.length) * Math.PI * 2;
       ghost.zone = null;

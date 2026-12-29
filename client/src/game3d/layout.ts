@@ -49,23 +49,6 @@ export const getZoneSlot = (zone: number, slot: number): Point => {
   return { x: center.x + x, z: getFrontRow(center) - row * 0.75 };
 };
 
-/**
- * 구역마다 userId 순서로 자리를 나눠 준다
- * - 누가 먼저 왔는지, 누구의 화면인지와 상관없어 모두가 같은 배치를 본다
- * @param zones - userId별로 서 있는 구역. 구역 밖에 있으면 null
- */
-export const assignSpots = (zones: Map<number, number | null>) => {
-  const spots = new Map<number, Point>();
-  const counts = new Map<number, number>();
-  for (const [userId, zone] of [...zones].sort(([a], [b]) => a - b)) {
-    if (zone === null) continue;
-    const slot = counts.get(zone) ?? 0;
-    counts.set(zone, slot + 1);
-    spots.set(userId, getZoneSlot(zone, Math.min(slot, SLOT_COUNT - 1)));
-  }
-  return spots;
-};
-
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export const isCrowded = (point: Point, others: Point[], gap: number) =>
