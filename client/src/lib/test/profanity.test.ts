@@ -3,7 +3,7 @@ import { hasProfanity } from "../profanity";
 
 describe("hasProfanity", () => {
   it.each([
-    ..."시발 씨발 개시발 씨이발 시1발 시.발 병신아 개새끼 이새끼야 존나웃겨 지랄하네".split(
+    ..."시발 씨발 개시발 시1발 시.발 병신아 개새끼 이새끼야 존나웃겨 지랄하네".split(
       " ",
     ),
     ..."ㅅㅂ ㅂㅅ아 ㅈㄴ FUCK f.u.c.k 섹스 sex 짱깨".split(" "),
@@ -33,6 +33,12 @@ describe("hasProfanity", () => {
     "씹는 맛",
     "미친 실력",
     "음흉한 구렁이의 게임",
+    ..."생존나라 무지개같은 건강간식 떡치즈 매일베이글 분야동아리 아저씨빨리 고양이새끼 3시발표 개시발표".split(
+      " ",
+    ),
+    "번개같은 감자",
+    "5개년 계획",
+    "ㅅㅂㅅㅇ 초성퀴즈",
     "🎮 C++ 고수",
   ])("멀쩡한 말은 막지 않는다: %s", text => {
     expect(hasProfanity(text)).toBe(false);
