@@ -19,7 +19,7 @@
 - Game Broadcast 채널: `/topic/game/{gameId}`
 - 사용자 에러 채널: `/user/queue/errors`
 - 사용자 pong 채널: `/user/queue/pong`
-- Heartbeat: `10000ms / 10000ms` (server->client / client->server)
+- Heartbeat: `5000ms / 10000ms` (server->client / client->server)
 
 ## 3. 인증/인가
 

@@ -105,6 +105,22 @@ class GameFlowOrchestratorTest {
     @Nested
     class OnAllPlayersLoadedTests {
 
+        private QuizStartEvent createQuizStartEvent(String roomId, Long gameId, Long quizId) {
+            long startTime = Instant.now().toEpochMilli();
+            return QuizStartEvent.of(roomId, gameId, startTime, new QuizStartPayload(
+                    new QuizStartInfo(quizId, 1, 10, startTime, startTime + 5_000L, "질문", List.of()),
+                    List.of()
+            ));
+        }
+
+        private QuizEndEvent createQuizEndEvent(String roomId, Long gameId, Long quizId) {
+            return QuizEndEvent.of(roomId, gameId, Instant.now().toEpochMilli() + 5_000L, new QuizEndPayload(
+                    new QuizProgressInfo(quizId, 1, 10),
+                    new QuizAnswerInfo(1, "설명"),
+                    List.of()
+            ));
+        }
+
         @Test
         void 모든_플레이어_로드완료시_3초뒤_퀴즈시작을_예약한다() {
             // given
@@ -158,29 +174,9 @@ class GameFlowOrchestratorTest {
                     .thenAnswer(invocation -> thirdFuture);
             when(roomRepository.findById(roomId)).thenReturn(Optional.of(Room.create(roomId, "테스트", 1L, 6)));
 
-            long quizStartTime = Instant.now().toEpochMilli();
-            long quizEndTime = quizStartTime + 5_000L;
-            QuizStartEvent quizStartEvent = QuizStartEvent.of(
-                    roomId,
-                    gameId,
-                    quizStartTime,
-                    new QuizStartPayload(
-                            new QuizStartInfo(quizId, 1, 10, quizStartTime, quizEndTime, "질문", List.of()),
-                            List.of()
-                    )
-            );
+            QuizStartEvent quizStartEvent = createQuizStartEvent(roomId, gameId, quizId);
             when(gameService.startQuiz(roomId, gameId)).thenReturn(quizStartEvent);
-
-            QuizEndEvent quizEndEvent = QuizEndEvent.of(
-                    roomId,
-                    gameId,
-                    quizEndTime,
-                    new QuizEndPayload(
-                            new QuizProgressInfo(quizId, 1, 10),
-                            new QuizAnswerInfo(1, "설명"),
-                            List.of()
-                    )
-            );
+            QuizEndEvent quizEndEvent = createQuizEndEvent(roomId, gameId, quizId);
             when(gameService.endQuiz(roomId, gameId, quizId))
                     .thenReturn(new EndQuizOrGameEvent(quizEndEvent, null));
 
@@ -224,33 +220,13 @@ class GameFlowOrchestratorTest {
                     .thenAnswer(invocation -> secondFuture);
             when(roomRepository.findById(roomId)).thenReturn(Optional.of(Room.create(roomId, "테스트", 1L, 6)));
 
-            long quizStartTime = Instant.now().toEpochMilli();
-            long quizEndTime = quizStartTime + 5_000L;
-            QuizStartEvent quizStartEvent = QuizStartEvent.of(
-                    roomId,
-                    gameId,
-                    quizStartTime,
-                    new QuizStartPayload(
-                            new QuizStartInfo(quizId, 1, 10, quizStartTime, quizEndTime, "질문", List.of()),
-                            List.of()
-                    )
-            );
-            when(gameService.startQuiz(roomId, gameId)).thenReturn(quizStartEvent);
-
-            QuizEndEvent quizEndEvent = QuizEndEvent.of(
-                    roomId,
-                    gameId,
-                    quizEndTime,
-                    new QuizEndPayload(
-                            new QuizProgressInfo(quizId, 1, 10),
-                            new QuizAnswerInfo(1, "설명"),
-                            List.of()
-                    )
-            );
+            when(gameService.startQuiz(roomId, gameId))
+                    .thenReturn(createQuizStartEvent(roomId, gameId, quizId));
+            QuizEndEvent quizEndEvent = createQuizEndEvent(roomId, gameId, quizId);
             GameEndEvent gameEndEvent = GameEndEvent.of(
                     roomId,
                     gameId,
-                    quizEndTime + 1,
+                    Instant.now().toEpochMilli(),
                     new GameEndPayload(GameEndReason.ONE_SURVIVOR, List.of())
             );
             when(gameService.endQuiz(roomId, gameId, quizId))

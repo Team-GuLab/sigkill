@@ -13,6 +13,7 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.QuizStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizEndPlayerInfo;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizResult;
+import com.gulab.sigkillserver.domain.game.model.Game;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
@@ -132,6 +133,33 @@ class ConsistencyRulesIntegrationTest {
         RoomInfoResponse roomInfoResponse = roomService.joinRoom(roomId, userId).roomInfoResponse();
         roomService.confirmJoin(roomId, userId);
         return roomInfoResponse;
+    }
+
+    /** 정원이 꽉 차고 손님이 모두 준비한 방 */
+    private String createReadyRoom(Long hostUserId, Long... guestUserIds) {
+        String roomId = createActiveRoom("테스트 방", guestUserIds.length + 1, hostUserId).roomId();
+        for (Long guestUserId : guestUserIds) {
+            joinActiveRoom(roomId, guestUserId);
+            roomService.readyPlayer(roomId, guestUserId);
+        }
+        return roomId;
+    }
+
+    private int findCorrectChoiceNumber(Long gameId) {
+        Game game = gameRepository.getOrThrow(gameId);
+        Long correctChoiceId = quizRepository.findById(game.getCurrentQuizId()).orElseThrow().correctChoiceId();
+        return game.getChoiceNumberMappingOrThrow().getNumberToChoiceId().entrySet().stream()
+                .filter(entry -> entry.getValue().equals(correctChoiceId))
+                .findFirst()
+                .orElseThrow()
+                .getKey();
+    }
+
+    private QuizEndPlayerInfo findResult(EndQuizOrGameEvent event, Long userId) {
+        return event.quizEndEvent().payload().players().stream()
+                .filter(info -> info.userId().equals(userId))
+                .findFirst()
+                .orElseThrow();
     }
 
     private List<Throwable> runConcurrently(ThrowingRunnable... actions) throws InterruptedException {
@@ -663,11 +691,7 @@ class ConsistencyRulesIntegrationTest {
             long guest1UserId = loginGuest("guest1Session").userId();
             long guest2UserId = loginGuest("guest2Session").userId();
 
-            String roomId = createActiveRoom("테스트 방", 3, hostUserId).roomId();
-            joinActiveRoom(roomId, guest1UserId);
-            joinActiveRoom(roomId, guest2UserId);
-            roomService.readyPlayer(roomId, guest1UserId);
-            roomService.readyPlayer(roomId, guest2UserId);
+            String roomId = createReadyRoom(hostUserId, guest1UserId, guest2UserId);
             Long gameId = roomService.startGame(roomId, hostUserId).gameId();
 
             List<GameLoadEvent> loadEvents = Collections.synchronizedList(new ArrayList<>());
@@ -697,23 +721,13 @@ class ConsistencyRulesIntegrationTest {
             long guest1UserId = loginGuest("guest1Session").userId();
             long guest2UserId = loginGuest("guest2Session").userId();
 
-            String roomId = createActiveRoom("테스트 방", 3, hostUserId).roomId();
-            joinActiveRoom(roomId, guest1UserId);
-            joinActiveRoom(roomId, guest2UserId);
-            roomService.readyPlayer(roomId, guest1UserId);
-            roomService.readyPlayer(roomId, guest2UserId);
+            String roomId = createReadyRoom(hostUserId, guest1UserId, guest2UserId);
 
             Long gameId = roomService.startGame(roomId, hostUserId).gameId();
             gameService.startQuiz(roomId, gameId);
 
             long firstQuizId = gameRepository.findById(gameId).orElseThrow().getCurrentQuizId();
-            var firstQuiz = quizRepository.findById(firstQuizId).orElseThrow();
-            var choiceMapping = gameRepository.getOrThrow(gameId).getChoiceNumberMappingOrThrow();
-            int correctChoiceNumber = choiceMapping.getNumberToChoiceId().entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(firstQuiz.correctChoiceId()))
-                    .findFirst()
-                    .orElseThrow()
-                    .getKey();
+            int correctChoiceNumber = findCorrectChoiceNumber(gameId);
 
             gameService.submitChoice(hostUserId, gameId, firstQuizId, correctChoiceNumber);
             gameService.submitChoice(guest1UserId, gameId, firstQuizId, correctChoiceNumber);
@@ -744,23 +758,13 @@ class ConsistencyRulesIntegrationTest {
             long guest1UserId = loginGuest("guest1Session").userId();
             long guest2UserId = loginGuest("guest2Session").userId();
 
-            String roomId = createActiveRoom("테스트 방", 3, hostUserId).roomId();
-            joinActiveRoom(roomId, guest1UserId);
-            joinActiveRoom(roomId, guest2UserId);
-            roomService.readyPlayer(roomId, guest1UserId);
-            roomService.readyPlayer(roomId, guest2UserId);
+            String roomId = createReadyRoom(hostUserId, guest1UserId, guest2UserId);
 
             Long gameId = roomService.startGame(roomId, hostUserId).gameId();
             gameService.startQuiz(roomId, gameId);
             long quizId = gameRepository.findById(gameId).orElseThrow().getCurrentQuizId();
 
-            var quiz = quizRepository.findById(quizId).orElseThrow();
-            var mapping = gameRepository.getOrThrow(gameId).getChoiceNumberMappingOrThrow();
-            int correctChoiceNumber = mapping.getNumberToChoiceId().entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(quiz.correctChoiceId()))
-                    .findFirst()
-                    .orElseThrow()
-                    .getKey();
+            int correctChoiceNumber = findCorrectChoiceNumber(gameId);
 
             gameService.submitChoice(hostUserId, gameId, quizId, correctChoiceNumber);
             gameService.submitChoice(guest1UserId, gameId, quizId, correctChoiceNumber);
@@ -790,25 +794,14 @@ class ConsistencyRulesIntegrationTest {
             long hostUserId = loginGuest("hostSession").userId();
             long guestUserId = loginGuest("guestSession").userId();
 
-            String roomId = createActiveRoom("테스트 방", 2, hostUserId).roomId();
-            joinActiveRoom(roomId, guestUserId);
-            roomService.readyPlayer(roomId, guestUserId);
+            String roomId = createReadyRoom(hostUserId, guestUserId);
 
             Long gameId = roomService.startGame(roomId, hostUserId).gameId();
             gameService.startQuiz(roomId, gameId);
             long quizId = gameRepository.findById(gameId).orElseThrow().getCurrentQuizId();
 
-            var quiz = quizRepository.findById(quizId).orElseThrow();
-            var mapping = gameRepository.getOrThrow(gameId).getChoiceNumberMappingOrThrow();
-            int correctChoiceNumber = mapping.getNumberToChoiceId().entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(quiz.correctChoiceId()))
-                    .findFirst()
-                    .orElseThrow()
-                    .getKey();
-            int wrongChoiceNumber = mapping.getNumberToChoiceId().keySet().stream()
-                    .filter(number -> number != correctChoiceNumber)
-                    .findFirst()
-                    .orElseThrow();
+            int correctChoiceNumber = findCorrectChoiceNumber(gameId);
+            int wrongChoiceNumber = correctChoiceNumber == 1 ? 2 : 1;
 
             // when
             List<Throwable> errors = runConcurrently(
@@ -822,10 +815,7 @@ class ConsistencyRulesIntegrationTest {
 
             // then
             assertThat(errors).isEmpty();
-            QuizEndPlayerInfo hostResult = endQuizResult.quizEndEvent().payload().players().stream()
-                    .filter(info -> info.userId().equals(hostUserId))
-                    .findFirst()
-                    .orElseThrow();
+            QuizEndPlayerInfo hostResult = findResult(endQuizResult, hostUserId);
             assertThat(hostResult.quizResult()).isEqualTo(QuizResult.CORRECT);
         }
 
@@ -835,21 +825,13 @@ class ConsistencyRulesIntegrationTest {
             long hostUserId = loginGuest("hostSession").userId();
             long guestUserId = loginGuest("guestSession").userId();
 
-            String roomId = createActiveRoom("테스트 방", 2, hostUserId).roomId();
-            joinActiveRoom(roomId, guestUserId);
-            roomService.readyPlayer(roomId, guestUserId);
+            String roomId = createReadyRoom(hostUserId, guestUserId);
 
             Long gameId = roomService.startGame(roomId, hostUserId).gameId();
             gameService.startQuiz(roomId, gameId);
             long quizId = gameRepository.findById(gameId).orElseThrow().getCurrentQuizId();
 
-            var quiz = quizRepository.findById(quizId).orElseThrow();
-            var mapping = gameRepository.getOrThrow(gameId).getChoiceNumberMappingOrThrow();
-            int correctChoiceNumber = mapping.getNumberToChoiceId().entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(quiz.correctChoiceId()))
-                    .findFirst()
-                    .orElseThrow()
-                    .getKey();
+            int correctChoiceNumber = findCorrectChoiceNumber(gameId);
 
             AtomicReference<Throwable> submitErrorRef = new AtomicReference<>();
             AtomicReference<EndQuizOrGameEvent> endQuizResultRef = new AtomicReference<>();
@@ -872,10 +854,7 @@ class ConsistencyRulesIntegrationTest {
             EndQuizOrGameEvent endQuizResult = endQuizResultRef.get();
             assertThat(endQuizResult).isNotNull();
 
-            QuizEndPlayerInfo hostResult = endQuizResult.quizEndEvent().payload().players().stream()
-                    .filter(info -> info.userId().equals(hostUserId))
-                    .findFirst()
-                    .orElseThrow();
+            QuizEndPlayerInfo hostResult = findResult(endQuizResult, hostUserId);
 
             if (submitErrorRef.get() == null) {
                 assertThat(hostResult.quizResult()).isEqualTo(QuizResult.CORRECT);
@@ -888,21 +867,13 @@ class ConsistencyRulesIntegrationTest {
             long hostUserId = loginGuest("hostSession").userId();
             long guestUserId = loginGuest("guestSession").userId();
 
-            String roomId = createActiveRoom("테스트 방", 2, hostUserId).roomId();
-            joinActiveRoom(roomId, guestUserId);
-            roomService.readyPlayer(roomId, guestUserId);
+            String roomId = createReadyRoom(hostUserId, guestUserId);
 
             Long gameId = roomService.startGame(roomId, hostUserId).gameId();
             gameService.startQuiz(roomId, gameId);
             long quizId = gameRepository.findById(gameId).orElseThrow().getCurrentQuizId();
 
-            var quiz = quizRepository.findById(quizId).orElseThrow();
-            var mapping = gameRepository.getOrThrow(gameId).getChoiceNumberMappingOrThrow();
-            int correctChoiceNumber = mapping.getNumberToChoiceId().entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(quiz.correctChoiceId()))
-                    .findFirst()
-                    .orElseThrow()
-                    .getKey();
+            int correctChoiceNumber = findCorrectChoiceNumber(gameId);
 
             int wrongChoiceNumber = correctChoiceNumber == 1 ? 2 : 1;
 
@@ -920,10 +891,7 @@ class ConsistencyRulesIntegrationTest {
             );
 
             // then
-            QuizEndPlayerInfo hostResult = endQuizResultRef.get().quizEndEvent().payload().players().stream()
-                    .filter(info -> info.userId().equals(hostUserId))
-                    .findFirst()
-                    .orElseThrow();
+            QuizEndPlayerInfo hostResult = findResult(endQuizResultRef.get(), hostUserId);
             assertThat(hostResult.quizResult()).isEqualTo(QuizResult.WRONG);
         }
 
@@ -933,9 +901,7 @@ class ConsistencyRulesIntegrationTest {
             long hostUserId = loginGuest("hostSession").userId();
             long guestUserId = loginGuest("guestSession").userId();
 
-            String roomId = createActiveRoom("테스트 방", 2, hostUserId).roomId();
-            joinActiveRoom(roomId, guestUserId);
-            roomService.readyPlayer(roomId, guestUserId);
+            String roomId = createReadyRoom(hostUserId, guestUserId);
 
             Long gameId = roomService.startGame(roomId, hostUserId).gameId();
             for (int i = 0; i < GameConstants.QUIZ_COUNT; i++) {
@@ -943,13 +909,7 @@ class ConsistencyRulesIntegrationTest {
             }
             long quizId = gameRepository.findById(gameId).orElseThrow().getCurrentQuizId();
 
-            var quiz = quizRepository.findById(quizId).orElseThrow();
-            var mapping = gameRepository.getOrThrow(gameId).getChoiceNumberMappingOrThrow();
-            int correctChoiceNumber = mapping.getNumberToChoiceId().entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(quiz.correctChoiceId()))
-                    .findFirst()
-                    .orElseThrow()
-                    .getKey();
+            int correctChoiceNumber = findCorrectChoiceNumber(gameId);
 
             gameService.submitChoice(guestUserId, gameId, quizId, correctChoiceNumber);
 
