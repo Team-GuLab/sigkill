@@ -8,6 +8,7 @@ import { ROUTE_GENERATORS } from "@/routes/paths";
 import { useNavigate } from "react-router";
 import { useSetRoomInfo } from "@/store/room-store";
 import { getDefaultRoomTitle } from "@/constants/room";
+import { hasProfanity } from "@/lib/profanity";
 import { useUser } from "@/store/user-store";
 
 interface RoomCreateModalProps {
@@ -32,12 +33,21 @@ export function RoomCreateModal({ onClose }: RoomCreateModalProps) {
     },
   });
 
+  const handleSubmit = () => {
+    const roomTitle = title.trim() || defaultTitle;
+    if (hasProfanity(roomTitle)) {
+      toast.error("방 제목에 쓸 수 없는 말이 들어 있습니다");
+      return;
+    }
+    mutate({ roomTitle });
+  };
+
   return (
     <FormDialog
       title="방 생성"
       submitText="생성하기"
       isSubmitDisabled={isPending}
-      onSubmit={() => mutate({ roomTitle: title.trim() || defaultTitle })}
+      onSubmit={handleSubmit}
       onClose={onClose}
     >
       <LabeledInput
