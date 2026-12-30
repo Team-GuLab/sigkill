@@ -11,8 +11,14 @@ import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
 
-/** 문서 주소의 번호 순서와 같다 */
-const DOCUMENTS = ["이용약관", "운영정책", "개인정보처리방침", "오픈소스"];
+const DOCUMENTS = [
+  { title: "이용약관", url: "https://sites.google.com/view/sigkill-docs-1" },
+  {
+    title: "개인정보처리방침",
+    url: "https://sites.google.com/view/sigkill-docs-3",
+  },
+  { title: "오픈소스", url: "https://sites.google.com/view/sigkill-docs-4" },
+];
 
 export default function EnterPage() {
   const navigate = useNavigate();
@@ -86,10 +92,10 @@ export default function EnterPage() {
       </div>
 
       <footer className="text-muted-foreground wide:justify-center wide:gap-8 wide:text-[0.8125rem] flex flex-wrap justify-between gap-x-2 text-xs whitespace-nowrap">
-        {DOCUMENTS.map((title, index) => (
+        {DOCUMENTS.map(({ title, url }) => (
           <a
             key={title}
-            href={`https://sites.google.com/view/sigkill-docs-${index + 1}`}
+            href={url}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-foreground flex h-11 items-center transition-colors"
