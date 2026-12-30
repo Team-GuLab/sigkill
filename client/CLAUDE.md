@@ -20,6 +20,7 @@ Playwright E2E tests are in `src/__tests__/e2e/`. The command starts the API ser
 ```bash
 npm run test:e2e                                    # All
 npx playwright test room-lifecycle --repeat-each=5  # One file, repeated
+VITE_APP_DOMAIN=https://dev.sigkill-quiz.kr npm run test:e2e:smoke  # Against the deployed dev site
 ```
 
 `room-lifecycle.spec.ts` covers the refresh, disconnect, and mid-game leave bugs. The server side of the same bugs is in `RoomLifecycleStompTest`. Run both when changing how players join or leave a room.
@@ -45,6 +46,7 @@ Vitest runs only `*.test.ts(x)`; `*.spec.ts` belongs to Playwright. PRs that tou
 - **@stomp/stompjs** for WebSocket (STOMP protocol) real-time communication
 - **Radix UI** + **Tailwind CSS 4** for UI
 - **Three.js** for the 3D game arena
+- **MSW 2** for working on the UI without a server: `VITE_MOCKING=true npm run dev`. Covers login, the room list and the waiting room (ready, move), not bots or the game
 
 Path alias: `@/` → `src/`
 
@@ -63,7 +65,8 @@ src/
 ├── routes/        # Router config, pages, layouts, path constants
 ├── store/         # Zustand stores
 ├── ui/            # Low-level UI primitives (wrapping Radix UI)
-└── widgets/       # Composite layout components (profile)
+├── widgets/       # Composite layout components (profile)
+└── __mocks__/     # MSW handlers
 ```
 
 ### Routing
