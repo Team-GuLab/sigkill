@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import Router from "./routes";
 import TanstackQueryClientProvider from "./app/provider/tanstack-query-client-provider";
+import { enableMocking } from "./__mocks__";
 import { reportError } from "./lib/report-error";
 import { enableSound } from "./lib/sound";
 
@@ -13,14 +14,16 @@ window.addEventListener("unhandledrejection", event =>
 );
 document.addEventListener("click", enableSound, { capture: true });
 
-createRoot(document.getElementById("root")!, {
-  // 오류 화면으로 넘긴 오류는 window에 오지 않는다
-  onCaughtError: error => {
-    console.error(error);
-    reportError(error);
-  },
-}).render(
-  <TanstackQueryClientProvider>
-    <Router />
-  </TanstackQueryClientProvider>,
-);
+enableMocking().then(() => {
+  createRoot(document.getElementById("root")!, {
+    // 오류 화면으로 넘긴 오류는 window에 오지 않는다
+    onCaughtError: error => {
+      console.error(error);
+      reportError(error);
+    },
+  }).render(
+    <TanstackQueryClientProvider>
+      <Router />
+    </TanstackQueryClientProvider>,
+  );
+});
