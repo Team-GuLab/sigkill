@@ -1,12 +1,17 @@
 package com.gulab.sigkillserver.domain.room.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.gulab.sigkillserver.common.exception.CustomException;
+import com.gulab.sigkillserver.domain.room.dto.rest.request.RoomCreateRequest;
+import com.gulab.sigkillserver.domain.room.exception.RoomErrorCode;
 import com.gulab.sigkillserver.common.BaseResponse;
 import com.gulab.sigkillserver.domain.room.dto.rest.response.RoomEnvelopeResponse;
 import com.gulab.sigkillserver.domain.room.dto.shared.RoomInfoResponse;
@@ -83,5 +88,27 @@ class RoomControllerTest {
         InOrder inOrder = inOrder(roomExitCoordinator, roomService);
         inOrder.verify(roomExitCoordinator).leavePreviousRoom(USER_ID, ROOM_ID);
         inOrder.verify(roomService).joinRoom(ROOM_ID, USER_ID);
+    }
+
+    @Test
+    void 들어갈_수_없는_방이면_원래_있던_방에서_내보내지_않는다() {
+        // given
+        doThrow(new CustomException(RoomErrorCode.ROOM_FULL)).when(roomService).validateRoomJoinable(ROOM_ID, USER_ID);
+
+        // when & then
+        assertThatThrownBy(() -> roomController.join(USER_ID, ROOM_ID)).isInstanceOf(CustomException.class);
+        verifyNoInteractions(roomExitCoordinator);
+    }
+
+    @Test
+    void 만들_수_없는_방이면_원래_있던_방에서_내보내지_않는다() {
+        // given
+        doThrow(new CustomException(RoomErrorCode.ROOM_TITLE_INVALID))
+                .when(roomService).validateRoomCreatable("긴 제목", 6);
+
+        // when & then
+        assertThatThrownBy(() -> roomController.createRoom(USER_ID, new RoomCreateRequest("긴 제목", 6)))
+                .isInstanceOf(CustomException.class);
+        verifyNoInteractions(roomExitCoordinator);
     }
 }

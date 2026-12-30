@@ -26,11 +26,11 @@ class AdminAuthServiceTest {
     }
 
     @Test
-    void 비밀번호가_틀리면_거절하고_계속_틀리면_막는다() {
-        for (int i = 0; i < 10; i++) {
+    void 남이_계속_틀려도_맞는_비밀번호는_받는다() {
+        for (int i = 0; i < 20; i++) {
             assertThat(errorCodeOf(service, "wrong")).isEqualTo("ADMIN_PASSWORD_INCORRECT");
         }
-        assertThat(errorCodeOf(service, "right")).isEqualTo("ADMIN_LOGIN_TOO_MANY");
+        assertThat(service.isLoggedIn(requestWith(service.login("right").getValue()))).isTrue();
     }
 
     @Test

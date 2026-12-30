@@ -97,6 +97,38 @@ test.describe("방 목록 화면", () => {
     await context.close();
   });
 
+  test("보던 페이지가 없어지면 마지막 페이지로 돌아온다", async ({ page }) => {
+    let roomCount = 7;
+    await page.route("**/api/v1/rooms?*", async route => {
+      const pageNumber = Number(
+        new URL(route.request().url()).searchParams.get("page"),
+      );
+      const response = await route.fetch();
+      const body = await response.json();
+      const rooms = Array.from({ length: roomCount }, (_, i) => ({
+        roomId: String(1000 + i),
+        roomTitle: `방 ${i}`,
+        playerCount: 1,
+        capacity: 6,
+        status: "WAITING",
+        canJoin: true,
+      })).slice(pageNumber * 6, (pageNumber + 1) * 6);
+      const totalPages = Math.ceil(roomCount / 6);
+      await route.fulfill({
+        json: { ...body, result: { ...body.result, rooms, totalPages } },
+      });
+    });
+    await login(page);
+    await page
+      .getByRole("navigation", { name: "페이지" })
+      .getByRole("button", { name: "2" })
+      .click();
+    await expect(page.getByRole("listitem")).toHaveCount(1);
+
+    roomCount = 3;
+    await expect(page.getByRole("listitem")).toHaveCount(3);
+  });
+
   for (const roomCount of [0, 6]) {
     test(`휴대폰에서 방이 ${roomCount}개여도 스크롤이 생기지 않는다`, async ({
       page,

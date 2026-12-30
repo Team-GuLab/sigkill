@@ -1,8 +1,9 @@
 package com.gulab.sigkillserver.domain.admin.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse;
 import com.gulab.sigkillserver.domain.admin.dto.AdminStatsResponse.Daily;
@@ -31,7 +32,10 @@ class AdminStatsServiceTest {
 
     @BeforeEach
     void setup() {
-        when(eventLog.readAll()).thenReturn(events);
+        doAnswer(invocation -> {
+            events.forEach(invocation.getArgument(0));
+            return null;
+        }).when(eventLog).forEach(any());
     }
 
     @Test
@@ -134,6 +138,19 @@ class AdminStatsServiceTest {
         assertThat(service.getStats(false).errors())
                 .extracting(error -> error.source() + error.message() + error.count())
                 .containsExactlyInAnyOrder("SERVER방 22", "CLIENT화면1");
+    }
+
+    @Test
+    void 서로_다른_오류가_아무리_많아도_최근_50개를_보인다() {
+        // given
+        for (int i = 0; i < 1_500; i++) {
+            events.add(new Event(NOW.plusSeconds(i), EventType.ERROR, null,
+                    Map.of("source", "CLIENT", "key", "k" + i, "message", "오류 " + i, "detail", "")));
+        }
+
+        // when & then
+        assertThat(service.getStats(false).errors()).hasSize(50)
+                .first().extracting(error -> error.message()).isEqualTo("오류 1499");
     }
 
     private void visit(String visitorId, String ip) {

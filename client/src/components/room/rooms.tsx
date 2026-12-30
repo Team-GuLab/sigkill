@@ -1,4 +1,4 @@
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRooms } from "@/hooks/room/use-rooms";
 import RoomItem from "@/components/room/room-item";
 import RoomListPagination from "./room-list-pagination";
@@ -34,6 +34,13 @@ export default function Rooms() {
   };
 
   const { totalPages, rooms } = data;
+  const lastPage = Math.max(0, totalPages - 1);
+
+  useEffect(() => {
+    // 보는 사이 방이 줄어 지금 페이지가 없어지면 마지막 페이지로 옮긴다
+    if (currentPage > lastPage) startTransition(() => setCurrentPage(lastPage));
+  }, [currentPage, lastPage]);
+
   // 들어갈 수 있는 방이 앞에 오므로, 첫 쪽에 없으면 어디에도 없다
   const hasNoOpenRoom = currentPage === 0 && !rooms.some(room => room.canJoin);
 

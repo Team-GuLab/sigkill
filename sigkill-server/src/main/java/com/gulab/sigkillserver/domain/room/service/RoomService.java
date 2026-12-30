@@ -120,9 +120,9 @@ public class RoomService {
      * 방 생성
      */
     public synchronized RoomInfoResponse createRoom(String roomTitle, Integer capacity, Long userId) {
+        validateRoomCreatable(roomTitle, capacity);
         roomTitle = roomTitle.strip();
-        int resolvedCapacity = capacity != null ? capacity : DEFAULT_CAPACITY;
-        validateRoomCreateRequest(roomTitle, resolvedCapacity);
+        int resolvedCapacity = resolveCapacity(capacity);
 
         User host = userRepository.getOrThrow(userId);
         validateUserNotInRoom(userId);
@@ -160,14 +160,22 @@ public class RoomService {
         return String.valueOf(ThreadLocalRandom.current().nextInt(MIN_ROOM_NUMBER, MAX_ROOM_NUMBER + 1));
     }
 
-    private void validateRoomCreateRequest(String roomTitle, int capacity) {
-        if (roomTitle.isBlank() || roomTitle.length() > MAX_TITLE_LENGTH) {
+    /**
+     * 만들 수 있는 방인지 확인한다
+     */
+    public void validateRoomCreatable(String roomTitle, Integer capacity) {
+        if (roomTitle.isBlank() || roomTitle.strip().length() > MAX_TITLE_LENGTH) {
             throw new CustomException(ROOM_TITLE_INVALID);
         }
 
-        if (capacity < MIN_CAPACITY || capacity > MAX_CAPACITY) {
+        int resolvedCapacity = resolveCapacity(capacity);
+        if (resolvedCapacity < MIN_CAPACITY || resolvedCapacity > MAX_CAPACITY) {
             throw new CustomException(ROOM_CAPACITY_INVALID);
         }
+    }
+
+    private int resolveCapacity(Integer capacity) {
+        return capacity != null ? capacity : DEFAULT_CAPACITY;
     }
 
     private void validateUserNotInRoom(Long userId) {
@@ -192,10 +200,7 @@ public class RoomService {
                 return new JoinRoomResult(RoomInfoResponse.of(room), false);
             }
 
-            validateRoomJoinable(room);
-            if (room.hasKicked(userId)) {
-                throw new CustomException(KICKED_FROM_ROOM);
-            }
+            validateRoomJoinable(room, userId);
             Player player = Player.create(user, roomId);
             playerRepository.create(player);
             return new JoinRoomResult(RoomInfoResponse.of(room), true);
@@ -241,7 +246,22 @@ public class RoomService {
         });
     }
 
-    private void validateRoomJoinable(Room room) {
+    /**
+     * 들어갈 수 있는 방인지 확인한다. 이미 그 방에 있으면 언제나 들어갈 수 있다
+     */
+    public void validateRoomJoinable(String roomId, Long userId) {
+        roomLockManager.runWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            boolean isAlreadyIn = playerRepository.findById(userId)
+                    .filter(player -> player.isIn(roomId))
+                    .isPresent();
+            if (!isAlreadyIn) {
+                validateRoomJoinable(room, userId);
+            }
+        });
+    }
+
+    private void validateRoomJoinable(Room room, Long userId) {
         if (room.isClosing()) {
             throw new CustomException(ROOM_CLOSING);
         }
@@ -250,6 +270,9 @@ public class RoomService {
         }
         if (room.isFull(playerRepository.countByRoomId(room.getRoomId()))) {
             throw new CustomException(ROOM_FULL);
+        }
+        if (room.hasKicked(userId)) {
+            throw new CustomException(KICKED_FROM_ROOM);
         }
     }
 
@@ -321,6 +344,7 @@ public class RoomService {
 
             if (remainingPlayers.isEmpty()) {
                 roomRepository.deleteById(roomId);
+                gameService.discardGame(roomId);
                 return LeaveRoomResult.of(playerLeftEvent);
             }
 

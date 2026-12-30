@@ -1,10 +1,8 @@
 package com.gulab.sigkillserver.domain.admin.service;
 
 import static com.gulab.sigkillserver.domain.admin.exception.AdminErrorCode.ADMIN_LOGIN_DISABLED;
-import static com.gulab.sigkillserver.domain.admin.exception.AdminErrorCode.ADMIN_LOGIN_TOO_MANY;
 import static com.gulab.sigkillserver.domain.admin.exception.AdminErrorCode.ADMIN_PASSWORD_INCORRECT;
 
-import com.gulab.sigkillserver.common.RateLimiter;
 import com.gulab.sigkillserver.common.exception.CustomException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +21,8 @@ import org.springframework.web.util.WebUtils;
 /**
  * 공유 비밀번호로 들어온 관리자를 확인한다.
  * <p>
+ * 시도 횟수는 nginx가 IP별로 제한한다(client/nginx/static-files.conf). 여기서 모두 합쳐 세면 누구나 관리자를 막을 수 있다.
+ * <p>
  * 게임 로그인 세션과 섞이지 않게 쿠키를 따로 쓴다. 서버를 다시 켜면 다시 로그인해야 한다.
  */
 @Service
@@ -30,11 +30,9 @@ public class AdminAuthService {
 
     static final String COOKIE_NAME = "SIGKILL_ADMIN";
     private static final Duration LOGIN_DURATION = Duration.ofHours(12);
-    private static final int MAX_ATTEMPTS_PER_MINUTE = 10;
 
     private final String password;
     private final boolean isSecure;
-    private final RateLimiter rateLimiter = new RateLimiter(MAX_ATTEMPTS_PER_MINUTE);
     private final Map<String, Instant> expiresAtByToken = new ConcurrentHashMap<>();
 
     public AdminAuthService(
@@ -51,9 +49,6 @@ public class AdminAuthService {
     public ResponseCookie login(String attempt) {
         if (password.isBlank()) {
             throw new CustomException(ADMIN_LOGIN_DISABLED);
-        }
-        if (!rateLimiter.tryAcquire()) {
-            throw new CustomException(ADMIN_LOGIN_TOO_MANY);
         }
         // 틀린 자리에 따라 걸리는 시간이 달라지지 않게 비교한다
         if (!MessageDigest.isEqual(bytes(password), bytes(attempt))) {

@@ -11,14 +11,15 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,7 +40,7 @@ public class EventLog {
 
     private final Path path;
     private final ObjectMapper objectMapper;
-    private final RateLimiter rateLimiter = new RateLimiter(MAX_EVENTS_PER_MINUTE);
+    private final RateLimiter rateLimiter = new RateLimiter(MAX_EVENTS_PER_MINUTE, Duration.ofMinutes(1));
     private final ExecutorService writer = Executors.newSingleThreadExecutor(
             task -> new Thread(task, "event-log"));
 
@@ -57,16 +58,16 @@ public class EventLog {
     }
 
     /**
-     * 지금까지 남긴 기록을 오래된 순으로 모두 읽는다
+     * 지금까지 남긴 기록을 오래된 순으로 하나씩 넘긴다. 파일이 메모리보다 커질 수 있어 한꺼번에 올리지 않는다
      */
-    public List<Event> readAll() {
+    public void forEach(Consumer<Event> action) {
         // 방금 남긴 기록까지 파일에 쓰이기를 기다린다
         CompletableFuture.runAsync(() -> { }, writer).join();
         if (!Files.exists(path)) {
-            return List.of();
+            return;
         }
         try (Stream<String> lines = Files.lines(path)) {
-            return lines.map(this::parse).filter(Objects::nonNull).toList();
+            lines.map(this::parse).filter(Objects::nonNull).forEach(action);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

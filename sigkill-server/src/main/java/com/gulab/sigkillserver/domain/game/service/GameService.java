@@ -350,8 +350,7 @@ public class GameService {
 
             // 데이터 정리 - 게임플레이어, 게임
             room.endGame();
-            gamePlayerRepository.deleteByGameId(gameId);
-            gameRepository.deleteById(gameId);
+            deleteGame(gameId);
 
             // player 모두 준비 해제
             List<Player> players = playerRepository.findAllByRoomId(roomId);
@@ -360,6 +359,19 @@ public class GameService {
 
             return gameEndEvent;
         });
+    }
+
+    /**
+     * 모두 떠나 사라진 방에서 하던 게임을 지운다. 남겨 두면 같은 번호를 받은 새 방이 게임을 시작하지 못한다
+     */
+    public void discardGame(String roomId) {
+        roomLockManager.runWithLock(roomId, () ->
+                gameRepository.findByRoomId(roomId).map(Game::getGameId).ifPresent(this::deleteGame));
+    }
+
+    private void deleteGame(Long gameId) {
+        gamePlayerRepository.deleteByGameId(gameId);
+        gameRepository.deleteById(gameId);
     }
 
     /**

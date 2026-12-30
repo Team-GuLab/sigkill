@@ -14,6 +14,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Component;
 @Order(Ordered.HIGHEST_PRECEDENCE + 99)
 @RequiredArgsConstructor
 public class StompHandler implements ChannelInterceptor {
+    private static final String APP_PREFIX = "/app/";
     private static final String ROOM_TOPIC_PREFIX = "/topic/room/";
     private static final String GAME_TOPIC_PREFIX = "/topic/game/";
     private static final String MDC_CHANNEL = "channel";
@@ -68,6 +70,10 @@ public class StompHandler implements ChannelInterceptor {
                     authorizeSubscribe(user, accessor.getDestination());
                 }
             }
+            // SEND가 아닌 이름으로 보내도 브로커가 받아 전달하므로 커맨드가 아니라 메시지 종류로 확인한다
+            if (accessor.getMessageType() == SimpMessageType.MESSAGE) {
+                authorizeSend(accessor.getDestination());
+            }
 
             return message;
         } catch (RuntimeException e) {
@@ -80,6 +86,16 @@ public class StompHandler implements ChannelInterceptor {
     public void afterSendCompletion(@NonNull Message<?> message, @NonNull MessageChannel channel, boolean sent,
                                     Exception ex) {
         clearWsMdc();
+    }
+
+    /**
+     * 구독자에게 가는 주소로 직접 보내면 브로커가 서버의 메시지처럼 전달하므로 막는다
+     */
+    private void authorizeSend(String destination) {
+        if (destination == null || !destination.startsWith(APP_PREFIX)) {
+            log.warn("[SEND] 실패: 허용되지 않은 목적지 - destination={}", destination);
+            throw new AccessDeniedException("메시지를 보낼 수 없는 주소입니다.");
+        }
     }
 
     private void authorizeSubscribe(Principal user, String destination) {

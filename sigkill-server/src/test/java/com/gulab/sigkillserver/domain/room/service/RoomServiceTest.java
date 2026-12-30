@@ -999,6 +999,49 @@ class RoomServiceTest {
         }
 
         @Test
+        void 게임중에_모두_떠나면_하던_게임도_지워져_같은_번호로_다시_시작할_수_있다() {
+            // given
+            User host = createAndSaveUser("host-session", "호스트유저");
+            User guest = createAndSaveUser("guest-session", "게스트유저");
+            startGameWith(host, guest);
+            Long abandonedGameId = gameRepository.findByRoomId(TEST_ROOM_ID).orElseThrow().getGameId();
+
+            // when
+            roomService.abandonRoom(TEST_ROOM_ID, host.getUserId());
+            roomService.abandonRoom(TEST_ROOM_ID, guest.getUserId());
+
+            // then
+            assertThat(roomRepository.findById(TEST_ROOM_ID)).isEmpty();
+            assertThat(gameRepository.findById(abandonedGameId)).isEmpty();
+            assertThat(gamePlayerRepository.getByGameId(abandonedGameId)).isEmpty();
+            startGameWith(host, guest);
+            assertThat(gameRepository.findByRoomId(TEST_ROOM_ID)).isPresent();
+        }
+
+        private void startGameWith(User host, User guest) {
+            Room room = roomRepository.save(
+                    Room.create(TEST_ROOM_ID, TEST_ROOM_TITLE, host.getUserId(), TEST_CAPACITY));
+            playerRepository.create(activePlayer(host.getUserId(), TEST_ROOM_ID, host.getNickname()));
+            playerRepository.create(activePlayer(guest.getUserId(), TEST_ROOM_ID, guest.getNickname()));
+            gameService.startGame(room);
+        }
+
+        @Test
+        void 들어갈_수_있는지는_이미_그_방에_있는_사람을_빼고_확인한다() {
+            // given
+            User host = createAndSaveUser("host-session", "호스트유저");
+            User guest = createAndSaveUser("guest-session", "게스트유저");
+            User other = createAndSaveUser("other-session", "다른유저");
+            startGameWith(host, guest);
+
+            // when & then
+            roomService.validateRoomJoinable(TEST_ROOM_ID, guest.getUserId());
+            assertThrowsCustomExceptionWithCode(
+                    () -> roomService.validateRoomJoinable(TEST_ROOM_ID, other.getUserId()),
+                    RoomErrorCode.ROOM_IN_GAME.name());
+        }
+
+        @Test
         void 플레이어_정보가_없으면_퇴장할_수_없다() {
             // given
             User host = createAndSaveUser("host-session", "호스트유저");
