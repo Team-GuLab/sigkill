@@ -11,7 +11,8 @@
     "fonts": "node scripts/fonts.mjs",
     "preview": "vite preview",
     "test": "vitest",
-    "test:e2e": "npx playwright test"
+    "test:e2e": "npx playwright test",
+    "test:load": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

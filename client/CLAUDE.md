@@ -12,6 +12,7 @@ npm run test       # Vitest (unit/component tests)
 npm run preview    # Preview production build
 npm run images     # Re-render src/assets and public/invite-card.jpg from the game models (needs macOS and Google Chrome)
 npm run fonts      # Rebuild src/assets/fonts from the characters the app uses
+npm run test:load  # Find how many concurrent players the dev server can take. Options are at the top of the script
 ```
 
 Playwright E2E tests are in `src/__tests__/e2e/`. The command starts the API server (`./gradlew bootTestRun`, Java 21) and the dev server by itself, unless `VITE_API_DOMAIN` points to another server:
