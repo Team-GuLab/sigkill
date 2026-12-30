@@ -98,7 +98,7 @@
 
 ## Analytics & Admin Rules
 
-- 이용 기록은 `EventLog`가 `app.event-log-path` 파일에 한 줄에 하나씩 JSON으로 덧붙인다. 집계는 저장하지 않고 관리자 페이지를 열 때 `AdminStatsService`가 계산한다
+- 이용 기록은 `EventLog`가 `app.event-log-path` 파일에 한 줄에 하나씩 JSON으로 덧붙인다. 집계는 저장하지 않고 관리자 페이지를 열 때 `AdminStatsService`가 계산한다. 파일이 메모리보다 커질 수 있으므로 한 줄씩 읽으며 더한다
 - 기록은 지우지 않는다. 예전 줄도 읽어야 하므로 `EventType`과 `data`의 이름을 바꾸지 말고 더하기만 한다
 - 게임을 막지 않게 쓰기는 별도 스레드가 맡고, 실패해도 `WARN`만 남긴다
 - 사람은 브라우저 쿠키(`SIGKILL_VISITOR`)로 구분한다. 봇은 기록하지 않는다

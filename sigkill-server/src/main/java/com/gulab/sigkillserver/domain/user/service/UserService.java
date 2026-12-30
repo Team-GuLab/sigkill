@@ -106,8 +106,8 @@ public class UserService {
         String nickname = NicknameGenerator.generateRandomNickname();
         User newUser = User.create(sessionId, nickname, UserRole.GUEST);
         newUser = userRepository.save(newUser);
-        log.info("새 비회원 사용자 생성 - userId: {} sessionId: {}, nickname: {}, role: {}",
-                newUser.getUserId(), sessionId, nickname, UserRole.GUEST.getKey());
+        log.info("새 비회원 사용자 생성 - userId: {}, nickname: {}, role: {}",
+                newUser.getUserId(), nickname, UserRole.GUEST.getKey());
         return newUser;
     }
 

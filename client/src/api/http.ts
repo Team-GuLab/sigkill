@@ -36,6 +36,12 @@ const goToLogin = () => {
   }
 };
 
+// nginx가 요청 수를 제한하면 이유 없이 상태 코드만 온다
+const getDefaultMessage = (status: number) =>
+  status === 429
+    ? "시도가 너무 많습니다. 잠시후 다시 시도해주세요."
+    : "요청에 실패했습니다.";
+
 const parseBody = (text: string) => {
   try {
     return JSON.parse(text);
@@ -82,7 +88,7 @@ export const request = async <T = void>(
   if (response.ok) return data?.result as T;
 
   const error = new AppError(
-    data?.message ?? "요청에 실패했습니다.",
+    data?.message ?? getDefaultMessage(response.status),
     data?.code ?? "UNKNOWN_ERROR",
     response.status,
   );

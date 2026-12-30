@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,7 @@ public class FeedbackController {
     private final EventLog eventLog;
     private final VisitorCookie visitorCookie;
     private final UserRepository userRepository;
-    private final RateLimiter rateLimiter = new RateLimiter(MAX_FEEDBACK_PER_MINUTE);
+    private final RateLimiter rateLimiter = new RateLimiter(MAX_FEEDBACK_PER_MINUTE, Duration.ofMinutes(1));
 
     @Operation(summary = "피드백 남기기", description = "1~500자. 로그인하지 않아도 보낼 수 있습니다.")
     @PostMapping

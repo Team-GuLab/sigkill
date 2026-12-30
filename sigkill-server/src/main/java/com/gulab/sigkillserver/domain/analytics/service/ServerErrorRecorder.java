@@ -9,6 +9,7 @@ import com.gulab.sigkillserver.common.RateLimiter;
 import com.gulab.sigkillserver.domain.analytics.model.EventType;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.time.Duration;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -22,12 +23,12 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ServerErrorRecorder extends AppenderBase<ILoggingEvent> {
 
-    private static final int MAX_ERRORS_PER_MINUTE = 60;
+    private static final int MAX_ERRORS_PER_HOUR = 300;
     private static final int MAX_MESSAGE_LENGTH = 300;
     private static final int MAX_DETAIL_LENGTH = 3_000;
 
     private final EventLog eventLog;
-    private final RateLimiter rateLimiter = new RateLimiter(MAX_ERRORS_PER_MINUTE);
+    private final RateLimiter rateLimiter = new RateLimiter(MAX_ERRORS_PER_HOUR, Duration.ofHours(1));
 
     @PostConstruct
     void attach() {

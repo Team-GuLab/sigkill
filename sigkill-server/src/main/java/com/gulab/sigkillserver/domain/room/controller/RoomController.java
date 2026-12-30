@@ -69,6 +69,8 @@ public class RoomController {
             @Parameter(hidden = true) @AuthenticationPrincipal Long userId,
             @Valid @RequestBody RoomCreateRequest request
     ) {
+        // 거절될 요청 때문에 원래 있던 방을 잃지 않게 먼저 확인한다
+        roomService.validateRoomCreatable(request.roomTitle(), request.capacity());
         roomExitCoordinator.leavePreviousRoom(userId, null);
         RoomInfoResponse roomInfoResponse = roomService.createRoom(request.roomTitle(), request.capacity(), userId);
         pendingRoomJoinOrchestrator.schedulePendingJoinTimeout(roomInfoResponse.roomId(), userId);
@@ -89,6 +91,8 @@ public class RoomController {
             @Parameter(description = "4자리 방 번호", example = "1234")
             @PathVariable String roomId
     ) {
+        // 거절될 요청 때문에 원래 있던 방을 잃지 않게 먼저 확인한다
+        roomService.validateRoomJoinable(roomId, userId);
         roomExitCoordinator.leavePreviousRoom(userId, roomId);
         RoomService.JoinRoomResult joinRoomResult = roomService.joinRoom(roomId, userId);
         RoomInfoResponse roomInfoResponse = joinRoomResult.roomInfoResponse();

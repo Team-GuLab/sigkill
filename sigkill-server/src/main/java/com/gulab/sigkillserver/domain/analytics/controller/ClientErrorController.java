@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Duration;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,12 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Client Error API", description = "화면에서 난 오류 수집 API")
 public class ClientErrorController {
 
-    /** 로그인 전에도 부를 수 있어 기록이 넘치지 않게 막는다 */
-    private static final int MAX_ERRORS_PER_MINUTE = 60;
+    /** 로그인 전에도 부를 수 있고 기록을 지우지 않으므로 디스크가 차지 않게 막는다 */
+    private static final int MAX_ERRORS_PER_HOUR = 100;
 
     private final EventLog eventLog;
     private final VisitorCookie visitorCookie;
-    private final RateLimiter rateLimiter = new RateLimiter(MAX_ERRORS_PER_MINUTE);
+    private final RateLimiter rateLimiter = new RateLimiter(MAX_ERRORS_PER_HOUR, Duration.ofHours(1));
 
     @Operation(summary = "화면 오류 기록", description = "로그인하지 않아도 부를 수 있습니다. 한꺼번에 많이 오면 버립니다.")
     @PostMapping

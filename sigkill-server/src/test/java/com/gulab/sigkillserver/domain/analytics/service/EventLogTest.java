@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -33,9 +35,9 @@ class EventLogTest {
         after.append(EventType.GAME_START, "a", Map.of("gameId", "1"));
 
         // then
-        assertThat(after.readAll()).extracting(Event::type)
+        assertThat(readAll(after)).extracting(Event::type)
                 .containsExactly(EventType.VISIT, EventType.GAME_START);
-        assertThat(after.readAll().getFirst().text("nickname")).isEqualTo("줄\n바꿈");
+        assertThat(readAll(after).getFirst().text("nickname")).isEqualTo("줄\n바꿈");
     }
 
     @Test
@@ -47,7 +49,7 @@ class EventLogTest {
         eventLog.append(EventType.VISIT, "a", Map.of());
 
         // when & then
-        assertThat(eventLog.readAll()).hasSize(1);
+        assertThat(readAll(eventLog)).hasSize(1);
     }
 
     @Test
@@ -56,13 +58,19 @@ class EventLogTest {
         Path path = directory.resolve("events.jsonl");
         EventLog eventLog = new EventLog(path, MAPPER);
         eventLog.append(EventType.VISIT, "a", Map.of());
-        assertThat(eventLog.readAll()).hasSize(1);
+        assertThat(readAll(eventLog)).hasSize(1);
         EventLog broken = new EventLog(path.resolve("events.jsonl"), MAPPER);
 
         // when
         broken.append(EventType.VISIT, "a", Map.of());
 
         // then
-        assertThat(broken.readAll()).isEmpty();
+        assertThat(readAll(broken)).isEmpty();
+    }
+
+    private static List<Event> readAll(EventLog eventLog) {
+        List<Event> events = new ArrayList<>();
+        eventLog.forEach(events::add);
+        return events;
     }
 }
