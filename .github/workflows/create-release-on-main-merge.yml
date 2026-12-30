@@ -1,7 +1,9 @@
 name: Create release on main merge
 
 on:
-  pull_request_target:
+  # pull_request_target은 GitHub가 공개 저장소에서 막는다.
+  # main에는 이 저장소의 develop만 머지하므로 pull_request로도 릴리스를 만들 권한이 있다
+  pull_request:
     branches:
       - main
     types:

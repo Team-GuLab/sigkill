@@ -1,11 +1,9 @@
-import { axiosInstance } from "../axios";
-import type { APIResponse } from "../types";
-import type { GuestLoginResponse } from "./types";
+import { getDeviceInfo } from "@/lib/device";
+import { request } from "../http";
+import type { UpdateUserParams, User } from "./types";
 
-export const guestLogin = async (): Promise<GuestLoginResponse> => {
-  const response = await axiosInstance.post<APIResponse<GuestLoginResponse>>(
-    "/api/v1/users/guest-login",
-  );
+export const guestLogin = () =>
+  request<User>("POST", "/api/v1/users/guest-login", getDeviceInfo());
 
-  return response.data.result;
-};
+export const updateUser = (params: UpdateUserParams) =>
+  request<User>("PATCH", "/api/v1/users/me", params);

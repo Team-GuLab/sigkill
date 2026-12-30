@@ -1,3 +1,5 @@
+import type { Look } from "@/game3d/look";
+
 // 공통 STOMP 브로드캐스트 메시지 기본 타입
 interface GameBroadcastMessage<T extends string, P> {
   type: T;
@@ -8,25 +10,23 @@ interface GameBroadcastMessage<T extends string, P> {
 }
 
 // 게임 초기 정보
-export interface QuizInfo {
+interface QuizInfo {
   currentQuizIndex: number;
   totalQuizCount: number;
 }
 
 // 게임 플레이어 상태
 export type PlayerStatus = "ALIVE" | "DEAD";
-export type QuizResult =
-  | "CORRECT"
-  | "WRONG"
-  | "NO_SUBMISSION"
-  | "SKIPPED_DEAD"
-  | "NONE";
+export type QuizResult = "CORRECT" | "WRONG" | "NONE";
 
 export interface GamePlayer {
   userId: number;
   nickname: string;
+  look: Look;
   status: PlayerStatus;
+  /** 탈락한 뒤에도 계속 풀기 때문에 DEAD여도 CORRECT일 수 있다 */
   quizResult: QuizResult;
+  /** 탈락하기 전까지 맞힌 수 */
   score: number;
 }
 
@@ -38,19 +38,13 @@ export interface GameRanking {
   rank: number;
   userId: number;
   nickname: string;
+  look: Look;
   score: number;
 }
 
 export interface GameEnd {
   reason: GameEndReason;
   rankings: GameRanking[];
-}
-
-// 게임 상태
-export interface GameState {
-  roomId: string;
-  gameId: number;
-  quiz: QuizInfo;
 }
 
 // 퀴즈에 대한 선지
@@ -71,7 +65,7 @@ export interface QuizDetail {
 }
 
 // 플레이어별 게임 초기화 완료 상태
-export interface GameLoadedPlayer {
+interface GameLoadedPlayer {
   userId: number;
   nickname: string;
   isLoaded: boolean;
@@ -80,7 +74,11 @@ export interface GameLoadedPlayer {
 // STOMP 응답 메시지
 export type QuizStartMessage = GameBroadcastMessage<
   "QUIZ_START",
-  { quiz: QuizDetail }
+  {
+    quiz: QuizDetail;
+    /** 문제가 나온 순간 서 있는 칸. 옮기지 않으면 그대로 답이 된다 */
+    players: { userId: number; choiceNumber: number }[];
+  }
 >;
 
 export type ChoiceSubmitMessage = GameBroadcastMessage<

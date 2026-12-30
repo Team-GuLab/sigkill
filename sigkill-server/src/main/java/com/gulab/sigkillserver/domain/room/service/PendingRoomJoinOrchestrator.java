@@ -7,30 +7,22 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 @Slf4j
 public class PendingRoomJoinOrchestrator {
 
+    @Qualifier("gameTaskScheduler")
     private final TaskScheduler taskScheduler;
     private final RoomService roomService;
     private final WaitingBotRoomCleanupService waitingBotRoomCleanupService;
     private final Map<Long, ScheduledFuture<?>> scheduledTasks = new ConcurrentHashMap<>();
-
-    public PendingRoomJoinOrchestrator(
-            @Qualifier("gameTaskScheduler") TaskScheduler taskScheduler,
-            RoomService roomService,
-            @Lazy WaitingBotRoomCleanupService waitingBotRoomCleanupService
-    ) {
-        this.taskScheduler = taskScheduler;
-        this.roomService = roomService;
-        this.waitingBotRoomCleanupService = waitingBotRoomCleanupService;
-    }
 
     public void schedulePendingJoinTimeout(String roomId, Long userId) {
         ScheduledFuture<?> future = taskScheduler.schedule(
@@ -48,14 +40,6 @@ public class PendingRoomJoinOrchestrator {
             scheduledFuture.cancel(false);
             log.debug("room.pendingJoin canceled - userId={}", userId);
         }
-    }
-
-    public PendingJoinCleanupResult clearAllPendingJoinTimeouts() {
-        int canceledTaskCount = scheduledTasks.size();
-        scheduledTasks.values().forEach(scheduledFuture -> scheduledFuture.cancel(false));
-        scheduledTasks.clear();
-        log.info("room.pendingJoin cleanup - canceledScheduledTasks={}", canceledTaskCount);
-        return new PendingJoinCleanupResult(canceledTaskCount);
     }
 
     private void expirePendingJoin(String roomId, Long userId) {
@@ -79,8 +63,5 @@ public class PendingRoomJoinOrchestrator {
         if (previous != null) {
             previous.cancel(false);
         }
-    }
-
-    public record PendingJoinCleanupResult(int canceledScheduledTaskCount) {
     }
 }

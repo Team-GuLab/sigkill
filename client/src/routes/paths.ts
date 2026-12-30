@@ -4,6 +4,7 @@ export const ROUTE_PATHS = Object.freeze({
   WAITING_ROOM: "/waiting-room/:roomId",
   GAME_ROOM: "/game/:gameId",
   INVITE: "/invite/:roomId",
+  ADMIN: "/admin",
 } as const);
 
 export const ROUTE_GENERATORS = Object.freeze({

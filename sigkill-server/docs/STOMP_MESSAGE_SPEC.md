@@ -4,7 +4,7 @@
 
 ## 1. 범위
 
-- 현재 구현/계약 범위: Room 도메인 이벤트 (`join`, `snapshot`, `bot`, `leave`, `ready`, `unready`), Game 도메인 이벤트 (`game/start`,
+- 현재 구현/계약 범위: Room 도메인 이벤트 (`join`, `snapshot`, `bot`, `leave`, `kick`, `ready`, `unready`), Game 도메인 이벤트 (`game/start`,
   `quiz/start`, `submit`, `quiz/end`, `game/end`), 연결 상태 확인 이벤트 (`ping`)
 - 마이그레이션 노트:
     - REST `GET /api/v1/rooms/{roomId}/availability` 삭제
@@ -19,7 +19,7 @@
 - Game Broadcast 채널: `/topic/game/{gameId}`
 - 사용자 에러 채널: `/user/queue/errors`
 - 사용자 pong 채널: `/user/queue/pong`
-- Heartbeat: `10000ms / 10000ms` (server->client / client->server)
+- Heartbeat: `5000ms / 10000ms` (server->client / client->server)
 
 ## 3. 인증/인가
 
@@ -33,7 +33,7 @@
     - `/topic/game/{gameId}`는 다음 조건에서 구독 가능
         - 해당 `gameId`가 속한 방의 현재 멤버인 사용자
         - 위 조건을 만족하지 않으면 구독 불가
-    - 사용자 큐 구독 허용 대상: `/user/queue/errors`, `/user/queue/pong`
+    - 사용자 큐 구독 허용 대상: `/user/queue/errors`, `/user/queue/room`, `/user/queue/game`, `/user/queue/pong`
 
 ## 4. 공통 DTO
 
@@ -83,8 +83,10 @@
   "player": {
     "userId": 2,
     "nickname": "귀여운사자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 2
   }
 }
 ```
@@ -92,6 +94,9 @@
 - `RoomInfo.status`: `WAITING | INGAME`
 - `PlayerInfo.status`: `READY | NOT_READY`
 - `PlayerInfo.role`: `HOST | GUEST`
+- `look`: 캐릭터 외형. 방에 입장한 때의 값이 게임과 결과까지 이어진다
+  - `color`: `BLUE | PINK | GREEN | PURPLE | ORANGE | YELLOW | RED | LIME | SKY | MAGENTA | CHOCO | GRAY`
+  - `accessory`: `NONE | HERO | SANTA | NINJA | WIZARD | VIKING | SHARK | FROG | PUMPKIN | ASTRONAUT | UNICORN | HEADPHONES | RIBBON | SPROUT | GLASSES | CAP | PROPELLER | ANTENNA`. `ANTENNA`는 봇만 쓴다
 
 ### 4.4 Game Request DTO
 
@@ -167,8 +172,10 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "player": {
     "userId": 2,
     "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 3
   }
 }
 ```
@@ -200,14 +207,18 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
     {
       "userId": 1,
       "nickname": "방장",
+      "look": { "color": "GREEN", "accessory": "SPROUT" },
       "status": "NOT_READY",
-      "role": "HOST"
+      "role": "HOST",
+      "choiceNumber": 4
     },
     {
       "userId": 2,
       "nickname": "참가자",
+      "look": { "color": "GREEN", "accessory": "SPROUT" },
       "status": "NOT_READY",
-      "role": "GUEST"
+      "role": "GUEST",
+      "choiceNumber": 1
     }
   ]
 }
@@ -241,23 +252,44 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "player": {
     "userId": 2,
     "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "READY",
-    "role": "GUEST"
-  }
+    "role": "GUEST",
+    "choiceNumber": 2
+  },
+  "reason": "LEFT"
 }
 ```
 
 추가 규칙:
 
+- `reason`: `LEFT`(스스로 나갔거나 연결이 끊김) | `KICKED`(방장이 내보냄)
 - 퇴장한 사용자가 방장이면 같은 채널로 `HOST_CHANGED`를 추가 전송한다.
   단, 새 방장 후보가 pending(입장 확정 전) 상태면 `HOST_CHANGED`는 즉시 전송되지 않고, 이후 `confirmJoin` 시점의 `PLAYER_JOIN`에서 `HOST` 역할로 관찰된다.
 - 마지막 1명이 퇴장하면 방이 삭제되며 `HOST_CHANGED`는 전송되지 않는다.
 - 클라이언트가 명시적으로 `leave`를 보내지 않고 연결이 끊기면 서버는 5초를 기다린다. 그 안에 다시 연결하면(새로고침, 네트워크 전환, 다른 탭) 방에 남고, 아니면 자동 퇴장 처리 후 동일 이벤트를 브로드캐스트한다.
-- 게임 중에는 `leave`가 `CANNOT_LEAVE_DURING_GAME`으로 실패하고, 연결이 끊겨도 방에 남는다. 게임이 끝날 때까지 돌아오지 않으면 자동 퇴장 처리한다.
-- 연결을 끊고 떠난 사용자가 REST로 다른 방을 만들거나 입장하면, 게임 중이라도 이전 방에서 바로 자동 퇴장 처리한다. 진행 중인 게임에서는 미제출로 탈락한다.
+- 게임 중에는 `leave`가 `CANNOT_LEAVE_DURING_GAME`으로 실패하고, 연결이 끊겨도 방에 남아 하던 게임으로 돌아올 수 있다(6.1). 게임이 끝날 때까지 돌아오지 않으면 자동 퇴장 처리한다.
+- 연결을 끊고 떠난 사용자가 REST로 다른 방을 만들거나 입장하면, 게임 중이라도 이전 방에서 바로 자동 퇴장 처리한다. 진행 중인 게임에서는 탈락한다.
 - `PENDING` 플레이어는 room topic의 공개 멤버가 아니므로, 명시 퇴장/자동 퇴장/timeout 정리 어느 경우에도 `PLAYER_LEFT`나 `HOST_CHANGED`를 브로드캐스트하지 않는다.
 - 마지막 사람이 나가고 waiting room에 봇만 남으면 방은 내부적으로 closing 상태로 전환되며 새 입장은 `ROOM_CLOSING`으로 거부된다.
 - `leave` 또는 연결 종료 자체로는 서버가 game topic에 `GAME_LOADED`를 만들지 않는다.
+
+### 5.2.1 내보내기
+
+- SEND: `/app/room/kick`
+- SUBSCRIBE: `/topic/room/{roomId}`
+- Response type: `PLAYER_LEFT` (`reason`은 `KICKED`)
+
+```json
+{
+  "roomId": "1234",
+  "targetUserId": 2
+}
+```
+
+- 방장만 `WAITING` 상태의 방에서 다른 플레이어나 봇을 내보낼 수 있다. 어기면 `ONLY_HOST_CAN_KICK`, `HOST_CANNOT_KICK_SELF`, `ROOM_IN_GAME`으로 실패한다
+- 내보낸 사람이 그 방에 다시 REST 입장을 요청하면 `403 KICKED_FROM_ROOM`으로 거절한다
+- 화면은 방장이 3분 동안 아무 입력도 하지 않으면 대신 `leave`를 보낸다. 서버는 이를 스스로 나간 것과 구분하지 않는다
 
 ### 5.3 방장 변경(자동 이벤트)
 
@@ -270,14 +302,18 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "newHost": {
     "userId": 3,
     "nickname": "새 방장",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
-    "role": "HOST"
+    "role": "HOST",
+    "choiceNumber": 3
   },
   "oldHost": {
     "userId": 1,
     "nickname": "이전 방장",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 4
   },
   "reason": "HOST_LEFT"
 }
@@ -295,8 +331,10 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "player": {
     "userId": 2,
     "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 1
   },
   "allReady": false
 }
@@ -320,15 +358,51 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
   "player": {
     "userId": 2,
     "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
     "status": "NOT_READY",
-    "role": "GUEST"
+    "role": "GUEST",
+    "choiceNumber": 2
   }
 }
 ```
 
 - `PENDING` 플레이어는 준비 취소를 요청할 수 없으며 `PLAYER_UNREADY` 이벤트도 발생시키지 않는다
 
-### 5.6 Ping / Pong (연결 상태 확인)
+### 5.6 대기방 이동
+
+- SEND: `/app/room/move`
+- SUBSCRIBE: `/topic/room/{roomId}`
+- Response type: `PLAYER_MOVE`
+
+요청 예시 (`choiceNumber`는 1~4):
+
+```json
+{
+  "roomId": "1234",
+  "choiceNumber": 3
+}
+```
+
+응답 예시:
+
+```json
+{
+  "type": "PLAYER_MOVE",
+  "player": {
+    "userId": 2,
+    "nickname": "참가자",
+    "look": { "color": "GREEN", "accessory": "SPROUT" },
+    "status": "NOT_READY",
+    "role": "GUEST",
+    "choiceNumber": 3
+  }
+}
+```
+
+- `choiceNumber`는 서 있는 칸이다. 방에 들어올 때 서버가 임의로 정하고, 게임과 다음 문제까지 그대로 이어진다
+- `ACTIVE` 플레이어가 `WAITING` 상태의 방에서만 옮길 수 있다. 게임 중에는 답 제출(6.4)로 옮긴다
+
+### 5.7 Ping / Pong (연결 상태 확인)
 
 - SEND: `/app/ping`
 - SUBSCRIBE: `/user/queue/pong`
@@ -384,6 +458,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 1,
         "nickname": "호스트유저",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "ALIVE",
         "quizResult": "NONE",
         "score": 0
@@ -391,6 +466,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 2,
         "nickname": "게스트유저",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "ALIVE",
         "quizResult": "NONE",
         "score": 0
@@ -404,6 +480,12 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 
 - `GAME_START.payload.players[*]`는 `QuizEndPlayerInfo` 스키마를 사용한다.
 - 게임 시작 시점에는 모든 플레이어가 `status=ALIVE`, `quizResult=NONE`, `score=0`으로 내려간다.
+
+게임 도중에 돌아온 경우 (새로고침, 연결 끊김):
+
+1. 다시 연결해 `/app/room/snapshot`을 보내면, 하던 게임이 있는 사람에게만 `/user/queue/room`으로 `GAME_START`를 다시 보낸다. `status`, `score`, `currentQuizIndex`는 지금 값이다.
+2. `/topic/game/{gameId}`와 `/user/queue/game`을 구독한 뒤 `/app/game/load`를 보내면, 풀고 있는 퀴즈가 있을 때 `/user/queue/game`으로 `QUIZ_START`를 다시 보낸다. `startTime`은 다시 보낸 시각, `endTime`은 원래 값이라 남은 시간만큼만 풀 수 있다.
+3. 퀴즈와 퀴즈 사이였다면 아무것도 보내지 않으며, 다음 `QUIZ_START`부터 함께 푼다.
 
 ### 6.2 게임 로딩 완료 동기화
 
@@ -505,7 +587,17 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
           "text": "SQL Query"
         }
       ]
-    }
+    },
+    "players": [
+      {
+        "userId": 1,
+        "choiceNumber": 2
+      },
+      {
+        "userId": 15432,
+        "choiceNumber": 4
+      }
+    ]
   }
 }
 ```
@@ -513,10 +605,11 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 동작 규칙:
 
 - `GAME_LOADED` 응답에서 `payload.allLoaded=true`가 된 이후 서버는 3초 대기 후 `QUIZ_START`를 자동 브로드캐스트한다.
-- 살아 있는 봇은 `QUIZ_START` 이후 서버 내부에서 지연된 `submitChoice()`를 호출하고, 결과는 기존 `CHOICE_SUBMIT`으로만 노출된다.
+- `players`는 방에 있는 사람이 서 있는 칸이다. 옮기지 않으면 이 번호가 그대로 답이 된다.
+- 봇은 탈락한 뒤에도 `QUIZ_START` 이후 서버 내부에서 지연된 `submitChoice()`를 호출하고, 결과는 기존 `CHOICE_SUBMIT`으로만 노출된다.
 - `QUIZ_START` 이후 서버는 10초 대기 후 `QUIZ_END`를 자동 브로드캐스트한다.
-- `QUIZ_END` 이후 게임 종료 조건이면 같은 채널에 `GAME_END`를 브로드캐스트하고 종료한다.
-- 게임 미종료면 `QUIZ_END` 이후 10초 대기 후 다음 `QUIZ_START`를 자동 브로드캐스트한다.
+- 생존자가 없거나 마지막 문제였으면 `QUIZ_END` 이후 같은 채널에 `GAME_END`를 브로드캐스트하고 종료한다.
+- 그렇지 않으면 `QUIZ_END` 이후 10초 대기 후 다음 `QUIZ_START`를 자동 브로드캐스트한다.
 
 ### 6.4 답 제출
 
@@ -589,6 +682,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 1,
         "nickname": "원일",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "ALIVE",
         "quizResult": "CORRECT",
         "score": 3
@@ -596,6 +690,7 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 15432,
         "nickname": "선호",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "DEAD",
         "quizResult": "WRONG",
         "score": 1
@@ -603,15 +698,17 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
       {
         "userId": 53,
         "nickname": "성재",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "DEAD",
-        "quizResult": "NO_SUBMISSION",
+        "quizResult": "WRONG",
         "score": 0
       },
       {
         "userId": 12,
         "nickname": "상현",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "status": "DEAD",
-        "quizResult": "SKIPPED_DEAD",
+        "quizResult": "CORRECT",
         "score": 2
       }
     ]
@@ -639,24 +736,28 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
         "rank": 1,
         "userId": 1,
         "nickname": "원일",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "score": 5
       },
       {
         "rank": 2,
         "userId": 12,
         "nickname": "상현",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "score": 2
       },
       {
         "rank": 3,
         "userId": 15432,
         "nickname": "선호",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "score": 1
       },
       {
         "rank": 4,
         "userId": 53,
         "nickname": "성재",
+        "look": { "color": "GREEN", "accessory": "SPROUT" },
         "score": 0
       }
     ]
@@ -675,14 +776,16 @@ Game 이벤트 응답은 공통 Envelope를 사용한다.
 
 - `CORRECT`
 - `WRONG`
-- `NO_SUBMISSION`
-- `SKIPPED_DEAD`
+
+탈락한(`DEAD`) 플레이어도 계속 답을 제출하고 `quizResult`를 받는다. `score`는 탈락하기 전까지 맞힌 수이며 더 오르지 않는다.
 
 `GameEndReason`
 
-- `ALL_DEAD`: 전원 탈락으로 종료
-- `ONE_SURVIVOR`: 생존자 1명 남아 종료
-- `QUIZ_EXHAUSTED`: 마지막 문제까지 모두 진행해서 종료
+게임이 끝났을 때의 생존자 수를 나타낸다.
+
+- `ALL_DEAD`: 전원 탈락. 문제가 남았어도 바로 끝난다
+- `ONE_SURVIVOR`: 생존자 1명
+- `QUIZ_EXHAUSTED`: 생존자 2명 이상
 
 ## 7. 에러 계약
 
@@ -700,7 +803,7 @@ Response type: `ERROR`
 주요 코드:
 
 - 비즈니스: `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_IN_GAME`, `HOST_CANNOT_READY`, `PLAYER_NOT_IN_ANY_ROOM`,
-  `PLAYER_NOT_IN_ROOM`, `PLAYER_NOT_ACTIVE`, `CANNOT_CREATE_BOT`, `CANNOT_LEAVE_DURING_GAME`,
+  `PLAYER_NOT_IN_ROOM`, `PLAYER_NOT_ACTIVE`, `CANNOT_CREATE_BOT`, `ONLY_HOST_CAN_KICK`, `HOST_CANNOT_KICK_SELF`, `CANNOT_LEAVE_DURING_GAME`,
   `NOT_ENOUGH_PLAYERS_TO_START`,
   `PLAYERS_NOT_READY`,
   `USER_ALREADY_IN_ROOM`,
@@ -717,11 +820,11 @@ Response type: `ERROR`
 ```java
 public enum RoomResponseType {
     PLAYER_JOIN,
-    OTHER_PLAYER_JOIN, // 현재 미사용
     PLAYER_LEFT,
     HOST_CHANGED,
     PLAYER_READY,
-    PLAYER_UNREADY
+    PLAYER_UNREADY,
+    PLAYER_MOVE
 }
 ```
 

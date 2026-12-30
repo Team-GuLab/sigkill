@@ -105,6 +105,22 @@ class GameFlowOrchestratorTest {
     @Nested
     class OnAllPlayersLoadedTests {
 
+        private QuizStartEvent createQuizStartEvent(String roomId, Long gameId, Long quizId) {
+            long startTime = Instant.now().toEpochMilli();
+            return QuizStartEvent.of(roomId, gameId, startTime, new QuizStartPayload(
+                    new QuizStartInfo(quizId, 1, 10, startTime, startTime + 5_000L, "질문", List.of()),
+                    List.of()
+            ));
+        }
+
+        private QuizEndEvent createQuizEndEvent(String roomId, Long gameId, Long quizId) {
+            return QuizEndEvent.of(roomId, gameId, Instant.now().toEpochMilli() + 5_000L, new QuizEndPayload(
+                    new QuizProgressInfo(quizId, 1, 10),
+                    new QuizAnswerInfo(1, "설명"),
+                    List.of()
+            ));
+        }
+
         @Test
         void 모든_플레이어_로드완료시_3초뒤_퀴즈시작을_예약한다() {
             // given
@@ -148,7 +164,6 @@ class GameFlowOrchestratorTest {
             String roomId = "1001";
             Long gameId = 77L;
             Long quizId = 9001L;
-            Long hostId = 1L;
 
             ScheduledFuture<Object> firstFuture = mockScheduledFuture();
             ScheduledFuture<Object> secondFuture = mockScheduledFuture();
@@ -157,31 +172,12 @@ class GameFlowOrchestratorTest {
                     .thenAnswer(invocation -> firstFuture)
                     .thenAnswer(invocation -> secondFuture)
                     .thenAnswer(invocation -> thirdFuture);
-            when(roomRepository.findById(roomId)).thenReturn(Optional.of(Room.create(roomId, "테스트", hostId, 6)));
+            when(roomRepository.findById(roomId)).thenReturn(Optional.of(Room.create(roomId, "테스트", 1L, 6)));
 
-            long quizStartTime = Instant.now().toEpochMilli();
-            long quizEndTime = quizStartTime + 5_000L;
-            QuizStartEvent quizStartEvent = QuizStartEvent.of(
-                    roomId,
-                    gameId,
-                    quizStartTime,
-                    new QuizStartPayload(
-                            new QuizStartInfo(quizId, 1, 10, quizStartTime, quizEndTime, "질문", List.of())
-                    )
-            );
-            when(gameService.startQuiz(hostId, roomId, gameId)).thenReturn(quizStartEvent);
-
-            QuizEndEvent quizEndEvent = QuizEndEvent.of(
-                    roomId,
-                    gameId,
-                    quizEndTime,
-                    new QuizEndPayload(
-                            new QuizProgressInfo(quizId, 1, 10),
-                            new QuizAnswerInfo(1, "설명"),
-                            List.of()
-                    )
-            );
-            when(gameService.endQuiz(hostId, roomId, gameId, quizId))
+            QuizStartEvent quizStartEvent = createQuizStartEvent(roomId, gameId, quizId);
+            when(gameService.startQuiz(roomId, gameId)).thenReturn(quizStartEvent);
+            QuizEndEvent quizEndEvent = createQuizEndEvent(roomId, gameId, quizId);
+            when(gameService.endQuiz(roomId, gameId, quizId))
                     .thenReturn(new EndQuizOrGameEvent(quizEndEvent, null));
 
             // when
@@ -216,44 +212,24 @@ class GameFlowOrchestratorTest {
             String roomId = "1001";
             Long gameId = 77L;
             Long quizId = 9001L;
-            Long hostId = 1L;
 
             ScheduledFuture<Object> firstFuture = mockScheduledFuture();
             ScheduledFuture<Object> secondFuture = mockScheduledFuture();
             when(gameTaskScheduler.schedule(any(Runnable.class), any(Instant.class)))
                     .thenAnswer(invocation -> firstFuture)
                     .thenAnswer(invocation -> secondFuture);
-            when(roomRepository.findById(roomId)).thenReturn(Optional.of(Room.create(roomId, "테스트", hostId, 6)));
+            when(roomRepository.findById(roomId)).thenReturn(Optional.of(Room.create(roomId, "테스트", 1L, 6)));
 
-            long quizStartTime = Instant.now().toEpochMilli();
-            long quizEndTime = quizStartTime + 5_000L;
-            QuizStartEvent quizStartEvent = QuizStartEvent.of(
-                    roomId,
-                    gameId,
-                    quizStartTime,
-                    new QuizStartPayload(
-                            new QuizStartInfo(quizId, 1, 10, quizStartTime, quizEndTime, "질문", List.of())
-                    )
-            );
-            when(gameService.startQuiz(hostId, roomId, gameId)).thenReturn(quizStartEvent);
-
-            QuizEndEvent quizEndEvent = QuizEndEvent.of(
-                    roomId,
-                    gameId,
-                    quizEndTime,
-                    new QuizEndPayload(
-                            new QuizProgressInfo(quizId, 1, 10),
-                            new QuizAnswerInfo(1, "설명"),
-                            List.of()
-                    )
-            );
+            when(gameService.startQuiz(roomId, gameId))
+                    .thenReturn(createQuizStartEvent(roomId, gameId, quizId));
+            QuizEndEvent quizEndEvent = createQuizEndEvent(roomId, gameId, quizId);
             GameEndEvent gameEndEvent = GameEndEvent.of(
                     roomId,
                     gameId,
-                    quizEndTime + 1,
+                    Instant.now().toEpochMilli(),
                     new GameEndPayload(GameEndReason.ONE_SURVIVOR, List.of())
             );
-            when(gameService.endQuiz(hostId, roomId, gameId, quizId))
+            when(gameService.endQuiz(roomId, gameId, quizId))
                     .thenReturn(new EndQuizOrGameEvent(quizEndEvent, gameEndEvent));
 
             // when
@@ -271,36 +247,7 @@ class GameFlowOrchestratorTest {
             verify(messagingTemplate).convertAndSend("/topic/game/77", quizEndEvent);
             verify(messagingTemplate).convertAndSend("/topic/game/77", gameEndEvent);
             verify(gameTaskScheduler, times(2)).schedule(any(Runnable.class), any(Instant.class));
-            verify(gameService, times(1)).startQuiz(hostId, roomId, gameId);
-        }
-    }
-
-    @Nested
-    class ClearAllFlowsTests {
-
-        @Test
-        void 전체_게임_플로우_정리시_예약된_태스크와_초기_시작_플래그를_모두_초기화한다() {
-            // given
-            ScheduledFuture<Object> scheduledFuture = mockScheduledFuture();
-            when(gameTaskScheduler.schedule(any(Runnable.class), any(Instant.class)))
-                    .thenAnswer(invocation -> scheduledFuture);
-            gameFlowOrchestrator.onAllPlayersLoaded("1001", 77L);
-
-            // when
-            GameFlowOrchestrator.FlowCleanupResult cleanupResult = gameFlowOrchestrator.clearAllFlows();
-
-            // then
-            verify(scheduledFuture, times(1)).cancel(false);
-            assertThat(cleanupResult).isEqualTo(new GameFlowOrchestrator.FlowCleanupResult(1, 1));
-        }
-
-        @Test
-        void 정리할_플로우가_없으면_정리_카운트는_모두_0이다() {
-            // when
-            GameFlowOrchestrator.FlowCleanupResult cleanupResult = gameFlowOrchestrator.clearAllFlows();
-
-            // then
-            assertThat(cleanupResult).isEqualTo(new GameFlowOrchestrator.FlowCleanupResult(0, 0));
+            verify(gameService, times(1)).startQuiz(roomId, gameId);
         }
     }
 }

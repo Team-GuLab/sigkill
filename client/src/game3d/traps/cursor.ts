@@ -15,15 +15,11 @@ import type { Point } from "../layout";
 import { SATIN, METAL } from "../materials";
 import { INK } from "../palette";
 import { addMesh, addPart, mergeParts } from "../shapes";
-import {
-  LEAVE_AT,
-  STRIKE_DELAY,
-  TRAP_DURATION,
-  type TrapFactory,
-} from "./trap";
+import { getLeave, ramp, STRIKE_DELAY, type TrapFactory } from "./trap";
 
-const BIN: Point = { x: -2.5, z: -CASE_DEPTH / 2 - 1.75 };
-const BIN_TOP = 1.5;
+const BIN: Point = { x: 0, z: -CASE_DEPTH / 2 - 1.3 };
+const BIN_SIZE = 0.95;
+const BIN_TOP = 1.5 * BIN_SIZE;
 const DRAG_START = 0.14;
 const DRAG_END = 0.62;
 const DROP_END = 0.78;
@@ -55,17 +51,17 @@ const createCursorGeometry = () => {
 
 const createBinGeometry = () => {
   const root = new Group();
-  const color = "#dfe8f7";
+  const color = "#56638c";
   for (let i = 0; i < 4; i++) {
     const hoop = new TorusGeometry(
       0.8 + i * 0.09,
-      i === 3 ? 0.07 : 0.03,
+      i === 3 ? 0.09 : 0.045,
       6,
       28,
     );
     addPart(root, hoop, color, 0, 0.05 + i * 0.55, 0).rotation.x = Math.PI / 2;
   }
-  const wire = new CylinderGeometry(0.018, 0.018, 1.72, 4);
+  const wire = new CylinderGeometry(0.032, 0.032, 1.72, 4);
   for (let i = 0; i < 20; i++) {
     const angle = (i / 20) * Math.PI * 2;
     const outward = new Vector3(Math.cos(angle), 0, Math.sin(angle));
@@ -93,19 +89,14 @@ const createDragDeath = ({ x, z }: Point): Death => {
     face: "scared",
     ghostAt: 0.85,
     ghostFrom: BIN,
-    isCarriedAway: true,
     pose: (body, elapsed) => {
       const drag = MathUtils.smoothstep(elapsed, DRAG_START, DRAG_END);
-      const fall = MathUtils.clamp(
-        (elapsed - DRAG_END) / (DROP_END - DRAG_END),
-        0,
-        1,
-      );
+      const fall = ramp(elapsed, DRAG_END, DROP_END);
       const arc = Math.sin(drag * Math.PI);
       const size = 1 - drag * 0.3;
       const stretch = 1 + arc * 0.35;
       body.position.lerpVectors(from, to, drag).sub(from);
-      body.position.y += arc * 1.3 - fall * 1.7;
+      body.position.y += arc * 0.5 - fall * 1.7;
       body.rotation.set(-0.3, 0, Math.sin(elapsed * 22) * 0.3);
       body.scale.set(
         size / stretch,
@@ -149,12 +140,12 @@ export const createCursor: TrapFactory = (
     update: elapsed => {
       const after = elapsed - STRIKE_DELAY;
       const appear = MathUtils.smoothstep(elapsed, 0, 0.35);
-      const leave = MathUtils.smoothstep(elapsed, LEAVE_AT, TRAP_DURATION);
+      const leave = getLeave(elapsed);
       // 버려질 때마다 휴지통이 들썩인다
       const thump = Math.max(0, after - DRAG_END);
       const wobble = Math.exp(-thump * 8) * Math.sin(thump * 40) * 0.08;
       bin?.scale.setScalar(
-        Math.max(0.001, appear * (1 - leave) * (1 + wobble)),
+        Math.max(0.001, BIN_SIZE * appear * (1 - leave) * (1 + wobble)),
       );
 
       const approach = 1 - (1 - MathUtils.clamp(elapsed / 0.6, 0, 1)) ** 3;
@@ -169,9 +160,9 @@ export const createCursor: TrapFactory = (
         mesh.position.lerpVectors(start, grip, approach);
         mesh.quaternion.copy(camera.quaternion);
         const isClicking = after > 0 && after < 0.12;
-        const vanish = MathUtils.smoothstep(after, 0.85, 1.05);
+        const vanish = MathUtils.smoothstep(after, DRAG_END, DRAG_END + 0.2);
         mesh.scale.setScalar(
-          Math.max(0.001, (isClicking ? 0.68 : 0.85) * (1 - vanish)),
+          Math.max(0.001, (isClicking ? 0.55 : 0.7) * (1 - vanish)),
         );
       }
     },

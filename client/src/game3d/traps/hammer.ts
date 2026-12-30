@@ -15,18 +15,11 @@ import {
   createLathe,
   mergeParts,
 } from "../shapes";
-import {
-  getDirection,
-  LEAVE_AT,
-  ramp,
-  STRIKE_DELAY,
-  TRAP_DURATION,
-  type TrapFactory,
-} from "./trap";
+import { getDirection, ramp, STRIKE_DELAY, type TrapFactory } from "./trap";
 
 const ARM = 3.3;
 const SWING_TIME = 0.13;
-const RAISED_ANGLE = 1.5;
+const RAISED_ANGLE = 1;
 
 const SIDE_GEOMETRY = new CylinderGeometry(1.06, 1.06, 1.05, 40, 1, true);
 const SIDE_MATERIAL = new MeshStandardMaterial({
@@ -153,15 +146,11 @@ export const createHammer: TrapFactory = (
       const swing = ramp(elapsed, STRIKE_DELAY - SWING_TIME, STRIKE_DELAY);
       const after = Math.max(0, elapsed - STRIKE_DELAY);
       const bounce = Math.exp(-after * 9) * Math.abs(Math.sin(after * 16));
-      // 때린 뒤 바로 들어 올려 납작해진 모습을 보여준다
-      const lift = MathUtils.smoothstep(after, 0.3, 0.6) * 0.95;
-      const leave = MathUtils.smoothstep(elapsed, LEAVE_AT, TRAP_DURATION);
+      // 때린 뒤 바로 치워 납작해진 모습과 정답을 가리지 않는다
+      const leave = MathUtils.smoothstep(after, 0.25, 0.6);
 
       arm.rotation.z =
-        (RAISED_ANGLE + pull) * (1 - swing ** 3) +
-        bounce * 0.16 +
-        lift +
-        leave * 0.6;
+        (RAISED_ANGLE + pull) * (1 - swing ** 3) + bounce * 0.16 + leave * 1.3;
       group.scale.setScalar(Math.max(0.001, size * appear * (1 - leave)));
     },
     strike: () => {

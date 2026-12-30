@@ -1,9 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ROUTE_GENERATORS, ROUTE_PATHS } from "@/routes/paths";
-import { addBots, createRoom, login } from "../utils";
+import { addBots, createRoom, expectToBeVisibleInToast, login } from "../utils";
 
-/** 연결이 끊긴 플레이어를 서버가 내보내는 5초보다 넉넉히 긴 시간(ms) */
+/** 연결이 끊긴 플레이어를 테스트 서버가 내보내는 5초보다 넉넉히 긴 시간(ms) */
 const AFTER_GRACE = 7000;
+
+/** 다섯 문제를 모두 풀고 결과가 나올 때까지의 시간(ms). 모두 탈락하면 더 일찍 끝난다 */
+const GAME_DURATION = 130_000;
 
 const toasts = (page: Page) => page.locator("[data-sonner-toast]");
 
@@ -40,7 +43,7 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
   test.setTimeout(90_000);
   test.use({ actionTimeout: 15_000 });
 
-  test("방이 가득 차면 봇 생성 버튼이 잠기고 방장은 방에 남는다", async ({
+  test("방이 가득 차면 봇 추가 버튼이 잠기고 방장은 방에 남는다", async ({
     page,
   }) => {
     await login(page);
@@ -48,17 +51,17 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
 
     await addBots(page, 5);
 
-    await expect(page.getByRole("button", { name: "봇 생성" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "봇 추가" })).toBeDisabled();
     await expect(page).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
     await expect(toasts(page)).toHaveCount(0);
   });
 
-  test("봇 생성을 연타해도 방에서 튕기지 않는다", async ({ page }) => {
+  test("봇 추가를 연타해도 방에서 튕기지 않는다", async ({ page }) => {
     await login(page);
     const roomId = await createRoom(page);
 
     // 화면이 바뀌기 전에 정원보다 많이 누른다
-    await page.getByRole("button", { name: "봇 생성" }).evaluate(button => {
+    await page.getByRole("button", { name: "봇 추가" }).evaluate(button => {
       for (let i = 0; i < 12; i++) (button as HTMLButtonElement).click();
     });
 
@@ -108,6 +111,61 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
 
     await addBots(page, 1);
     await expect(page).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
+  });
+
+  test("다른 앱에 다녀온 사이 연결이 멈췄으면 바로 다시 연결한다", async ({
+    page,
+  }) => {
+    // 끊겼다는 소식 없이 지금 연결의 응답만 멈춘다
+    await page.addInitScript(() => {
+      const NativeWebSocket = window.WebSocket;
+      window.WebSocket = class extends NativeWebSocket {
+        constructor(url: string | URL, protocols?: string | string[]) {
+          super(url, protocols);
+          let isStalled = false;
+          this.addEventListener("message", event => {
+            if (isStalled) event.stopImmediatePropagation();
+          });
+          window.addEventListener("stall-connection", () => {
+            isStalled = true;
+          });
+        }
+      };
+    });
+    await login(page);
+    const roomId = await createRoom(page);
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("stall-connection"));
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await expect(toasts(page)).toHaveText("다시 연결하는 중");
+    await expect(toasts(page)).toHaveCount(0);
+    await addBots(page, 1);
+    await expect(page).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
+  });
+
+  test("인터넷이 돌아왔다는 소식을 놓쳐도 빠른 시작이 된다", async ({
+    page,
+    context,
+  }) => {
+    await page.addInitScript(() =>
+      window.addEventListener(
+        "online",
+        event => event.stopImmediatePropagation(),
+        { capture: true },
+      ),
+    );
+    await login(page);
+
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "빠른 시작" }).click();
+    await expect(toasts(page)).toHaveText("서버에 연결하지 못했습니다.");
+    await context.setOffline(false);
+    await page.getByRole("button", { name: "빠른 시작" }).click();
+
+    await expect(page).toHaveURL(/\/waiting-room\//);
   });
 
   test("새로고침 뒤 소켓 연결이 멈춰도 같은 방으로 돌아온다", async ({
@@ -280,24 +338,56 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     await expect(page.getByText("1/6")).toBeVisible();
   });
 
-  test("게임 중에 새로고침하면 같은 방으로 돌아와 다음 판을 할 수 있다", async ({
+  test("게임 중에 새로고침하면 하던 판으로 돌아와 끝까지 한다", async ({
     page,
     browser,
   }) => {
-    const { roomId, guest } = await setupHostAndGuest(page, browser);
+    test.setTimeout(GAME_DURATION + 90_000);
+    const { guest } = await setupHostAndGuest(page, browser);
     await startGame(page, guest);
     await expect(guest.getByText("1/5")).toBeVisible({ timeout: 20_000 });
+    const gameUrl = guest.url();
 
     await guest.reload();
-    await guest.getByText("대기방으로 이동").click();
-    await expect(guest).toHaveURL(ROUTE_GENERATORS.WAITING_ROOM(roomId));
+    await expect(guest).toHaveURL(gameUrl);
+    await expect(guest.getByText("1/5")).toBeVisible();
 
-    // 둘 다 답을 고르지 않아 첫 문제에서 게임이 끝난다
-    await expect(page.getByText("게임 결과")).toBeVisible({ timeout: 40_000 });
-    await page.getByRole("button", { name: "확인" }).click();
-    await page.waitForTimeout(AFTER_GRACE);
+    for (const player of [page, guest]) {
+      await expect(player.getByText("게임 결과")).toBeVisible({
+        timeout: GAME_DURATION,
+      });
+      await player.getByRole("button", { name: "한 판 더" }).click();
+    }
     await expect(page.getByText("2/6")).toBeVisible();
     await expect(guest.getByText("2/6")).toBeVisible();
+
+    await guest.context().close();
+  });
+
+  test("결과 화면에서 피드백을 보내고, 한 판 더 하거나 바로 나갈 수 있다", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(GAME_DURATION + 90_000);
+    const { guest } = await setupHostAndGuest(page, browser);
+    await startGame(page, guest);
+    const rematch = page.getByRole("button", { name: "한 판 더" });
+    await expect(rematch).toBeVisible({ timeout: GAME_DURATION + 20_000 });
+
+    await page.getByRole("button", { name: "피드백" }).click();
+    await page.getByLabel("피드백 내용").fill("재밌어요");
+    await page.getByRole("button", { name: "보내기" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expectToBeVisibleInToast(page, "피드백 고맙습니다!");
+
+    await guest.getByRole("button", { name: "한 판 더" }).click();
+    await expect(
+      guest.getByRole("button", { name: "준비 취소" }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "나가기" }).click();
+    await expect(page).toHaveURL(ROUTE_PATHS.ROOM_LIST);
+    await expect(guest.getByText("1/6")).toBeVisible();
 
     await guest.context().close();
   });
@@ -306,14 +396,17 @@ test.describe("방에서 튕기거나 갇히던 버그", () => {
     page,
     browser,
   }) => {
+    test.setTimeout(GAME_DURATION + 90_000);
     const { guest } = await setupHostAndGuest(page, browser);
     await startGame(page, guest);
     await expect(page.getByText("1/5")).toBeVisible({ timeout: 20_000 });
 
     await guest.context().close();
 
-    await expect(page.getByText("게임 결과")).toBeVisible({ timeout: 40_000 });
-    await page.getByRole("button", { name: "확인" }).click();
+    await expect(page.getByText("게임 결과")).toBeVisible({
+      timeout: GAME_DURATION,
+    });
+    await page.getByRole("button", { name: "한 판 더" }).click();
     await expect(page.getByText("1/6")).toBeVisible({ timeout: 10_000 });
   });
 

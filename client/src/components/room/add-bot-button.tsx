@@ -3,13 +3,12 @@ import { Button } from "@/ui/button";
 import { Bot } from "lucide-react";
 
 interface AddBotButtonProps {
-  roomId: string | undefined;
+  roomId: string;
   isFull: boolean;
 }
 
 export default function AddBotButton({ roomId, isFull }: AddBotButtonProps) {
   const handleAddBot = () => {
-    if (!roomId) return;
     publishMessage("/app/room/bot", { roomId });
   };
 
@@ -17,11 +16,10 @@ export default function AddBotButton({ roomId, isFull }: AddBotButtonProps) {
     <Button
       variant="secondary"
       size="chip"
-      aria-label="봇 생성"
       onClick={handleAddBot}
       disabled={isFull}
     >
-      <Bot />봇
+      <Bot />봇 추가
     </Button>
   );
 }

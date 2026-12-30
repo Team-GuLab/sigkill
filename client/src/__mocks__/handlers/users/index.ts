@@ -1,4 +1,8 @@
-import { http, HttpResponse } from "msw";
+import { http } from "msw";
+import type { UpdateUserParams } from "@/api/user/types";
+import { DEFAULT_LOOK } from "@/game3d/look";
+import { useUserStore } from "@/store/user-store";
+import { respond } from "../response";
 
 // 닉네임 생성을 위한 형용사와 명사 배열
 const adjectives = [
@@ -41,25 +45,19 @@ const generateRandomUserId = (): number => {
 
 export const userHandlers = [
   // 비회원 로그인 API
-  http.post("/api/v1/users/guest-login", () => {
-    const sessionId = Math.random().toString(36).substring(2, 15).toUpperCase();
+  http.post("/api/v1/users/guest-login", () =>
+    respond({
+      userId: generateRandomUserId(),
+      nickname: generateRandomNickname(),
+      look: DEFAULT_LOOK,
+    }),
+  ),
 
-    return HttpResponse.json(
-      {
-        timeStamp: new Date().toISOString(),
-        code: "SUCCESS",
-        message: "요청이 성공적으로 처리되었습니다.",
-        result: {
-          userId: generateRandomUserId(),
-          nickname: generateRandomNickname(),
-        },
-      },
-      {
-        status: 200,
-        headers: {
-          "set-cookie": `JSESSIONID=${sessionId}; path=/; httpOnly; sameSite=Lax`,
-        },
-      },
-    );
-  }),
+  // 내 정보 수정 API
+  http.patch("/api/v1/users/me", async ({ request }) =>
+    respond({
+      ...useUserStore.getState().user,
+      ...((await request.json()) as UpdateUserParams),
+    }),
+  ),
 ];

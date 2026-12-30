@@ -34,7 +34,14 @@ const quizzes = JSON.parse(
 const ui = new Set([...sources.join("").match(/[가-힣]/g), "·"]);
 // 자간은 같은 파일에 있는 글자끼리만 맞으므로 영문을 나누지 않는다
 for (let code = 32; code < 127; code++) ui.add(String.fromCharCode(code));
-const quiz = new Set(quizzes.map(({ question }) => question).join(""));
+const quiz = new Set(
+  quizzes
+    .flatMap(({ question, choices }) => [
+      question,
+      ...choices.map(({ text }) => text),
+    ])
+    .join(""),
+);
 
 const download = async (name, characters) => {
   const text = [...characters].sort().join("");

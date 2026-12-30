@@ -18,16 +18,12 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.QuizStartEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndPayload;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.GameEndReason;
-import com.gulab.sigkillserver.domain.game.repository.GameMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
+import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizCategory;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizMemoryRepository;
+import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceMemoryRepository;
-import com.gulab.sigkillserver.domain.game.repository.SelectedChoiceRepository;
 import com.gulab.sigkillserver.domain.game.service.GameFlowOrchestrator;
 import com.gulab.sigkillserver.domain.game.service.GameService;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
@@ -36,19 +32,16 @@ import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerJoinEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerReadyEvent;
 import com.gulab.sigkillserver.domain.room.exception.RoomErrorCode;
 import com.gulab.sigkillserver.domain.room.model.Player;
-import com.gulab.sigkillserver.domain.room.model.Room;
-import com.gulab.sigkillserver.domain.room.repository.PlayerMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
-import com.gulab.sigkillserver.domain.room.repository.RoomMemoryRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
 import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.user.model.UserRole;
-import com.gulab.sigkillserver.domain.user.repository.UserMemoryRepository;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -65,8 +58,6 @@ class BotOrchestratorTest {
     private QuizRepository quizRepository;
     private PlayerRepository playerRepository;
     private RoomRepository roomRepository;
-    private SelectedChoiceRepository selectedChoiceRepository;
-    private QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
     private GamePlayerRepository gamePlayerRepository;
     private RoomLockManager roomLockManager;
     private RoomService roomService;
@@ -80,24 +71,19 @@ class BotOrchestratorTest {
 
     @BeforeEach
     void setUp() {
-        userRepository = new UserMemoryRepository();
-        gameRepository = new GameMemoryRepository();
-        quizRepository = new QuizMemoryRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json"));
-        playerRepository = new PlayerMemoryRepository();
-        roomRepository = new RoomMemoryRepository();
-        selectedChoiceRepository = new SelectedChoiceMemoryRepository();
-        quizChoiceNumberMappingRepository = new QuizChoiceNumberMappingMemoryRepository();
-        gamePlayerRepository = new GamePlayerMemoryRepository();
+        userRepository = new UserRepository();
+        gameRepository = new GameRepository();
+        quizRepository = new QuizRepository(new ObjectMapper(), new ClassPathResource("quiz/quiz.json"));
+        playerRepository = new PlayerRepository();
+        roomRepository = new RoomRepository();
+        gamePlayerRepository = new GamePlayerRepository();
         roomLockManager = new RoomLockManager();
 
         gameService = new GameService(
-                userRepository,
                 gameRepository,
                 quizRepository,
                 playerRepository,
                 roomRepository,
-                selectedChoiceRepository,
-                quizChoiceNumberMappingRepository,
                 gamePlayerRepository,
                 new com.gulab.sigkillserver.domain.game.service.GameEventBuilder(),
                 roomLockManager
@@ -123,7 +109,7 @@ class BotOrchestratorTest {
                 gameService,
                 gameFlowOrchestrator,
                 quizRepository,
-                quizChoiceNumberMappingRepository,
+                gameRepository,
                 gamePlayerRepository,
                 waitingBotRoomCleanupService,
                 messagingTemplate,
@@ -142,7 +128,7 @@ class BotOrchestratorTest {
     }
 
     private User createReadyBot(String roomId) {
-        User botUser = botUserService.createBotUser();
+        User botUser = botUserService.createBotUser(Set.of());
         roomService.joinRoom(roomId, botUser.getUserId());
         roomService.confirmJoin(roomId, botUser.getUserId());
         roomService.readyPlayer(roomId, botUser.getUserId());
@@ -156,6 +142,24 @@ class BotOrchestratorTest {
 
     @Nested
     class AddBotTests {
+
+        @Test
+        void 봇은_같은_방에서_이미_쓰는_색을_피한다() {
+            // given
+            User host = createGuestUser("host-session", "호스트");
+            String roomId = createActiveRoom(host);
+
+            // when
+            for (int i = 0; i < 5; i++) {
+                botOrchestrator.addBot(roomId, host.getUserId());
+            }
+
+            // then
+            assertThat(playerRepository.findAllByRoomId(roomId))
+                    .hasSize(6)
+                    .extracting(player -> player.getLook().color())
+                    .doesNotHaveDuplicates();
+        }
 
         @Test
         void app_room_bot_호출시_PLAYER_JOIN후_지연된_PLAYER_READY를_브로드캐스트한다() {
@@ -241,7 +245,8 @@ class BotOrchestratorTest {
             // given
             User host = createGuestUser("host-session", "호스트");
             String roomId = createActiveRoom(host);
-            roomRepository.findById(roomId).orElseThrow().markClosing();
+            User bot = User.create(null, "봇", UserRole.BOT).withUserId(999L);
+            roomRepository.getOrThrow(roomId).updateClosing(List.of(Player.create(bot, roomId)));
             int userCountBefore = userRepository.findAll().size();
             int playerCountBefore = playerRepository.countByRoomId(roomId);
 
@@ -299,7 +304,7 @@ class BotOrchestratorTest {
             String roomId = createActiveRoom(host);
             User botUser = createReadyBot(roomId);
             GameStartEvent gameStartEvent = roomService.startGame(roomId, host.getUserId());
-            QuizStartEvent quizStartEvent = gameService.startQuiz(host.getUserId(), roomId, gameStartEvent.gameId());
+            QuizStartEvent quizStartEvent = gameService.startQuiz(roomId, gameStartEvent.gameId());
 
             List<Runnable> scheduledTasks = new ArrayList<>();
             List<Instant> scheduledInstants = new ArrayList<>();
@@ -326,10 +331,80 @@ class BotOrchestratorTest {
             verify(messagingTemplate).convertAndSend(eq("/topic/game/" + gameStartEvent.gameId()), eventCaptor.capture());
             ChoiceSubmitEvent choiceSubmitEvent = (ChoiceSubmitEvent) eventCaptor.getValue();
             assertThat(choiceSubmitEvent.payload().actor().userId()).isEqualTo(botUser.getUserId());
-            assertThat(selectedChoiceRepository.findByGameIdAndQuizId(
-                    gameStartEvent.gameId(),
-                    quizStartEvent.payload().quiz().quizId()
-            )).hasSize(1);
+        }
+
+        @Test
+        void 탈락한_봇도_다음_퀴즈에_답을_제출한다() {
+            // given
+            User host = createGuestUser("host-session", "호스트");
+            String roomId = createActiveRoom(host);
+            User botUser = createReadyBot(roomId);
+            GameStartEvent gameStartEvent = roomService.startGame(roomId, host.getUserId());
+            gamePlayerRepository.getByGameId(gameStartEvent.gameId()).stream()
+                    .filter(gamePlayer -> gamePlayer.getUserId() == botUser.getUserId())
+                    .forEach(gamePlayer -> gamePlayer.applyResult(false));
+            QuizStartEvent quizStartEvent =
+                    gameService.startQuiz(roomId, gameStartEvent.gameId());
+            when(botTaskScheduler.schedule(any(Runnable.class), any(Instant.class)))
+                    .thenAnswer(invocation -> {
+                        invocation.<Runnable>getArgument(0).run();
+                        return mockScheduledFuture();
+                    });
+
+            // when
+            botOrchestrator.onQuizStarted(quizStartEvent);
+
+            // then
+            ArgumentCaptor<ChoiceSubmitEvent> eventCaptor = ArgumentCaptor.forClass(ChoiceSubmitEvent.class);
+            verify(messagingTemplate).convertAndSend(eq("/topic/game/" + gameStartEvent.gameId()), eventCaptor.capture());
+            assertThat(eventCaptor.getValue().payload().actor().userId()).isEqualTo(botUser.getUserId());
+        }
+
+        @Test
+        void 틀린_봇은_다른_오답보다_헷갈리는_오답을_더_많이_고른다() {
+            // given
+            User host = createGuestUser("host-session", "호스트");
+            String roomId = createActiveRoom(host);
+            User botUser = createReadyBot(roomId);
+            excludeQuizzesWithoutConfusingChoice(roomId);
+            Long gameId = roomService.startGame(roomId, host.getUserId()).gameId();
+            QuizStartEvent quizStartEvent = gameService.startQuiz(roomId, gameId);
+            Quiz quiz = quizRepository.findById(quizStartEvent.payload().quiz().quizId()).orElseThrow();
+            when(botTaskScheduler.schedule(any(Runnable.class), any(Instant.class)))
+                    .thenAnswer(invocation -> {
+                        invocation.<Runnable>getArgument(0).run();
+                        return mockScheduledFuture();
+                    });
+
+            // when
+            QuizChoiceNumberMapping mapping =
+                    gameRepository.getOrThrow(gameId).getChoiceNumberMappingOrThrow();
+            List<Long> wrongChoiceIds = new ArrayList<>();
+            for (int i = 0; i < 2_000; i++) {
+                botOrchestrator.onQuizStarted(quizStartEvent);
+                int choiceNumber = playerRepository.findById(botUser.getUserId()).orElseThrow().getChoiceNumber();
+                long choiceId = mapping.findChoiceIdByNumber(choiceNumber).orElseThrow();
+                if (!quiz.isCorrectChoice(choiceId)) {
+                    wrongChoiceIds.add(choiceId);
+                }
+            }
+
+            // then
+            long confusingChoiceCount = wrongChoiceIds.stream()
+                    .filter(quiz.confusingChoiceId()::equals)
+                    .count();
+            assertThat(confusingChoiceCount).isGreaterThan(wrongChoiceIds.size() / 2);
+        }
+
+        /**
+         * 이미 낸 퀴즈로 표시해 게임에 나오지 않게 한다
+         */
+        private void excludeQuizzesWithoutConfusingChoice(String roomId) {
+            List<Long> quizIds = quizRepository.findByCategories(QuizCategory.PLAYABLE, Integer.MAX_VALUE, Set.of()).stream()
+                    .filter(quiz -> quiz.confusingChoiceId() == null)
+                    .map(Quiz::quizId)
+                    .toList();
+            roomRepository.findById(roomId).orElseThrow().addAskedQuizzes(quizIds);
         }
 
         @Test

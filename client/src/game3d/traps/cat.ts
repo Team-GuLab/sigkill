@@ -53,7 +53,7 @@ const createPawGeometry = () => {
   const root = new Group();
   const arm = createSmoothLathe(
     [
-      [0.95, -11],
+      [1.02, -17],
       [0.88, -5],
       [0.76, -2.2],
       [0.72, -0.8],
@@ -222,7 +222,6 @@ const getSweep = (after: number) =>
 const createSweepDeath = (direction: number): Death => ({
   face: "dead",
   ghostAt: 0.8,
-  isCarriedAway: true,
   pose: (body, elapsed) => {
     const squash = ramp(elapsed, 0, 0.05);
     const sweep = getSweep(elapsed);
@@ -293,7 +292,11 @@ export const createCat: TrapFactory = (
       const height = MathUtils.lerp(RAISED_HEIGHT, PRESSED_HEIGHT, press);
       paw.position.set(
         center.x -
-          direction * (8 * (1 - arrive) + 0.35 * size + sweep * SWEEP_DISTANCE),
+          // 내려치기 전에는 옆으로 비켜서 누구를 노리는지 보여준다
+          direction *
+            (8 * (1 - arrive) +
+              (0.35 + 1.4 * (1 - press)) * size +
+              sweep * SWEEP_DISTANCE),
         (height + wiggle) * size + (keycap?.group.position.y ?? 0),
         center.z - (keycap ? 0.3 : 0),
       );

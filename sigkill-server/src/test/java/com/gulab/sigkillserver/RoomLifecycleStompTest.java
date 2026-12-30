@@ -3,6 +3,7 @@ package com.gulab.sigkillserver;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -27,7 +28,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
 import org.springframework.messaging.simp.stomp.StompSession;
@@ -43,25 +43,27 @@ import org.springframework.web.socket.messaging.WebSocketStompClient;
  * 각 테스트는 자기 방만 쓰므로 동시에 실행한다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(InMemorySessionConfig.class)
 @Execution(ExecutionMode.CONCURRENT)
 class RoomLifecycleStompTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     /**
-     * 연결이 끊긴 플레이어를 내보내는 5초보다 넉넉히 긴 시간
+     * 연결이 끊긴 플레이어를 내보내는 시간(테스트 설정 5초)보다 넉넉히 긴 시간
      */
     private static final Duration AFTER_GRACE = Duration.ofSeconds(7);
 
     @LocalServerPort
     private int port;
 
+    /** 문제가 3개뿐인 테스트 카테고리로 게임을 짧게 한다 */
+    private static final String SHORT_GAME_ROOM_TITLE = GameConstants.TEST_ROOM_TITLE_PREFIX + "방";
+
     @Autowired
     private SimpUserRegistry userRegistry;
 
     @Test
-    void 연결이_끊겨도_5초_안에_다시_연결하면_방에_남는다() throws Exception {
+    void 연결이_끊겨도_대기_시간_안에_다시_연결하면_방에_남는다() throws Exception {
         // given
         Client host = new Client();
         String roomId = host.createRoom(6);
@@ -185,9 +187,44 @@ class RoomLifecycleStompTest {
         assertThat(host.count("PLAYER_LEFT")).isZero();
 
         // then
-        host.waitForMessage("GAME_END");
+        host.waitForGameEnd();
         host.waitForMessage("PLAYER_LEFT", guest);
         assertThat(host.playerIdsInRoom(roomId)).containsExactly(host.userId);
+    }
+
+    @Test
+    void 게임_중에_끊겼다_돌아오면_같은_판에서_풀던_문제를_이어서_푼다() throws Exception {
+        // given
+        Client host = new Client();
+        Client guest = new Client();
+        String roomId = startGame(host, guest);
+        host.loadGame();
+        guest.loadGame();
+        JsonNode quizStart = guest.waitForMessage("QUIZ_START");
+
+        // when
+        guest.disconnect();
+        guest.received.clear();
+        guest.enter(roomId);
+        guest.loadGame();
+
+        // then
+        JsonNode resumed = guest.waitForMessage("QUIZ_START");
+        JsonNode quiz = resumed.path("payload").path("quiz");
+        JsonNode originalQuiz = quizStart.path("payload").path("quiz");
+        assertThat(resumed.path("gameId")).isEqualTo(quizStart.path("gameId"));
+        assertThat(quiz.path("quizId")).isEqualTo(originalQuiz.path("quizId"));
+        assertThat(quiz.path("choices")).isEqualTo(originalQuiz.path("choices"));
+        assertThat(quiz.path("endTime")).isEqualTo(originalQuiz.path("endTime"));
+        assertThat(quiz.path("startTime").asLong()).isGreaterThan(originalQuiz.path("startTime").asLong());
+
+        guest.sendJson("/app/game/submit", Map.of("gameId", resumed.path("gameId").asLong(),
+                "quizId", quiz.path("quizId").asLong(), "choiceNumber", 2));
+        host.waitForMessage("CHOICE_SUBMIT");
+        guest.waitForMessage("QUIZ_END");
+        // 돌아온 사람에게만 보내고 남아 있던 사람의 화면은 건드리지 않는다
+        assertThat(host.count("GAME_START")).isEqualTo(1);
+        assertThat(host.count("QUIZ_START")).isEqualTo(1);
     }
 
     @Test
@@ -228,6 +265,29 @@ class RoomLifecycleStompTest {
         assertThat(snapshots)
                 .hasSize(attempts)
                 .allSatisfy(snapshot -> assertThat(snapshot.path("players")).hasSize(1));
+    }
+
+    @Test
+    void 방장이_내보낸_사람은_방에서_빠지고_다시_들어올_수_없다() throws Exception {
+        // given
+        Client host = new Client();
+        String roomId = host.createRoom(6);
+        host.enter(roomId);
+        Client guest = new Client();
+        guest.join(roomId);
+        guest.enter(roomId);
+        host.waitForMessage("PLAYER_JOIN", guest);
+
+        // when: 방장이 아닌 사람의 요청은 거절된다
+        guest.sendJson("/app/room/kick", Map.of("roomId", roomId, "targetUserId", host.userId));
+        assertThat(guest.waitForMessage("ERROR").path("code").asText()).isEqualTo("ONLY_HOST_CAN_KICK");
+        host.sendJson("/app/room/kick", Map.of("roomId", roomId, "targetUserId", guest.userId));
+
+        // then
+        guest.waitForMessage("PLAYER_LEFT", guest);
+        assertThat(guest.messages("PLAYER_LEFT").getLast().path("reason").asText()).isEqualTo("KICKED");
+        assertThat(guest.join(roomId)).isEqualTo(403);
+        assertThat(host.playerIdsInRoom(roomId)).containsExactly(host.userId);
     }
 
     @Test
@@ -311,7 +371,7 @@ class RoomLifecycleStompTest {
         }
 
         String createRoom(int capacity) throws Exception {
-            String body = MAPPER.writeValueAsString(Map.of("roomTitle", "테스트", "capacity", capacity));
+            String body = MAPPER.writeValueAsString(Map.of("roomTitle", SHORT_GAME_ROOM_TITLE, "capacity", capacity));
             HttpResponse<String> response = post("/api/v1/rooms", cookie, body);
             assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
             return MAPPER.readTree(response.body()).findValue("roomId").asText();
@@ -339,6 +399,7 @@ class RoomLifecycleStompTest {
         void enter(String roomId) throws Exception {
             session = connect();
             subscribe("/user/queue/errors");
+            subscribe("/user/queue/room");
             subscribe("/topic/room/" + roomId);
             send("/app/room/join", roomId);
             send("/app/room/snapshot", roomId);
@@ -347,6 +408,7 @@ class RoomLifecycleStompTest {
         void loadGame() throws Exception {
             long gameId = waitForMessage("GAME_START").path("gameId").asLong();
             subscribe("/topic/game/" + gameId);
+            subscribe("/user/queue/game");
             sendJson("/app/game/load", Map.of("gameId", gameId));
         }
 
@@ -373,6 +435,13 @@ class RoomLifecycleStompTest {
         JsonNode waitForMessage(String type) {
             await(type).atMost(30, TimeUnit.SECONDS).until(() -> count(type) > 0);
             return messages(type).getLast();
+        }
+
+        /**
+         * 모두 탈락해도 마지막 문제까지 진행하므로 다른 메시지보다 오래 기다린다
+         */
+        void waitForGameEnd() {
+            await("GAME_END").atMost(90, TimeUnit.SECONDS).until(() -> count("GAME_END") > 0);
         }
 
         void waitForMessage(String type, Client player) {

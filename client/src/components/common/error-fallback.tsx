@@ -1,4 +1,5 @@
 import SlimeFace from "@/components/common/slime-face";
+import { DEFAULT_LOOK } from "@/game3d/look";
 import { Button } from "@/ui/button";
 
 // 공용 에러 폴백
@@ -17,7 +18,7 @@ export default function ErrorFallback({
 }: ErrorFallbackProps) {
   return (
     <div className="flex h-full min-h-80 flex-col items-center justify-center gap-5 p-6 text-center">
-      <SlimeFace look={0} isDead className="size-32" />
+      <SlimeFace look={DEFAULT_LOOK} isDead className="size-32" />
       <div>
         <p className="font-display text-xl break-keep">{title}</p>
         <p className="text-muted-foreground mt-1.5 text-sm break-keep">

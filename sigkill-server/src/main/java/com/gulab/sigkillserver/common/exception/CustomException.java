@@ -9,9 +9,5 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class CustomException extends RuntimeException {
-    private final CustomErrorCodeInterface errorCode;
-
-    public CustomErrorCode getErrorCode() {
-        return this.errorCode.getErrorCode();
-    }
+    private final CustomErrorCode errorCode;
 }

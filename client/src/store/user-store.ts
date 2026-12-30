@@ -9,7 +9,6 @@ import type { User } from "@/api/user/types";
 
 const initialState = {
   user: null as User | null,
-  isAuthenticated: false,
 };
 
 export const useUserStore = create(
@@ -17,24 +16,13 @@ export const useUserStore = create(
     persist(
       subscribeWithSelector(
         combine(initialState, set => ({
-          login: (user: User) =>
-            set({
-              user,
-              isAuthenticated: true,
-            }),
-          logout: () =>
-            set({
-              user: null,
-              isAuthenticated: false,
-            }),
-          updateNickname: (nickname: string) =>
-            set(state => ({
-              user: state.user ? { ...state.user, nickname } : null,
-            })),
+          setUser: (user: User) => set({ user }),
         })),
       ),
       {
         name: "user-storage",
+        // User의 모양이 바뀌면 올린다. 예전 정보는 버리고 다시 로그인한다
+        version: 1,
       },
     ),
     {
@@ -44,9 +32,4 @@ export const useUserStore = create(
 );
 
 export const useUser = () => useUserStore(state => state.user);
-export const useIsAuthenticated = () =>
-  useUserStore(state => state.isAuthenticated);
-export const useLogin = () => useUserStore(state => state.login);
-export const useLogout = () => useUserStore(state => state.logout);
-export const useUpdateNickname = () =>
-  useUserStore(state => state.updateNickname);
+export const useSetUser = () => useUserStore(state => state.setUser);

@@ -7,15 +7,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gulab.sigkillserver.domain.game.model.Game;
+import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import com.gulab.sigkillserver.domain.user.model.UserRole;
 import java.security.Principal;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.slf4j.MDC;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -35,11 +39,7 @@ class StompHandlerTest {
     void setup() {
         playerRepository = mock(PlayerRepository.class);
         gameRepository = mock(GameRepository.class);
-        stompHandler = new StompHandler(
-                playerRepository,
-                gameRepository,
-                new SimpleMeterRegistry()
-        );
+        stompHandler = new StompHandler(playerRepository, gameRepository);
         messageChannel = mock(MessageChannel.class);
     }
 
@@ -49,7 +49,7 @@ class StompHandlerTest {
     }
 
     private Player activePlayer(Long userId, String roomId, String nickname) {
-        Player player = Player.create(userId, roomId, nickname);
+        Player player = Player.create(User.create(null, nickname, UserRole.GUEST).withUserId(userId), roomId);
         player.activate();
         return player;
     }
@@ -102,6 +102,22 @@ class StompHandlerTest {
 
         // then
         assertThat(result).isSameAs(message);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = StompCommand.class, names = {"SEND", "MESSAGE"})
+    void 구독자에게_가는_주소로는_직접_보낼_수_없다(StompCommand command) {
+        for (String destination : List.of("/topic/room/1001", "/queue/errors", "/user/1/queue/errors")) {
+            Message<byte[]> message = createMessage(command, () -> "1", destination);
+            assertThatThrownBy(() -> stompHandler.preSend(message, messageChannel))
+                    .isInstanceOf(AccessDeniedException.class);
+        }
+    }
+
+    @Test
+    void 서버가_처리하는_주소로는_보낼_수_있다() {
+        Message<byte[]> message = createMessage(StompCommand.SEND, () -> "1", "/app/room/join");
+        assertThat(stompHandler.preSend(message, messageChannel)).isSameAs(message);
     }
 
     @Test

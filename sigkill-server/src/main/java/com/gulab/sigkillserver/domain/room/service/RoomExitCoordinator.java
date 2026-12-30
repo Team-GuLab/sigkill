@@ -1,7 +1,5 @@
 package com.gulab.sigkillserver.domain.room.service;
 
-import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.DISCONNECT_GRACE_MILLIS;
-
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.bot.service.BotUserService;
 import com.gulab.sigkillserver.domain.bot.service.WaitingBotRoomCleanupService;
@@ -10,10 +8,13 @@ import com.gulab.sigkillserver.domain.lock.RoomLockManager;
 import com.gulab.sigkillserver.domain.room.dto.rest.response.LeaveRoomResult;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.function.BiFunction;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -23,6 +24,7 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 @Slf4j
 public class RoomExitCoordinator {
 
@@ -34,29 +36,10 @@ public class RoomExitCoordinator {
     private final WaitingBotRoomCleanupService waitingBotRoomCleanupService;
     private final BotUserService botUserService;
     private final SimpUserRegistry simpUserRegistry;
+    @Qualifier("gameTaskScheduler")
     private final TaskScheduler taskScheduler;
-
-    public RoomExitCoordinator(
-            RoomService roomService,
-            RoomLockManager roomLockManager,
-            PendingRoomJoinOrchestrator pendingRoomJoinOrchestrator,
-            PlayerRepository playerRepository,
-            SimpMessagingTemplate messagingTemplate,
-            WaitingBotRoomCleanupService waitingBotRoomCleanupService,
-            BotUserService botUserService,
-            SimpUserRegistry simpUserRegistry,
-            @Qualifier("gameTaskScheduler") TaskScheduler taskScheduler
-    ) {
-        this.roomService = roomService;
-        this.roomLockManager = roomLockManager;
-        this.pendingRoomJoinOrchestrator = pendingRoomJoinOrchestrator;
-        this.playerRepository = playerRepository;
-        this.messagingTemplate = messagingTemplate;
-        this.waitingBotRoomCleanupService = waitingBotRoomCleanupService;
-        this.botUserService = botUserService;
-        this.simpUserRegistry = simpUserRegistry;
-        this.taskScheduler = taskScheduler;
-    }
+    @Value("${app.disconnect-grace}")
+    private final Duration disconnectGrace;
 
     public void leaveRoom(String roomId, Long userId) {
         roomLockManager.runWithLock(roomId, () -> {
@@ -65,14 +48,29 @@ public class RoomExitCoordinator {
         });
     }
 
+    public void kickPlayer(String roomId, Long hostId, Long targetUserId) {
+        roomLockManager.runWithLock(roomId, () -> {
+            Player target = playerRepository.findById(targetUserId).orElse(null);
+            completeExit(roomId, targetUserId, target, roomService.kickPlayer(roomId, hostId, targetUserId));
+            if (target.isBot()) {
+                botUserService.deleteBotUser(targetUserId);
+            }
+        });
+    }
+
     /**
-     * 연결이 끊긴 플레이어를 잠시 기다렸다가, 그때까지 돌아오지 않으면 내보낸다
+     * 연결이 끊긴 플레이어를 잠시 기다렸다가, 그때까지 돌아오지 않으면 내보낸다. 그사이 또 끊기면 그때부터 다시 기다린다
      */
     public void scheduleLeaveByDisconnect(Player player) {
+        int disconnectCount = player.countDisconnect();
         try {
             taskScheduler.schedule(
-                    () -> leaveIfStillDisconnected(player),
-                    Instant.now().plusMillis(DISCONNECT_GRACE_MILLIS)
+                    () -> {
+                        if (player.isLastDisconnect(disconnectCount)) {
+                            leaveIfStillDisconnected(player);
+                        }
+                    },
+                    Instant.now().plus(disconnectGrace)
             );
         } catch (TaskRejectedException e) {
             // 서버가 꺼지면서 연결이 끊긴 경우. 방 정보도 함께 사라지므로 할 일이 없다
@@ -81,14 +79,14 @@ public class RoomExitCoordinator {
     }
 
     /**
-     * 연결 없이 이름만 남은 방에서 내보낸다. 다른 방을 만들거나 들어가기 직전에 호출한다
+     * 원래 있던 방에서 내보낸다. 다른 방을 만들거나 들어가기 직전에 호출한다.
+     * 휴대폰의 인터넷이 갑자기 끊기면 서버는 한동안 연결된 줄 알기 때문에, 연결 여부를 따지지 않는다
      *
      * @param nextRoomId 들어가려는 방. 새로 만드는 경우 null
      */
-    public void leaveAbandonedRoom(Long userId, String nextRoomId) {
+    public void leavePreviousRoom(Long userId, String nextRoomId) {
         playerRepository.findById(userId)
-                .filter(player -> !player.getRoomId().equals(nextRoomId))
-                .filter(player -> !isConnected(userId))
+                .filter(player -> !player.isIn(nextRoomId))
                 .ifPresent(player -> leaveSilently(player, roomService::abandonRoom));
     }
 
@@ -98,7 +96,7 @@ public class RoomExitCoordinator {
     @EventListener
     public void onGameEnded(GameEndEvent event) {
         playerRepository.findAllByRoomId(event.roomId()).stream()
-                .filter(player -> !botUserService.isBotUser(player.getUserId()))
+                .filter(player -> !player.isBot())
                 .filter(player -> !isConnected(player.getUserId()))
                 .forEach(this::scheduleLeaveByDisconnect);
     }
@@ -144,9 +142,7 @@ public class RoomExitCoordinator {
             return;
         }
 
-        messagingTemplate.convertAndSend("/topic/room/" + roomId, leaveRoomResult.playerLeftEvent());
-        if (leaveRoomResult.hasHostChangedEvent()) {
-            messagingTemplate.convertAndSend("/topic/room/" + roomId, leaveRoomResult.hostChangedEvent());
-        }
+        leaveRoomResult.events().forEach(event ->
+                messagingTemplate.convertAndSend("/topic/room/" + roomId, event));
     }
 }

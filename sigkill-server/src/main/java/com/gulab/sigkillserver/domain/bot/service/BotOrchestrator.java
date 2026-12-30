@@ -1,12 +1,6 @@
 package com.gulab.sigkillserver.domain.bot.service;
 
-import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MAX_ROOM_NUMBER;
-import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MIN_ROOM_NUMBER;
-import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ANY_ROOM;
-import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ROOM;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.CANNOT_CREATE_BOT;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NOT_FOUND;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NUMBER_ERROR;
 
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.ChoiceSubmitEvent;
@@ -18,7 +12,7 @@ import com.gulab.sigkillserver.domain.game.model.GamePlayer;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
 import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.game.repository.GamePlayerRepository;
-import com.gulab.sigkillserver.domain.game.repository.QuizChoiceNumberMappingRepository;
+import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.game.repository.QuizRepository;
 import com.gulab.sigkillserver.domain.game.service.GameFlowOrchestrator;
 import com.gulab.sigkillserver.domain.game.service.GameService;
@@ -30,11 +24,14 @@ import com.gulab.sigkillserver.domain.room.model.Room;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.room.service.RoomService;
+import com.gulab.sigkillserver.domain.user.model.Look;
 import com.gulab.sigkillserver.domain.user.model.User;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -56,6 +53,11 @@ public class BotOrchestrator {
     private static final long MAX_POST_GAME_DELAY_MILLIS = 1_500L;
     private static final long MIN_SUBMIT_OFFSET_MILLIS = 2_000L;
     private static final long SUBMIT_SAFETY_MARGIN_MILLIS = 200L;
+    /**
+     * 틀린 봇이 가장 헷갈리는 오답을 고를 확률(%). 실제 시험에서도 틀린 사람은 그럴듯한 오답 하나에 몰린다
+     * - 운영체제 시험 69~79%(Webb & Taylor 2014), 물리 개념 시험 평균 약 65%(Bao & Redish 2001)를 참고했다
+     */
+    private static final int CONFUSING_CHOICE_PERCENTAGE = 70;
 
     private final BotUserService botUserService;
     private final RoomService roomService;
@@ -65,7 +67,7 @@ public class BotOrchestrator {
     private final GameService gameService;
     private final GameFlowOrchestrator gameFlowOrchestrator;
     private final QuizRepository quizRepository;
-    private final QuizChoiceNumberMappingRepository quizChoiceNumberMappingRepository;
+    private final GameRepository gameRepository;
     private final GamePlayerRepository gamePlayerRepository;
     private final WaitingBotRoomCleanupService waitingBotRoomCleanupService;
     private final SimpMessagingTemplate messagingTemplate;
@@ -74,14 +76,15 @@ public class BotOrchestrator {
     private final TaskScheduler botTaskScheduler;
 
     public void addBot(String roomId, Long requesterId) {
-        validateRoomId(roomId);
-
         Long botUserId = roomLockManager.executeWithLock(roomId, () -> {
-            Room room = getRoomOrThrow(roomId);
-            Player requester = getPlayerInRoomOrThrow(requesterId, roomId);
+            Room room = roomRepository.getOrThrow(roomId);
+            Player requester = playerRepository.getInRoomOrThrow(requesterId, roomId);
             validateBotAddRequest(room, requester);
 
-            User botUser = botUserService.createBotUser();
+            Set<Look.Color> usedColors = playerRepository.findAllByRoomId(roomId).stream()
+                    .map(player -> player.getLook().color())
+                    .collect(Collectors.toSet());
+            User botUser = botUserService.createBotUser(usedColors);
             PlayerJoinEvent playerJoinEvent;
 
             try {
@@ -99,7 +102,7 @@ public class BotOrchestrator {
 
         scheduleAfterDelay(
                 () -> processBotReady(roomId, botUserId),
-                randomDelay(MIN_READY_DELAY_MILLIS, MAX_READY_DELAY_MILLIS)
+                randomBetween(MIN_READY_DELAY_MILLIS, MAX_READY_DELAY_MILLIS)
         );
     }
 
@@ -111,7 +114,7 @@ public class BotOrchestrator {
                     .filter(botUserService::isBotUser)
                     .forEach(botUserId -> scheduleAfterDelay(
                             () -> processBotLoad(event, botUserId),
-                            randomDelay(MIN_LOAD_DELAY_MILLIS, MAX_LOAD_DELAY_MILLIS)
+                            randomBetween(MIN_LOAD_DELAY_MILLIS, MAX_LOAD_DELAY_MILLIS)
                     ));
         } catch (RuntimeException e) {
             log.warn("bot.game-start hook failed - roomId={}, gameId={}, message={}",
@@ -122,8 +125,8 @@ public class BotOrchestrator {
     @EventListener
     public void onQuizStarted(QuizStartEvent event) {
         try {
-            List<Long> aliveBotUserIds = gamePlayerRepository.getByGameId(event.gameId()).stream()
-                    .filter(GamePlayer::isAlive)
+            // 탈락한 봇도 사람처럼 게임이 끝날 때까지 답을 고른다
+            List<Long> botUserIds = gamePlayerRepository.getByGameId(event.gameId()).stream()
                     .map(GamePlayer::getUserId)
                     .filter(botUserService::isBotUser)
                     .toList();
@@ -137,9 +140,9 @@ public class BotOrchestrator {
                 return;
             }
 
-            aliveBotUserIds.forEach(botUserId -> scheduleAt(
+            botUserIds.forEach(botUserId -> scheduleAt(
                     () -> processBotSubmit(event, botUserId),
-                    randomEpochMillis(earliestSubmitAt, latestSubmitAt)
+                    randomBetween(earliestSubmitAt, latestSubmitAt)
             ));
         } catch (RuntimeException e) {
             log.warn("bot.quiz-start hook failed - roomId={}, gameId={}, quizId={}, message={}",
@@ -150,15 +153,11 @@ public class BotOrchestrator {
     @EventListener
     public void onGameEnded(GameEndEvent event) {
         try {
-            List<Player> botPlayers = findBotPlayers(event.roomId());
-            if (botPlayers.isEmpty()) {
-                return;
-            }
-
-            if (hasHumanPlayers(event.roomId())) {
-                botPlayers.forEach(botPlayer -> scheduleAfterDelay(
+            List<Player> players = playerRepository.findAllByRoomId(event.roomId());
+            if (!players.stream().allMatch(Player::isBot)) {
+                players.stream().filter(Player::isBot).forEach(botPlayer -> scheduleAfterDelay(
                         () -> processBotReady(event.roomId(), botPlayer.getUserId()),
-                        randomDelay(MIN_POST_GAME_DELAY_MILLIS, MAX_POST_GAME_DELAY_MILLIS)
+                        randomBetween(MIN_POST_GAME_DELAY_MILLIS, MAX_POST_GAME_DELAY_MILLIS)
                 ));
                 return;
             }
@@ -197,11 +196,9 @@ public class BotOrchestrator {
     private void processBotSubmit(QuizStartEvent event, Long botUserId) {
         try {
             long quizId = event.payload().quiz().quizId();
-            Quiz quiz = quizRepository.findById(quizId)
-                    .orElseThrow(() -> new IllegalStateException("quiz must exist for bot submission"));
-            QuizChoiceNumberMapping numberMapping = quizChoiceNumberMappingRepository
-                    .findByGameIdAndQuizId(event.gameId(), quizId)
-                    .orElseThrow(() -> new IllegalStateException("choice mapping must exist for bot submission"));
+            Quiz quiz = quizRepository.getOrThrow(quizId);
+            QuizChoiceNumberMapping numberMapping =
+                    gameRepository.getOrThrow(event.gameId()).getChoiceNumberMappingOrThrow();
             int selectedChoiceNumber = selectChoiceNumber(quiz, numberMapping);
 
             ChoiceSubmitEvent choiceSubmitEvent = gameService.submitChoice(
@@ -218,45 +215,45 @@ public class BotOrchestrator {
     }
 
     private int selectChoiceNumber(Quiz quiz, QuizChoiceNumberMapping numberMapping) {
-        int correctChoiceNumber = numberMapping.getNumberToChoiceId().entrySet().stream()
-                .filter(entry -> entry.getValue().equals(quiz.correctChoiceId()))
-                .map(Map.Entry::getKey)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("correct choice number must exist"));
-
         if (ThreadLocalRandom.current().nextInt(100) < accuracyPercentage(quiz.difficulty())) {
-            return correctChoiceNumber;
+            return findChoiceNumber(numberMapping, quiz.correctChoiceId());
+        }
+
+        if (quiz.confusingChoiceId() != null
+                && ThreadLocalRandom.current().nextInt(100) < CONFUSING_CHOICE_PERCENTAGE) {
+            return findChoiceNumber(numberMapping, quiz.confusingChoiceId());
         }
 
         List<Integer> wrongChoiceNumbers = numberMapping.getNumberToChoiceId().entrySet().stream()
-                .filter(entry -> !entry.getValue().equals(quiz.correctChoiceId()))
+                .filter(entry -> !entry.getValue().equals(quiz.correctChoiceId())
+                        && !entry.getValue().equals(quiz.confusingChoiceId()))
                 .map(Map.Entry::getKey)
                 .toList();
         return wrongChoiceNumbers.get(ThreadLocalRandom.current().nextInt(wrongChoiceNumbers.size()));
     }
 
+    private int findChoiceNumber(QuizChoiceNumberMapping numberMapping, long choiceId) {
+        return numberMapping.findNumberByChoiceId(choiceId)
+                .orElseThrow(() -> new IllegalStateException("choice number must exist"));
+    }
+
+    /**
+     * 봇이 많이 고른 답만 따라가도 살아남지 않도록 낮게 둔다
+     */
     private int accuracyPercentage(int difficulty) {
         return switch (difficulty) {
-            case 1 -> 90;
-            case 2 -> 80;
-            case 3 -> 70;
-            case 4 -> 60;
-            case 5 -> 50;
-            default -> 50;
+            case 0 -> 90;
+            case 1 -> 70;
+            case 2 -> 60;
+            case 3 -> 50;
+            case 4 -> 40;
+            default -> 30;
         };
     }
 
     private void validateBotAddRequest(Room room, Player requester) {
-        if (!room.getHostId().equals(requester.getUserId())) {
-            throw new CustomException(CANNOT_CREATE_BOT);
-        }
-        if (room.isClosing()) {
-            throw new CustomException(CANNOT_CREATE_BOT);
-        }
-        if (room.isInGame()) {
-            throw new CustomException(CANNOT_CREATE_BOT);
-        }
-        if (playerRepository.countByRoomId(room.getRoomId()) >= room.getCapacity()) {
+        if (!room.isHost(requester.getUserId())
+                || !room.canJoin(playerRepository.countByRoomId(room.getRoomId()))) {
             throw new CustomException(CANNOT_CREATE_BOT);
         }
     }
@@ -274,43 +271,6 @@ public class BotOrchestrator {
         }
     }
 
-    private Room getRoomOrThrow(String roomId) {
-        return roomRepository.findById(roomId)
-                .orElseThrow(() -> new CustomException(ROOM_NOT_FOUND));
-    }
-
-    private void validateRoomId(String roomId) {
-        int roomIdInt;
-        try {
-            roomIdInt = Integer.parseInt(roomId);
-        } catch (NumberFormatException e) {
-            throw new CustomException(ROOM_NUMBER_ERROR);
-        }
-        if (roomIdInt < MIN_ROOM_NUMBER || roomIdInt > MAX_ROOM_NUMBER) {
-            throw new CustomException(ROOM_NUMBER_ERROR);
-        }
-    }
-
-    private Player getPlayerInRoomOrThrow(Long userId, String roomId) {
-        Player player = playerRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(PLAYER_NOT_IN_ANY_ROOM));
-        if (!player.getRoomId().equals(roomId)) {
-            throw new CustomException(PLAYER_NOT_IN_ROOM);
-        }
-        return player;
-    }
-
-    private boolean hasHumanPlayers(String roomId) {
-        return playerRepository.findAllByRoomId(roomId).stream()
-                .anyMatch(player -> !botUserService.isBotUser(player.getUserId()));
-    }
-
-    private List<Player> findBotPlayers(String roomId) {
-        return playerRepository.findAllByRoomId(roomId).stream()
-                .filter(player -> botUserService.isBotUser(player.getUserId()))
-                .toList();
-    }
-
     private void scheduleAfterDelay(Runnable task, long delayMillis) {
         botTaskScheduler.schedule(task, Instant.now().plusMillis(delayMillis));
     }
@@ -319,14 +279,7 @@ public class BotOrchestrator {
         botTaskScheduler.schedule(task, Instant.ofEpochMilli(targetEpochMillis));
     }
 
-    private long randomDelay(long minDelayMillis, long maxDelayMillis) {
-        return ThreadLocalRandom.current().nextLong(minDelayMillis, maxDelayMillis + 1);
-    }
-
-    private long randomEpochMillis(long minEpochMillis, long maxEpochMillis) {
-        if (minEpochMillis == maxEpochMillis) {
-            return minEpochMillis;
-        }
-        return ThreadLocalRandom.current().nextLong(minEpochMillis, maxEpochMillis + 1);
+    private long randomBetween(long minMillis, long maxMillis) {
+        return ThreadLocalRandom.current().nextLong(minMillis, maxMillis + 1);
     }
 }

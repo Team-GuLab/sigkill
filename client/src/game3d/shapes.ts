@@ -84,6 +84,41 @@ export const createCanvasTexture = (
   return texture;
 };
 
+/** 키캡 윗면. 가운데는 cap, 가장자리는 skirt를 옅게 섞는다. alpha는 두 자리 16진수 */
+export const paintCap = (
+  context: CanvasRenderingContext2D,
+  cap: string,
+  skirt: string,
+  alpha: string,
+) => {
+  const { width, height } = context.canvas;
+  context.fillStyle = cap;
+  context.fillRect(0, 0, width, height);
+  const tint = context.createRadialGradient(
+    width / 2,
+    height * 0.45,
+    height * 0.2,
+    width / 2,
+    height / 2,
+    width * 0.62,
+  );
+  tint.addColorStop(0, `${skirt}00`);
+  tint.addColorStop(1, `${skirt}${alpha}`);
+  context.fillStyle = tint;
+  context.fillRect(0, 0, width, height);
+};
+
+export const disposeMeshes = (root: Object3D) => {
+  root.traverse(object => {
+    if (!(object instanceof Mesh)) return;
+    object.geometry.dispose();
+    for (const material of [object.material].flat()) {
+      material.map?.dispose();
+      material.dispose();
+    }
+  });
+};
+
 export const addMesh = (
   parent: Object3D,
   geometry: BufferGeometry,

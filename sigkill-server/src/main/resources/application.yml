@@ -1,17 +1,7 @@
 spring:
   application:
     name: sigkill-server
-  session:
-    redis:
-      flush-mode: on_save
-      namespace: spring:session
-  data:
-    redis:
-      host: ${SPRING_DATA_REDIS_HOST:localhost}
-      port: ${SPRING_DATA_REDIS_PORT:6379}
-      password: ${SPRING_DATA_REDIS_PASSWORD:}
 
-# Session Configuration
 server:
   forward-headers-strategy: framework
   servlet:
@@ -25,25 +15,30 @@ server:
 logging:
   file:
     name: /var/log/sigkill/app.log
-  level:
-    com.gulab.sigkillserver.config.websocket.StompEventListener: INFO
-    com.gulab.sigkillserver.config.security.StompHandler: INFO
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,prometheus
+        include: health
   endpoint:
     health:
       probes:
         enabled: true
 
 app:
+  # 연결이 끊긴 플레이어를 방에서 내보내기 전에 기다리는 시간. 휴대폰에서 초대 링크를 보내고 돌아올 수 있게 한다
+  disconnect-grace: 30s
+  # 비어 있으면 관리자 로그인을 막는다
+  admin-password: ${ADMIN_PASSWORD:}
+  # 이용 기록. 배포해도 남도록 서버의 로그 폴더에 둔다
+  event-log-path: ${EVENT_LOG_PATH:/var/log/sigkill/events.jsonl}
   security:
     permit-all-paths:
       - /api/v1/users/guest-login
+      - /api/v1/admin/login
+      - /api/v1/client-errors
+      - /api/v1/feedback
       - /actuator/health
       - /actuator/health/**
-      - /actuator/prometheus
       - /ws/**

@@ -8,31 +8,27 @@ import {
   Object3D,
 } from "three";
 import type { Death } from "../character";
+import { getFrontRow } from "../layout";
 import { createLathe } from "../shapes";
-import {
-  LEAVE_AT,
-  STRIKE_DELAY,
-  TRAP_DURATION,
-  type TrapFactory,
-} from "./trap";
+import { getLeave, STRIKE_DELAY, type TrapFactory } from "./trap";
 
 const SPIKE_GEOMETRY = createLathe(
   [
-    [0.2, 0],
-    [0.13, 0.3],
-    [0.07, 0.72],
-    [0.028, 1.06],
-    [0, 1.12],
+    [0.31, 0],
+    [0.22, 0.34],
+    [0.1, 0.86],
+    [0.035, 1.26],
+    [0, 1.33],
   ],
   10,
 );
 const SPIKE_MATERIAL = new MeshStandardMaterial({
-  color: "#eef3fc",
+  color: "#8b9ac6",
   metalness: 0.35,
   roughness: 0.55,
 });
-const HOLE_GEOMETRY = new CircleGeometry(0.27, 16).rotateX(-Math.PI / 2);
-const HOLE_MATERIAL = new MeshBasicMaterial({ color: "#3d2730" });
+const HOLE_GEOMETRY = new CircleGeometry(0.33, 16).rotateX(-Math.PI / 2);
+const HOLE_MATERIAL = new MeshBasicMaterial({ color: "#5f2f42" });
 
 /** 위로 튕겨 꽂힌 채 부르르 떤다 */
 const IMPALE: Death = {
@@ -58,8 +54,10 @@ export const createSpikes: TrapFactory = (
   { center, keycap, victims },
   { effects },
 ) => {
-  const [columns, rows] = keycap ? [6, 4] : [3, 3];
-  const [gapX, gapZ] = keycap ? [0.62, 0.76] : [0.42, 0.42];
+  const [columns, rows] = keycap ? [5, 3] : [3, 3];
+  const [gapX, gapZ] = keycap ? [0.74, 0.68] : [0.42, 0.42];
+  // 정답을 확인할 때 선지가 읽히도록 캐릭터가 서는 줄에만 솟는다
+  const centerZ = keycap ? getFrontRow(center) - 0.25 : center.z;
   const count = columns * rows;
   const spikes = new InstancedMesh(SPIKE_GEOMETRY, SPIKE_MATERIAL, count);
   const holes = new InstancedMesh(HOLE_GEOMETRY, HOLE_MATERIAL, count);
@@ -75,20 +73,20 @@ export const createSpikes: TrapFactory = (
       x,
       z,
       delay: Math.hypot(x, z) * 0.05,
-      height: 0.85 + (i % 5) * 0.06,
+      height: 0.8 + ((i * 7) % 5) * 0.1,
     };
   });
 
   const group = new Group();
   group.add(spikes, holes);
-  group.position.set(center.x, 0.006, center.z);
+  group.position.set(center.x, 0.006, centerZ);
 
   return {
     group,
     shake: keycap ? 0.7 : 0.3,
     update: elapsed => {
       const open = MathUtils.smoothstep(elapsed, 0, 0.2);
-      const leave = MathUtils.smoothstep(elapsed, LEAVE_AT, TRAP_DURATION);
+      const leave = getLeave(elapsed);
       points.forEach(({ x, z, delay, height }, index) => {
         // 끝만 보이며 떨다가 가운데부터 차례로 솟는다
         const after = elapsed - STRIKE_DELAY - delay;

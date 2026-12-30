@@ -1,6 +1,5 @@
 package com.gulab.sigkillserver.domain.game.service;
 
-import com.gulab.sigkillserver.domain.game.constant.GameConstants;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.ChoiceSubmitEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameEndEvent;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameLoadEvent;
@@ -24,12 +23,12 @@ import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizProgressInfo;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizResult;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizStartInfo;
 import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizStartPayload;
+import com.gulab.sigkillserver.domain.game.dto.stomp.shared.QuizStartPlayerInfo;
 import com.gulab.sigkillserver.domain.game.model.Game;
 import com.gulab.sigkillserver.domain.game.model.GamePlayer;
-import com.gulab.sigkillserver.domain.game.model.GamePlayerStatus;
 import com.gulab.sigkillserver.domain.game.model.quiz.Quiz;
+import com.gulab.sigkillserver.domain.game.model.quiz.QuizChoiceNumberMapping;
 import com.gulab.sigkillserver.domain.room.model.Player;
-import com.gulab.sigkillserver.domain.room.model.Room;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -38,27 +37,21 @@ import org.springframework.stereotype.Component;
 @Component
 public class GameEventBuilder {
 
-    public GameStartEvent toGameStartEvent(Room room, Game game, List<Player> players) {
-        List<QuizEndPlayerInfo> playerInfos = players.stream()
-                .map(player -> new QuizEndPlayerInfo(
-                        player.getUserId(),
-                        player.getNickname(),
-                        GamePlayerStatus.ALIVE,
-                        QuizResult.NONE,
-                        0
-                ))
+    public GameStartEvent toGameStartEvent(Game game, List<GamePlayer> gamePlayers) {
+        List<QuizEndPlayerInfo> playerInfos = gamePlayers.stream()
+                .map(gamePlayer -> toQuizEndPlayerInfo(gamePlayer, QuizResult.NONE))
                 .toList();
         return GameStartEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 new GameStartPayload(
-                        new GameStartQuizInfo(0, game.getTotalQuizCount()),
+                        new GameStartQuizInfo(game.getCurrentQuizIndex() + 1, game.getTotalQuizCount()),
                         playerInfos
                 )
         );
     }
 
-    public GameLoadEvent toGameLoadEvent(Room room, Game game, List<GamePlayer> gamePlayers) {
+    public GameLoadEvent toGameLoadEvent(Game game, List<GamePlayer> gamePlayers) {
         List<PlayerLoadInfo> playerLoadInfos = new ArrayList<>();
         boolean isAllLoaded = true;
         for (GamePlayer gamePlayer : gamePlayers) {
@@ -74,39 +67,48 @@ public class GameEventBuilder {
         }
         GameLoadPayload gameLoadPayload = new GameLoadPayload(playerLoadInfos, isAllLoaded);
         return GameLoadEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 gameLoadPayload
         );
     }
 
-    public QuizStartEvent toQuizStartEvent(
-            Room room,
-            Game game,
-            Quiz quiz,
-            long quizStartTime,
-            List<QuizChoiceInfo> quizChoiceInfos
-    ) {
+    /**
+     * @param startTime 받는 사람이 풀기 시작하는 시각. 도중에 돌아온 사람은 퀴즈가 나온 시각보다 늦다
+     */
+    public QuizStartEvent toQuizStartEvent(Game game, Quiz quiz, long startTime, List<Player> players) {
         QuizStartInfo quizStartInfo = new QuizStartInfo(
                 quiz.quizId(),
                 game.getCurrentQuizIndex() + 1,
                 game.getTotalQuizCount(),
-                quizStartTime,
-                quizStartTime + GameConstants.QUIZ_COUNTDOWN_MILLIS,
+                startTime,
+                game.getQuizEndTime(),
                 quiz.question(),
-                quizChoiceInfos
+                toChoiceInfos(game, quiz)
         );
 
+        List<QuizStartPlayerInfo> playerInfos = players.stream()
+                .map(player -> new QuizStartPlayerInfo(player.getUserId(), player.getChoiceNumber()))
+                .toList();
+
         return QuizStartEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
-                quizStartTime,
-                new QuizStartPayload(quizStartInfo)
+                startTime,
+                new QuizStartPayload(quizStartInfo, playerInfos)
         );
     }
 
+    private List<QuizChoiceInfo> toChoiceInfos(Game game, Quiz quiz) {
+        QuizChoiceNumberMapping mapping = game.getChoiceNumberMappingOrThrow();
+        return quiz.choices().stream()
+                .map(choice -> new QuizChoiceInfo(
+                        mapping.findNumberByChoiceId(choice.choiceId()).orElseThrow(), choice.text()))
+                .sorted(Comparator.comparingInt(QuizChoiceInfo::number))
+                .toList();
+    }
+
     public ChoiceSubmitEvent toChoiceSubmitEvent(
-            Room room,
             Game game,
             Quiz quiz,
             Player player,
@@ -121,7 +123,7 @@ public class GameEventBuilder {
         ActorInfo actorInfo = new ActorInfo(player.getUserId(), player.getNickname());
         ChoiceSubmitPayload choiceSubmitPayload = new ChoiceSubmitPayload(quizProgressInfo, actorInfo, choiceNumber);
         return ChoiceSubmitEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 occurredAt,
                 choiceSubmitPayload
@@ -129,7 +131,6 @@ public class GameEventBuilder {
     }
 
     public QuizEndEvent toQuizEndEvent(
-            Room room,
             Game game,
             Quiz quiz,
             List<QuizEndPlayerInfo> quizAnswerInfoList,
@@ -148,38 +149,34 @@ public class GameEventBuilder {
                 quizAnswerInfoList
         );
         return QuizEndEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 occurredAt,
                 quizEndPayload
         );
     }
 
-    //    private QuizEndPlayerInfo toQuizEndPlayerInfo(Player player, boolean isCorrect) {
-//        new QuizEndPlayerInfo(player.getUserId(), player.getNickname(), )
-//        return new QuizEndPlayerInfo(player.getUserId(), player.getNickname(), isCorrect);
-//    }
     public QuizEndPlayerInfo toQuizEndPlayerInfo(
             GamePlayer gamePlayer,
             QuizResult quizResult) {
         return new QuizEndPlayerInfo(
                 gamePlayer.getUserId(),
                 gamePlayer.getNickname(),
-                gamePlayer.isAlive() ? GamePlayerStatus.ALIVE : GamePlayerStatus.DEAD,
+                gamePlayer.getLook(),
+                gamePlayer.getStatus(),
                 quizResult,
                 gamePlayer.getScore()
         );
     }
 
     public GameEndEvent toGameEndEvent(
-            Room room,
             Game game,
             GameEndReason reason,
             List<GameRankingInfo> rankings,
             long occurredAt
     ) {
         return GameEndEvent.of(
-                room.getRoomId(),
+                game.getRoomId(),
                 game.getGameId(),
                 occurredAt,
                 new GameEndPayload(reason, rankings)
@@ -210,6 +207,7 @@ public class GameEventBuilder {
                     currentRank,
                     gamePlayer.getUserId(),
                     gamePlayer.getNickname(),
+                    gamePlayer.getLook(),
                     gamePlayer.getScore()
             ));
         }

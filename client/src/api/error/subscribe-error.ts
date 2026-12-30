@@ -9,7 +9,5 @@ import type { ErrorWebSocketMessage } from "./types";
 export const subscribeError = (
   onMessage: (data: ErrorWebSocketMessage) => void,
 ) => {
-  return subscribeManager<ErrorWebSocketMessage>("/user/queue/errors", data => {
-    onMessage(data);
-  });
+  return subscribeManager("/user/queue/errors", onMessage);
 };

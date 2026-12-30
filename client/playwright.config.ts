@@ -4,9 +4,9 @@ import { loadEnv } from "vite";
 const env = loadEnv("", process.cwd(), "");
 
 /**
- * 실행 환경 판별
- * - SMOKE_TEST=true : 배포 후 테스트 서버 대상
- * - CI=true         : PR CI 파이프라인
+ * 테스트 대상
+ * - SMOKE_TEST=true : VITE_APP_DOMAIN에 배포된 서버
+ * - CI=true         : 빌드 결과물
  * - 기본값          : 로컬 dev 서버
  */
 const isSmoke = !!process.env.SMOKE_TEST;
@@ -16,23 +16,21 @@ const LOCAL_DEV_URL = "http://localhost:5173";
 const LOCAL_SERVER_URL = "http://localhost:8080";
 const CI_PREVIEW_URL = "http://localhost:4173";
 
-const baseURL = isSmoke
-  ? env.VITE_APP_DOMAIN // 배포된 테스트 서버
-  : isCI
-    ? CI_PREVIEW_URL // CI: 빌드 후 preview 서버
-    : LOCAL_DEV_URL; // 로컬: dev 서버
-
 export default defineConfig({
   testDir: ".//src/__tests__",
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 1,
-  workers: process.env.CI ? 1 : undefined,
+  forbidOnly: isCI,
+  retries: isCI ? 2 : 1,
+  workers: isCI ? 1 : undefined,
   reporter: "html",
   // 연결이 잠깐 멈추면 화면이 3초 뒤 다시 연결하므로 그보다 길게 기다린다
   expect: { timeout: 10_000 },
   use: {
-    baseURL,
+    baseURL: isSmoke
+      ? env.VITE_APP_DOMAIN
+      : isCI
+        ? CI_PREVIEW_URL
+        : LOCAL_DEV_URL,
     trace: "on-first-retry",
   },
 
@@ -73,34 +71,5 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
-    // {
-    //   name: 'firefox',
-    //   use: { ...devices['Desktop Firefox'] },
-    // },
-
-    // {
-    //   name: "webkit",
-    //   use: { ...devices["Desktop Safari"] },
-    // },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: "Mobile Chrome",
-    //   use: { ...devices["Pixel 5"] },
-    // },
-    // {
-    //   name: "Mobile Safari",
-    //   use: { ...devices["iPhone 12"] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: "Microsoft Edge",
-    //   use: { ...devices["Desktop Edge"], channel: "msedge" },
-    // },
-    // {
-    //   name: "Google Chrome",
-    //   use: { ...devices["Desktop Chrome"], channel: "chrome" },
-    // },
   ],
 });

@@ -3,11 +3,13 @@ package com.gulab.sigkillserver.domain.room.service;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.gulab.sigkillserver.domain.bot.service.BotUserService;
+import com.gulab.sigkillserver.domain.user.model.User;
 import com.gulab.sigkillserver.domain.bot.service.WaitingBotRoomCleanupService;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameEndEvent;
 import com.gulab.sigkillserver.domain.lock.RoomLockManager;
@@ -16,6 +18,8 @@ import com.gulab.sigkillserver.domain.room.dto.stomp.event.HostChangedEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerLeftEvent;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
+import com.gulab.sigkillserver.domain.user.model.UserRole;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -46,11 +50,20 @@ class RoomExitCoordinatorTest {
             waitingBotRoomCleanupService,
             botUserService,
             simpUserRegistry,
-            taskScheduler
+            taskScheduler,
+            Duration.ofSeconds(30)
     );
 
     private Player saveActivePlayer(Long userId, String roomId) {
-        Player player = Player.create(userId, roomId, "player" + userId);
+        return saveActivePlayer(userId, roomId, UserRole.GUEST);
+    }
+
+    private Player saveActiveBot(Long userId, String roomId) {
+        return saveActivePlayer(userId, roomId, UserRole.BOT);
+    }
+
+    private Player saveActivePlayer(Long userId, String roomId, UserRole role) {
+        Player player = Player.create(User.create(null, "player" + userId, role).withUserId(userId), roomId);
         player.activate();
         when(playerRepository.findById(userId)).thenReturn(Optional.of(player));
         return player;
@@ -74,8 +87,8 @@ class RoomExitCoordinatorTest {
         String roomId = "1001";
         Long pendingHostId = 1L;
         Long newHostId = 2L;
-        Player pendingHost = Player.create(pendingHostId, roomId, "pendingHost");
-        Player newHost = Player.create(newHostId, roomId, "newHost");
+        Player pendingHost = Player.create(User.create(null, "pendingHost", UserRole.GUEST).withUserId(pendingHostId), roomId);
+        Player newHost = Player.create(User.create(null, "newHost", UserRole.GUEST).withUserId(newHostId), roomId);
         newHost.activate();
         LeaveRoomResult leaveRoomResult = LeaveRoomResult.of(
                 PlayerLeftEvent.of(pendingHost, pendingHostId),
@@ -98,8 +111,8 @@ class RoomExitCoordinatorTest {
         String roomId = "1001";
         Long pendingHostId = 1L;
         Long newHostId = 2L;
-        Player pendingHost = Player.create(pendingHostId, roomId, "pendingHost");
-        Player newHost = Player.create(newHostId, roomId, "newHost");
+        Player pendingHost = Player.create(User.create(null, "pendingHost", UserRole.GUEST).withUserId(pendingHostId), roomId);
+        Player newHost = Player.create(User.create(null, "newHost", UserRole.GUEST).withUserId(newHostId), roomId);
         newHost.activate();
         LeaveRoomResult leaveRoomResult = LeaveRoomResult.of(
                 PlayerLeftEvent.of(pendingHost, pendingHostId),
@@ -122,7 +135,7 @@ class RoomExitCoordinatorTest {
         // given
         String roomId = "1001";
         Long userId = 1L;
-        Player activePlayer = Player.create(userId, roomId, "active");
+        Player activePlayer = Player.create(User.create(null, "active", UserRole.GUEST).withUserId(userId), roomId);
         activePlayer.activate();
         LeaveRoomResult leaveRoomResult = LeaveRoomResult.of(PlayerLeftEvent.of(activePlayer, 99L));
         when(playerRepository.findById(userId)).thenReturn(Optional.of(activePlayer));
@@ -133,6 +146,22 @@ class RoomExitCoordinatorTest {
 
         // then
         verify(messagingTemplate).convertAndSend("/topic/room/" + roomId, leaveRoomResult.playerLeftEvent());
+    }
+
+    @Test
+    void 봇을_내보내면_봇_사용자도_지운다() {
+        // given
+        String roomId = "1001";
+        Player bot = saveActiveBot(2L, roomId);
+        LeaveRoomResult result = LeaveRoomResult.of(PlayerLeftEvent.of(bot, 1L).asKicked());
+        when(roomService.kickPlayer(roomId, 1L, 2L)).thenReturn(result);
+
+        // when
+        roomExitCoordinator.kickPlayer(roomId, 1L, 2L);
+
+        // then
+        verify(messagingTemplate).convertAndSend("/topic/room/" + roomId, result.playerLeftEvent());
+        verify(botUserService).deleteBotUser(2L);
     }
 
     @Nested
@@ -153,6 +182,26 @@ class RoomExitCoordinatorTest {
 
             // then
             verify(roomService, never()).leaveRoom(ROOM_ID, USER_ID);
+        }
+
+        @Test
+        void 돌아왔다가_또_끊기면_마지막에_끊긴_때부터_다시_기다린다() {
+            // given
+            Player player = saveActivePlayer(USER_ID, ROOM_ID);
+            ArgumentCaptor<Runnable> leaves = ArgumentCaptor.forClass(Runnable.class);
+            when(roomService.leaveRoom(ROOM_ID, USER_ID))
+                    .thenReturn(LeaveRoomResult.of(PlayerLeftEvent.of(player, 99L)));
+
+            // when
+            roomExitCoordinator.scheduleLeaveByDisconnect(player);
+            roomExitCoordinator.scheduleLeaveByDisconnect(player);
+            verify(taskScheduler, times(2)).schedule(leaves.capture(), any(Instant.class));
+
+            // then
+            leaves.getAllValues().getFirst().run();
+            verify(roomService, never()).leaveRoom(ROOM_ID, USER_ID);
+            leaves.getAllValues().getLast().run();
+            verify(roomService).leaveRoom(ROOM_ID, USER_ID);
         }
 
         @Test
@@ -190,9 +239,8 @@ class RoomExitCoordinatorTest {
             // given
             Player gone = saveActivePlayer(USER_ID, ROOM_ID);
             Player present = saveActivePlayer(2L, ROOM_ID);
-            Player bot = saveActivePlayer(3L, ROOM_ID);
+            Player bot = saveActiveBot(3L, ROOM_ID);
             connect(2L);
-            when(botUserService.isBotUser(3L)).thenReturn(true);
             when(playerRepository.findAllByRoomId(ROOM_ID)).thenReturn(List.of(gone, present, bot));
             GameEndEvent event = mock(GameEndEvent.class);
             when(event.roomId()).thenReturn(ROOM_ID);
@@ -207,20 +255,21 @@ class RoomExitCoordinatorTest {
     }
 
     @Nested
-    class LeaveAbandonedRoomTests {
+    class LeavePreviousRoomTests {
 
         private static final String ROOM_ID = "1001";
         private static final Long USER_ID = 1L;
 
         @Test
-        void 연결을_끊고_떠난_방이_있으면_게임_중이라도_정리한다() {
+        void 서버가_아직_연결된_줄_알아도_원래_있던_방에서_내보낸다() {
             // given
             Player player = saveActivePlayer(USER_ID, ROOM_ID);
+            connect(USER_ID);
             LeaveRoomResult leaveRoomResult = LeaveRoomResult.of(PlayerLeftEvent.of(player, 99L));
             when(roomService.abandonRoom(ROOM_ID, USER_ID)).thenReturn(leaveRoomResult);
 
             // when
-            roomExitCoordinator.leaveAbandonedRoom(USER_ID, null);
+            roomExitCoordinator.leavePreviousRoom(USER_ID, null);
 
             // then
             verify(messagingTemplate).convertAndSend("/topic/room/" + ROOM_ID, leaveRoomResult.playerLeftEvent());
@@ -232,20 +281,7 @@ class RoomExitCoordinatorTest {
             saveActivePlayer(USER_ID, ROOM_ID);
 
             // when
-            roomExitCoordinator.leaveAbandonedRoom(USER_ID, ROOM_ID);
-
-            // then
-            verifyNoInteractions(roomService);
-        }
-
-        @Test
-        void 다른_탭에서_아직_연결_중이면_내보내지_않는다() {
-            // given
-            saveActivePlayer(USER_ID, ROOM_ID);
-            connect(USER_ID);
-
-            // when
-            roomExitCoordinator.leaveAbandonedRoom(USER_ID, "2002");
+            roomExitCoordinator.leavePreviousRoom(USER_ID, ROOM_ID);
 
             // then
             verifyNoInteractions(roomService);

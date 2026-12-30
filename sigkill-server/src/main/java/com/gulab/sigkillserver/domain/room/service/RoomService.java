@@ -9,10 +9,12 @@ import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MIN_PLA
 import static com.gulab.sigkillserver.domain.room.constant.RoomConstants.MIN_ROOM_NUMBER;
 import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_ACTIVE;
 import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ANY_ROOM;
-import static com.gulab.sigkillserver.domain.room.exception.PlayerErrorCode.PLAYER_NOT_IN_ROOM;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.CANNOT_LEAVE_DURING_GAME;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.HOST_CANNOT_KICK_SELF;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.HOST_CANNOT_READY;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.KICKED_FROM_ROOM;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.NOT_ENOUGH_PLAYERS_TO_START;
+import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ONLY_HOST_CAN_KICK;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ONLY_HOST_CAN_START_GAME;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.PLAYERS_NOT_READY;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_CAPACITY_INVALID;
@@ -21,12 +23,9 @@ import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_C
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_FULL;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_ID_ALREADY_EXISTS;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_IN_GAME;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NOT_FOUND;
-import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_NUMBER_ERROR;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_PAGING_PARAMETER_INVALID;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.ROOM_TITLE_INVALID;
 import static com.gulab.sigkillserver.domain.room.exception.RoomErrorCode.USER_ALREADY_IN_ROOM;
-import static com.gulab.sigkillserver.domain.user.exception.UserErrorCode.USER_NOT_FOUND;
 
 import com.gulab.sigkillserver.common.exception.CustomException;
 import com.gulab.sigkillserver.domain.game.dto.stomp.event.GameStartEvent;
@@ -40,6 +39,7 @@ import com.gulab.sigkillserver.domain.room.dto.shared.RoomInfoResponse;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.HostChangedEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerJoinEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerLeftEvent;
+import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerMoveEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerReadyEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.PlayerUnreadyEvent;
 import com.gulab.sigkillserver.domain.room.dto.stomp.event.RoomSnapshotEvent;
@@ -48,16 +48,13 @@ import com.gulab.sigkillserver.domain.room.model.Room;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
 import com.gulab.sigkillserver.domain.room.repository.RoomRepository;
 import com.gulab.sigkillserver.domain.user.model.User;
-import com.gulab.sigkillserver.domain.user.model.UserRole;
 import com.gulab.sigkillserver.domain.user.repository.UserRepository;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -85,77 +82,36 @@ public class RoomService {
     public RoomListResponse fetchRooms(int page, int size) {
         validatePaginationParameters(page, size);
 
-        Comparator<Room> comparator = Comparator.comparing(this::canJoinRoom).reversed()
-                .thenComparing(Room::getCreatedAt, Comparator.reverseOrder());
-        // TODO: updatedAt 기준 정렬로 변경
+        // 정렬하는 동안 인원이 바뀌지 않도록 한 번만 센다
+        Map<String, Long> playerCounts = playerRepository.findAll().stream()
+                .collect(Collectors.groupingBy(Player::getRoomId, Collectors.counting()));
+        ToIntFunction<Room> playerCountOf = room -> playerCounts.getOrDefault(room.getRoomId(), 0L).intValue();
 
         List<Room> sortedRooms = roomRepository.findAll().stream()
-                .sorted(comparator)
+                .sorted(Comparator.comparing((Room room) -> room.canJoin(playerCountOf.applyAsInt(room))).reversed()
+                        .thenComparing(Room::getCreatedAt, Comparator.reverseOrder()))
                 .toList();
 
         int totalCount = sortedRooms.size();
-        int totalPages = (totalCount + size - 1) / size;
         int offset = page * size;
-
-        // 페이지 범위 초과 시 빈 리스트 반환
-        if (offset >= totalCount) {
-            return new RoomListResponse(
-                    Collections.emptyList(),
-                    page,
-                    size,
-                    totalCount,
-                    totalPages,
-                    false
-            );
-        }
-
-        Map<String, Long> playerCountMap = playerRepository.findAll().stream()
-                .collect(Collectors.groupingBy(Player::getRoomId, Collectors.counting()));
-
         List<RoomResponse> roomResponses = sortedRooms.stream()
                 .skip(offset)
                 .limit(size)
-                .map(room -> {
-                    int playerCount = playerCountMap.getOrDefault(room.getRoomId(), 0L).intValue();
-                    return RoomResponse.of(room, playerCount);
-                })
+                .map(room -> RoomResponse.of(room, playerCountOf.applyAsInt(room)))
                 .toList();
-
-        boolean hasNext = (offset + size) < totalCount;
 
         return new RoomListResponse(
                 roomResponses,
                 page,
                 size,
                 totalCount,
-                totalPages,
-                hasNext
+                (totalCount + size - 1) / size,
+                offset + size < totalCount
         );
     }
 
-    private boolean isRoomFull(Room room) {
-        return getPlayerCountInRoom(room.getRoomId()) >= room.getCapacity();
-    }
-
-    private int getPlayerCountInRoom(String roomId) {
-        return playerRepository.countByRoomId(roomId);
-    }
-
-    private int getActivePlayerCountInRoom(String roomId) {
-        return (int) playerRepository.findAllByRoomId(roomId).stream()
-                .filter(Player::isActive)
-                .count();
-    }
-
-    private boolean canJoinRoom(Room room) {
-        return !room.isClosing() && !room.isInGame() && !isRoomFull(room);
-    }
-
     private void validatePaginationParameters(int page, int size) {
-        if (page < 0) {
-            throw new CustomException(ROOM_PAGING_PARAMETER_INVALID);
-        }
-        if (size <= 0 || size > 100) {
+        if (page < 0 || size <= 0 || size > 100) {
             throw new CustomException(ROOM_PAGING_PARAMETER_INVALID);
         }
     }
@@ -164,11 +120,11 @@ public class RoomService {
      * 방 생성
      */
     public synchronized RoomInfoResponse createRoom(String roomTitle, Integer capacity, Long userId) {
+        validateRoomCreatable(roomTitle, capacity);
         roomTitle = roomTitle.strip();
-        int resolvedCapacity = capacity != null ? capacity : DEFAULT_CAPACITY;
-        validateRoomCreateRequest(roomTitle, resolvedCapacity);
+        int resolvedCapacity = resolveCapacity(capacity);
 
-        User host = getUserOrThrow(userId);
+        User host = userRepository.getOrThrow(userId);
         validateUserNotInRoom(userId);
 
         int maxAttempts = 100;
@@ -179,7 +135,7 @@ public class RoomService {
                 Room room = Room.create(roomId, roomTitle, userId, resolvedCapacity);
                 room = roomRepository.save(room);
 
-                Player hostPlayer = Player.create(userId, roomId, host.getNickname());
+                Player hostPlayer = Player.create(host, roomId);
                 playerRepository.create(hostPlayer);
 
                 log.info("'{}' 방 생성됨 - action=room-created, roomId={}, hostId={}, hostNickname={}, capacity={}",
@@ -204,14 +160,22 @@ public class RoomService {
         return String.valueOf(ThreadLocalRandom.current().nextInt(MIN_ROOM_NUMBER, MAX_ROOM_NUMBER + 1));
     }
 
-    private void validateRoomCreateRequest(String roomTitle, int capacity) {
-        if (roomTitle.isBlank() || roomTitle.length() > MAX_TITLE_LENGTH) {
+    /**
+     * 만들 수 있는 방인지 확인한다
+     */
+    public void validateRoomCreatable(String roomTitle, Integer capacity) {
+        if (roomTitle.isBlank() || roomTitle.strip().length() > MAX_TITLE_LENGTH) {
             throw new CustomException(ROOM_TITLE_INVALID);
         }
 
-        if (capacity < MIN_CAPACITY || capacity > MAX_CAPACITY) {
+        int resolvedCapacity = resolveCapacity(capacity);
+        if (resolvedCapacity < MIN_CAPACITY || resolvedCapacity > MAX_CAPACITY) {
             throw new CustomException(ROOM_CAPACITY_INVALID);
         }
+    }
+
+    private int resolveCapacity(Integer capacity) {
+        return capacity != null ? capacity : DEFAULT_CAPACITY;
     }
 
     private void validateUserNotInRoom(Long userId) {
@@ -220,46 +184,34 @@ public class RoomService {
         }
     }
 
-    private void validateRoomId(String roomId) {
-        int roomIdInt;
-        try {
-            roomIdInt = Integer.parseInt(roomId);
-        } catch (NumberFormatException e) {
-            throw new CustomException(ROOM_NUMBER_ERROR);
-        }
-        if (roomIdInt < MIN_ROOM_NUMBER || roomIdInt > MAX_ROOM_NUMBER) {
-            throw new CustomException(ROOM_NUMBER_ERROR);
-        }
-    }
-
     /**
      * 플레이어 방 참가
      */
     public JoinRoomResult joinRoom(String roomId, Long userId) {
-        validateRoomId(roomId);
-        User user = getUserOrThrow(userId);
+        User user = userRepository.getOrThrow(userId);
 
         JoinRoomResult joinRoomResult = roomLockManager.executeWithLock(roomId, () -> {
-            Room room = getRoomOrThrow(roomId);
+            Room room = roomRepository.getOrThrow(roomId);
             Optional<Player> existingPlayer = playerRepository.findById(userId);
             if (existingPlayer.isPresent()) {
-                return resolveJoinReplay(room, existingPlayer.get());
+                if (!existingPlayer.get().isIn(roomId)) {
+                    throw new CustomException(USER_ALREADY_IN_ROOM);
+                }
+                return new JoinRoomResult(RoomInfoResponse.of(room), false);
             }
 
-            validateRoomJoinable(room);
-            Player player = Player.create(userId, roomId, user.getNickname());
+            validateRoomJoinable(room, userId);
+            Player player = Player.create(user, roomId);
             playerRepository.create(player);
-            return JoinRoomResult.createdPending(RoomInfoResponse.of(room));
+            return new JoinRoomResult(RoomInfoResponse.of(room), true);
         });
 
-        if (joinRoomResult.isCreatedPending()) {
+        if (joinRoomResult.isNew()) {
             log.info("'{}' 방 참가됨 - action=room-joined, roomId={}, userId={}, userNickname={}",
                     joinRoomResult.roomInfoResponse().roomTitle(), roomId, userId, user.getNickname());
         } else {
-            log.debug(
-                    "'{}' 방 참가 재요청 무시됨 - action=room-join-replayed, roomId={}, userId={}, userNickname={}, outcome={}",
-                    joinRoomResult.roomInfoResponse().roomTitle(), roomId, userId, user.getNickname(),
-                    joinRoomResult.outcome());
+            log.debug("'{}' 방 참가 재요청 무시됨 - action=room-join-replayed, roomId={}, userId={}, userNickname={}",
+                    joinRoomResult.roomInfoResponse().roomTitle(), roomId, userId, user.getNickname());
         }
 
         return joinRoomResult;
@@ -269,32 +221,24 @@ public class RoomService {
      * 플레이어 방 참가 확정
      */
     public Optional<PlayerJoinEvent> confirmJoin(String roomId, Long userId) {
-        validateRoomId(roomId);
-        AtomicReference<String> nickname = new AtomicReference<>("");
-        AtomicReference<String> roomTitle = new AtomicReference<>("");
-        Optional<PlayerJoinEvent> playerJoinEvent = roomLockManager.executeWithLock(roomId, () -> {
-            Room room = getRoomOrThrow(roomId);
-            Player player = getPlayerInRoomOrThrow(userId, roomId);
-            nickname.set(player.getNickname());
-            roomTitle.set(room.getRoomTitle());
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            Player player = playerRepository.getInRoomOrThrow(userId, roomId);
             if (player.isActive()) {
                 return Optional.empty();
             }
             validateRoomNotInGame(room);
             player.activate();
+            log.info("'{}' 방 참가 확정됨 - action=room-join-confirmed, roomId={}, userId={}, userNickname={}",
+                    room.getRoomTitle(), roomId, userId, player.getNickname());
             return Optional.of(PlayerJoinEvent.of(room, PlayerInfo.of(player, room.getHostId())));
         });
-
-        log.info("'{}' 방 참가 확정됨 - action=room-join-confirmed, roomId={}, userId={}, userNickname={}, broadcasted={}",
-                roomTitle.get(), roomId, userId, nickname.get(), playerJoinEvent.isPresent());
-        return playerJoinEvent;
     }
 
     public boolean expirePendingJoin(String roomId, Long userId) {
-        validateRoomId(roomId);
         return roomLockManager.executeWithLock(roomId, () -> {
             Player player = playerRepository.findById(userId).orElse(null);
-            if (player == null || !roomId.equals(player.getRoomId()) || player.isActive()) {
+            if (player == null || !player.isIn(roomId) || player.isActive()) {
                 return false;
             }
             leaveRoom(roomId, userId);
@@ -302,27 +246,33 @@ public class RoomService {
         });
     }
 
-    private JoinRoomResult resolveJoinReplay(Room room, Player player) {
-        if (!room.getRoomId().equals(player.getRoomId())) {
-            throw new CustomException(USER_ALREADY_IN_ROOM);
-        }
-
-        RoomInfoResponse roomInfoResponse = RoomInfoResponse.of(room);
-        if (player.isActive()) {
-            return JoinRoomResult.replayActive(roomInfoResponse);
-        }
-        return JoinRoomResult.replayPending(roomInfoResponse);
+    /**
+     * 들어갈 수 있는 방인지 확인한다. 이미 그 방에 있으면 언제나 들어갈 수 있다
+     */
+    public void validateRoomJoinable(String roomId, Long userId) {
+        roomLockManager.runWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            boolean isAlreadyIn = playerRepository.findById(userId)
+                    .filter(player -> player.isIn(roomId))
+                    .isPresent();
+            if (!isAlreadyIn) {
+                validateRoomJoinable(room, userId);
+            }
+        });
     }
 
-    private void validateRoomJoinable(Room room) {
+    private void validateRoomJoinable(Room room, Long userId) {
         if (room.isClosing()) {
             throw new CustomException(ROOM_CLOSING);
         }
         if (room.isInGame()) {
             throw new CustomException(ROOM_IN_GAME);
         }
-        if (isRoomFull(room)) {
+        if (room.isFull(playerRepository.countByRoomId(room.getRoomId()))) {
             throw new CustomException(ROOM_FULL);
+        }
+        if (room.hasKicked(userId)) {
+            throw new CustomException(KICKED_FROM_ROOM);
         }
     }
 
@@ -330,10 +280,11 @@ public class RoomService {
      * 방 내부 스냅샷 조회
      */
     public RoomSnapshotEvent snapshot(String roomId, Long userId) {
-        validateRoomId(roomId);
-        Room room = getRoomOrThrow(roomId);
-        getPlayerInRoomOrThrow(userId, roomId);
-        return RoomSnapshotEvent.of(RoomInfoResponse.of(room), buildPlayerInfoList(room));
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            playerRepository.getInRoomOrThrow(userId, roomId);
+            return RoomSnapshotEvent.of(RoomInfoResponse.of(room), buildPlayerInfoList(room));
+        });
     }
 
     private List<PlayerInfo> buildPlayerInfoList(Room room) {
@@ -351,82 +302,80 @@ public class RoomService {
     }
 
     /**
-     * 연결을 끊고 떠난 플레이어를 게임 중이라도 방에서 내보낸다. 진행 중인 게임에서는 미제출로 탈락한다
+     * 연결을 끊고 떠난 플레이어를 게임 중이라도 방에서 내보낸다. 진행 중인 게임에서는 탈락한다
      */
     public LeaveRoomResult abandonRoom(String roomId, Long userId) {
         return leaveRoom(roomId, userId, true);
     }
 
+    /**
+     * 방장이 플레이어를 내보낸다. 내보낸 사람은 이 방에 다시 들어올 수 없다
+     */
+    public LeaveRoomResult kickPlayer(String roomId, Long hostId, Long targetUserId) {
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            if (!room.isHost(hostId)) {
+                throw new CustomException(ONLY_HOST_CAN_KICK);
+            }
+            if (hostId.equals(targetUserId)) {
+                throw new CustomException(HOST_CANNOT_KICK_SELF);
+            }
+            validateRoomNotInGame(room);
+
+            PlayerLeftEvent playerLeftEvent = leaveRoom(roomId, targetUserId).playerLeftEvent();
+            room.kick(targetUserId);
+            return LeaveRoomResult.of(playerLeftEvent.asKicked());
+        });
+    }
+
     private LeaveRoomResult leaveRoom(String roomId, Long userId, boolean isAllowedDuringGame) {
-        validateRoomId(roomId);
-        AtomicBoolean roomDeleted = new AtomicBoolean(false);
-        AtomicBoolean hostChanged = new AtomicBoolean(false);
-        AtomicReference<String> nickname = new AtomicReference<>("");
-        AtomicReference<String> roomTitle = new AtomicReference<>("");
-        LeaveRoomResult leaveRoomResult = roomLockManager.executeWithLock(roomId, () -> {
-            Room room = getRoomOrThrow(roomId);
-            Player player = getPlayerInRoomOrThrow(userId, room.getRoomId());
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            Player player = playerRepository.getInRoomOrThrow(userId, roomId);
             if (!isAllowedDuringGame && room.isInGame() && player.isActive()) {
                 throw new CustomException(CANNOT_LEAVE_DURING_GAME);
             }
-            nickname.set(player.getNickname());
-            roomTitle.set(room.getRoomTitle());
-            PlayerLeftEvent playerLeftEvent = PlayerLeftEvent.of(player, room.getHostId());
 
-            if (getPlayerCountInRoom(roomId) <= 1) {
+            PlayerLeftEvent playerLeftEvent = PlayerLeftEvent.of(player, room.getHostId());
+            playerRepository.deleteById(userId);
+            List<Player> remainingPlayers = playerRepository.findAllByRoomId(roomId);
+            log.info("'{}' 방 퇴장 처리됨 - action=room-left, roomId={}, userId={}, userNickname={}, remainingPlayers={}",
+                    room.getRoomTitle(), roomId, userId, player.getNickname(), remainingPlayers.size());
+
+            if (remainingPlayers.isEmpty()) {
                 roomRepository.deleteById(roomId);
-                playerRepository.deleteById(userId);
-                roomDeleted.set(true);
+                gameService.discardGame(roomId);
                 return LeaveRoomResult.of(playerLeftEvent);
             }
 
-            playerRepository.deleteById(userId);
-
-            if (room.getHostId().equals(userId)) {
-                List<Player> remainingPlayers = findRemainingPlayers(roomId);
-                if (remainingPlayers.isEmpty()) {
-                    roomDeleted.set(true);
-                    return LeaveRoomResult.of(playerLeftEvent);
-                }
-                Player newHost = changeHost(room, remainingPlayers);
-                RoomClosingStateManager.updateClosingState(room, playerRepository, userRepository);
-                if (!newHost.isActive()) {
-                    return LeaveRoomResult.of(playerLeftEvent);
-                }
-                HostChangedEvent hostChangedEvent = HostChangedEvent.of(
-                        newHost,
-                        player,
-                        room.getHostId(),
-                        HOST_CHANGED_REASON_HOST_LEFT
-                );
-                hostChanged.set(true);
-                return LeaveRoomResult.of(playerLeftEvent, hostChangedEvent);
+            boolean isHostLeft = room.isHost(userId);
+            if (isHostLeft) {
+                changeHost(room, remainingPlayers);
             }
+            room.updateClosing(remainingPlayers);
 
-            RoomClosingStateManager.updateClosingState(room, playerRepository, userRepository);
-            return LeaveRoomResult.of(playerLeftEvent);
+            Player host = playerRepository.getInRoomOrThrow(room.getHostId(), roomId);
+            if (!isHostLeft || !host.isActive()) {
+                return LeaveRoomResult.of(playerLeftEvent);
+            }
+            return LeaveRoomResult.of(playerLeftEvent, HostChangedEvent.of(
+                    host, player, room.getHostId(), HOST_CHANGED_REASON_HOST_LEFT));
         });
-
-        log.info(
-                "'{}' 방 퇴장 처리됨 - action=room-left, roomId={}, userId={}, userNickname={}, roomDeleted={}, hostChanged={}",
-                roomTitle.get(), roomId, userId, nickname.get(), roomDeleted.get(), hostChanged.get());
-        return leaveRoomResult;
     }
 
     /**
      * 호스트 변경
      */
-    private Player changeHost(Room room, List<Player> remainingPlayers) {
+    private void changeHost(Room room, List<Player> remainingPlayers) {
         Player newHost = selectNextHost(remainingPlayers);
         newHost.unready();
         room.changeHost(newHost.getUserId());
-        return newHost;
     }
 
     private Player selectNextHost(List<Player> remainingPlayers) {
         Comparator<Player> hostPriorityComparator = Comparator
                 .comparing(Player::isActive).reversed()
-                .thenComparing(this::isHumanPlayer, Comparator.reverseOrder())
+                .thenComparing(Player::isBot)
                 .thenComparing(Player::getCreatedAt);
 
         return remainingPlayers.stream()
@@ -434,38 +383,22 @@ public class RoomService {
                 .orElseThrow(() -> new CustomException(PLAYER_NOT_IN_ANY_ROOM));
     }
 
-    private boolean isHumanPlayer(Player player) {
-        return userRepository.findById(player.getUserId())
-                .map(User::getRole)
-                .map(role -> role != UserRole.BOT)
-                .orElse(true);
-    }
-
     /**
      * 플레이어 준비 완료
      */
     public PlayerReadyEvent readyPlayer(String roomId, Long userId) {
-        validateRoomId(roomId);
-        AtomicReference<String> nickname = new AtomicReference<>("");
-        AtomicReference<String> roomTitle = new AtomicReference<>("");
-        PlayerReadyEvent playerReadyEvent = roomLockManager.executeWithLock(roomId, () -> {
-            Room room = getRoomOrThrow(roomId);
-            Player player = getPlayerInRoomOrThrow(userId, room.getRoomId());
-            nickname.set(player.getNickname());
-            roomTitle.set(room.getRoomTitle());
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            Player player = playerRepository.getInRoomOrThrow(userId, roomId);
             validatePlayerActive(player);
             validatePlayerNotHost(player, room);
             validateRoomNotInGame(room);
 
             player.ready();
-
-            boolean isAllReady = isAllGuestsReady(room);
-            return PlayerReadyEvent.of(player, room.getHostId(), isAllReady);
+            log.info("'{}' 방 플레이어 준비 완료 - action=player-ready, roomId={}, userId={}, userNickname={}",
+                    room.getRoomTitle(), roomId, userId, player.getNickname());
+            return PlayerReadyEvent.of(player, room.getHostId(), isAllGuestsReady(room));
         });
-        log.info("'{}' 방 플레이어 준비 완료 - action=player-ready, roomId={}, userId={}, userNickname={}, allReady={}",
-                roomTitle.get(), roomId, userId, nickname.get(), playerReadyEvent.allReady());
-
-        return playerReadyEvent;
     }
 
     private void validateRoomNotInGame(Room room) {
@@ -475,24 +408,14 @@ public class RoomService {
     }
 
     private boolean isAllGuestsReady(Room room) {
-        List<Player> players = playerRepository.findAllByRoomId(room.getRoomId());
-        for (var p : players) {
-            if (!p.isActive()) {
-                continue;
-            }
-            if (room.getHostId().equals(p.getUserId())) {
-                continue; // 호스트는 준비 상태가 없음
-            }
-
-            if (!p.isReady()) {
-                return false;
-            }
-        }
-        return true;
+        // 호스트는 준비 상태가 없다
+        return playerRepository.findAllByRoomId(room.getRoomId()).stream()
+                .filter(player -> player.isActive() && !room.isHost(player.getUserId()))
+                .allMatch(Player::isReady);
     }
 
     private void validatePlayerNotHost(Player player, Room room) {
-        if (room.getHostId().equals(player.getUserId())) {
+        if (room.isHost(player.getUserId())) {
             throw new CustomException(HOST_CANNOT_READY); // 호스트는 준비 상태가 없음
         }
     }
@@ -504,7 +427,7 @@ public class RoomService {
     }
 
     private void validatePlayerHost(Player player, Room room) {
-        if (!room.getHostId().equals(player.getUserId())) {
+        if (!room.isHost(player.getUserId())) {
             throw new CustomException(ONLY_HOST_CAN_START_GAME);
         }
     }
@@ -513,37 +436,40 @@ public class RoomService {
      * 플레이어 준비 취소
      */
     public PlayerUnreadyEvent unreadyPlayer(String roomId, Long userId) {
-        validateRoomId(roomId);
-        AtomicReference<String> nickname = new AtomicReference<>("");
-        AtomicReference<String> roomTitle = new AtomicReference<>("");
-        PlayerUnreadyEvent playerUnreadyEvent = roomLockManager.executeWithLock(roomId, () -> {
-            Room room = getRoomOrThrow(roomId);
-            Player player = getPlayerInRoomOrThrow(userId, room.getRoomId());
-            nickname.set(player.getNickname());
-            roomTitle.set(room.getRoomTitle());
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            Player player = playerRepository.getInRoomOrThrow(userId, roomId);
             validatePlayerActive(player);
             validatePlayerNotHost(player, room);
             validateRoomNotInGame(room);
             player.unready();
+            log.info("'{}' 방 플레이어 준비 취소 - action=player-unready, roomId={}, userId={}, userNickname={}",
+                    room.getRoomTitle(), roomId, userId, player.getNickname());
             return PlayerUnreadyEvent.of(player, room.getHostId());
         });
-        log.info("'{}' 방 플레이어 준비 취소 - action=player-unready, roomId={}, userId={}, userNickname={}",
-                roomTitle.get(), roomId, userId, nickname.get());
-        return playerUnreadyEvent;
+    }
+
+    /**
+     * 대기방에서 다른 칸으로 이동. 게임 중에는 답을 제출해 이동한다
+     */
+    public PlayerMoveEvent movePlayer(String roomId, Long userId, int choiceNumber) {
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            Player player = playerRepository.getInRoomOrThrow(userId, roomId);
+            validatePlayerActive(player);
+            validateRoomNotInGame(room);
+            player.moveTo(choiceNumber);
+            return PlayerMoveEvent.of(player, room.getHostId());
+        });
     }
 
     /**
      * 게임 시작
      */
     public GameStartEvent startGame(String roomId, Long userId) {
-        validateRoomId(roomId);
-        AtomicReference<String> hostNickname = new AtomicReference<>("");
-        AtomicReference<String> roomTitle = new AtomicReference<>("");
-        GameStartEvent gameStartEvent = roomLockManager.executeWithLock(roomId, () -> {
-            Room room = getRoomOrThrow(roomId);
-            Player player = getPlayerInRoomOrThrow(userId, room.getRoomId());
-            hostNickname.set(player.getNickname());
-            roomTitle.set(room.getRoomTitle());
+        return roomLockManager.executeWithLock(roomId, () -> {
+            Room room = roomRepository.getOrThrow(roomId);
+            Player player = playerRepository.getInRoomOrThrow(userId, roomId);
             validateRoomNotInGame(room);
             validatePlayerActive(player);
             validatePlayerHost(player, room);
@@ -551,69 +477,25 @@ public class RoomService {
             if (!isAllGuestsReady(room)) {
                 throw new CustomException(PLAYERS_NOT_READY);
             }
-            return gameService.startGame(room);
+            GameStartEvent gameStartEvent = gameService.startGame(room);
+            log.info("'{}' 방 게임 시작됨 - action=game-started, roomId={}, gameId={}, hostId={}, hostNickname={}",
+                    room.getRoomTitle(), roomId, gameStartEvent.gameId(), userId, player.getNickname());
+            return gameStartEvent;
         });
-        log.info("'{}' 방 게임 시작됨 - action=game-started, roomId={}, gameId={}, hostId={}, hostNickname={}",
-                roomTitle.get(), roomId, gameStartEvent.gameId(), userId, hostNickname.get());
-        return gameStartEvent;
     }
 
     private void validatePlayerCountOverMinimum(Room room) {
-        int playerCount = getActivePlayerCountInRoom(room.getRoomId());
-        if (playerCount < MIN_PLAYERS_TO_START) {
+        long activePlayerCount = playerRepository.findAllByRoomId(room.getRoomId()).stream()
+                .filter(Player::isActive)
+                .count();
+        if (activePlayerCount < MIN_PLAYERS_TO_START) {
             throw new CustomException(NOT_ENOUGH_PLAYERS_TO_START);
         }
     }
 
-    private Room getRoomOrThrow(String roomId) {
-        return roomRepository.findById(roomId)
-                .orElseThrow(() -> new CustomException(ROOM_NOT_FOUND));
-    }
-
-    private Player getPlayerInRoomOrThrow(Long userId, String roomId) {
-        Player player = playerRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(PLAYER_NOT_IN_ANY_ROOM));
-
-        if (!player.getRoomId().equals(roomId)) {
-            throw new CustomException(PLAYER_NOT_IN_ROOM);
-        }
-
-        return player;
-    }
-
-    private List<Player> findRemainingPlayers(String roomId) {
-        return playerRepository.findAllByRoomId(roomId);
-    }
-
-    private User getUserOrThrow(Long userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(USER_NOT_FOUND));
-    }
-
-    public enum JoinRoomOutcome {
-        CREATED_PENDING,
-        REPLAY_PENDING,
-        REPLAY_ACTIVE
-    }
-
-    public record JoinRoomResult(
-            RoomInfoResponse roomInfoResponse,
-            JoinRoomOutcome outcome
-    ) {
-        public static JoinRoomResult createdPending(RoomInfoResponse roomInfoResponse) {
-            return new JoinRoomResult(roomInfoResponse, JoinRoomOutcome.CREATED_PENDING);
-        }
-
-        public static JoinRoomResult replayPending(RoomInfoResponse roomInfoResponse) {
-            return new JoinRoomResult(roomInfoResponse, JoinRoomOutcome.REPLAY_PENDING);
-        }
-
-        public static JoinRoomResult replayActive(RoomInfoResponse roomInfoResponse) {
-            return new JoinRoomResult(roomInfoResponse, JoinRoomOutcome.REPLAY_ACTIVE);
-        }
-
-        public boolean isCreatedPending() {
-            return outcome == JoinRoomOutcome.CREATED_PENDING;
-        }
+    /**
+     * @param isNew 이번 요청으로 새로 들어왔는지 여부. 같은 방에 다시 요청하면 false
+     */
+    public record JoinRoomResult(RoomInfoResponse roomInfoResponse, boolean isNew) {
     }
 }

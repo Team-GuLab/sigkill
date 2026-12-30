@@ -1,29 +1,23 @@
-import { Check, ChevronDown, Clock, Minus, X } from "lucide-react";
+import { Check, ChevronDown, Minus, X } from "lucide-react";
 import type { QuizResult } from "@/api/game/types";
 import { cn } from "@/lib/utils";
 import { type QuizRecord, useGameQuizRecords } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
 
-const SPECTATED = {
-  label: "관전",
+const NO_RESULT = {
+  label: "기록 없음",
   Icon: Minus,
   className: "bg-muted text-muted-foreground",
 };
 
-const RESULT_MARKS: Record<QuizResult, typeof SPECTATED> = {
+const RESULT_MARKS: Record<QuizResult, typeof NO_RESULT> = {
   CORRECT: {
     label: "정답",
     Icon: Check,
     className: "bg-[#d9f1e1] text-[#23633d]",
   },
   WRONG: { label: "오답", Icon: X, className: "bg-[#f8dcdd] text-[#9a2f37]" },
-  NO_SUBMISSION: {
-    label: "미제출",
-    Icon: Clock,
-    className: "bg-[#f8e8c8] text-[#74531a]",
-  },
-  SKIPPED_DEAD: SPECTATED,
-  NONE: SPECTATED,
+  NONE: NO_RESULT,
 };
 
 interface QuizReviewItemProps {
@@ -32,7 +26,7 @@ interface QuizReviewItemProps {
 }
 
 function QuizReviewItem({ record, myUserId }: QuizReviewItemProps) {
-  const { quiz, answer, choiceSubmits, playerResults } = record;
+  const { quiz, answer, playerChoices, playerResults } = record;
   const result =
     playerResults.find(p => p.userId === myUserId)?.quizResult ?? "NONE";
   const { label, Icon, className } = RESULT_MARKS[result];
@@ -58,7 +52,7 @@ function QuizReviewItem({ record, myUserId }: QuizReviewItemProps) {
       <div className="flex flex-col gap-1 pr-7 pb-3 pl-8.5 break-keep">
         {result === "WRONG" && myUserId !== undefined && (
           <p className="text-destructive font-medium">
-            내 답: {getChoiceText(choiceSubmits[myUserId] ?? 0)}
+            내 답: {getChoiceText(playerChoices[myUserId] ?? 0)}
           </p>
         )}
         <p className="text-success font-medium">
@@ -77,9 +71,22 @@ export default function QuizReview() {
 
   if (records.length === 0) return null;
 
+  const correctResults = records
+    .flatMap(({ playerResults }) => playerResults)
+    .filter(p => p.userId === myUserId && p.quizResult === "CORRECT");
+  const hasGhostCorrect = correctResults.some(
+    ({ status }) => status === "DEAD",
+  );
+
   return (
     <section className="border-t-2 pt-3.5 pb-1 not-first:mt-3">
-      <h2 className="font-display text-[1.1875rem]">문제 다시보기</h2>
+      <div className="mb-1.5 flex items-baseline justify-between gap-2">
+        <h2 className="font-display text-[1.1875rem]">문제 다시보기</h2>
+        <p className="text-muted-foreground text-sm font-medium">
+          {correctResults.length}/{records.length} 정답
+          {hasGhostCorrect && " · 유령 정답은 0점"}
+        </p>
+      </div>
       {records.map(record => (
         <QuizReviewItem
           key={record.quiz.quizId}

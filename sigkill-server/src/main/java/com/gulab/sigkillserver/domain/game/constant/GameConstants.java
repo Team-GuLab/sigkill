@@ -2,16 +2,6 @@ package com.gulab.sigkillserver.domain.game.constant;
 
 public class GameConstants {
     /**
-     * 기본 퀴즈 카테고리 ID
-     */
-    public static final String DEFAULT_CATEGORY_ID = "CS";
-
-    /**
-     * 테스트 방 제목 접두사가 있는 경우 사용되는 테스트 퀴즈 카테고리 ID
-     */
-    public static final String TEST_CATEGORY_ID = "TEST";
-
-    /**
      * 테스트 방 제목 접두사
      */
     public static final String TEST_ROOM_TITLE_PREFIX = "테스트방_";
@@ -45,6 +35,11 @@ public class GameConstants {
      * 최대 퀴즈 개수
      */
     public static final int QUIZ_COUNT = 5;
+
+    /**
+     * 퀴즈 하나의 선택지 개수
+     */
+    public static final int CHOICE_COUNT = 4;
 
     private GameConstants() {
     }

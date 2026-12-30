@@ -1,0 +1,17 @@
+services:
+  app:
+    image: ${APP_IMAGE}
+    container_name: sigkill-server
+    restart: unless-stopped
+    mem_limit: 768m
+    memswap_limit: 768m
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      LOGGING_FILE_NAME: /var/log/sigkill/app.log
+      TZ: Asia/Seoul
+    ports:
+      # 같은 서버의 nginx만 접속한다. 밖에서 바로 들어오면 로그인 요청 제한을 피할 수 있다
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - /var/log/sigkill:/var/log/sigkill

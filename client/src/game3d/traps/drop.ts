@@ -9,12 +9,7 @@ import { CASE_FLOOR_Y } from "../board";
 import type { Death } from "../character";
 import { KEY_DEPTH, KEY_WIDTH } from "../layout";
 import { addMesh, createCanvasTexture, createLoft } from "../shapes";
-import {
-  LEAVE_AT,
-  STRIKE_DELAY,
-  TRAP_DURATION,
-  type TrapFactory,
-} from "./trap";
+import { getLeave, STRIKE_DELAY, type TrapFactory } from "./trap";
 
 const FALL_DEPTH = 1.75;
 /** 상황을 깨닫기까지 공중에 떠 있는 시간(초) */
@@ -23,12 +18,32 @@ const HANG_TIME = 0.42;
 const HOLE_MATERIAL = new MeshBasicMaterial({
   side: DoubleSide,
   map: createCanvasTexture(128, 110, context => {
-    const depth = context.createRadialGradient(64, 68, 5, 64, 60, 80);
-    depth.addColorStop(0, "#02030a");
-    depth.addColorStop(0.6, "#0a0f24");
-    depth.addColorStop(1, "#414b74");
-    context.fillStyle = depth;
+    // 카메라 쪽에서 보이는 안쪽 벽을 그려 깊이를 낸다. 바깥에서 안으로 갈수록 어둡다
+    const back = context.createLinearGradient(0, 0, 0, 34);
+    back.addColorStop(0, "#6874a8");
+    back.addColorStop(1, "#222b58");
+    context.fillStyle = back;
     context.fillRect(0, 0, 128, 110);
+    for (const [edge, floor] of [
+      [0, 14],
+      [128, 114],
+    ]) {
+      const side = context.createLinearGradient(edge, 0, floor, 0);
+      side.addColorStop(0, "#4c5789");
+      side.addColorStop(1, "#1c244b");
+      context.fillStyle = side;
+      context.beginPath();
+      context.moveTo(edge, 0);
+      context.lineTo(floor, 34);
+      context.lineTo(floor, 110);
+      context.lineTo(edge, 110);
+      context.fill();
+    }
+    const bottom = context.createLinearGradient(0, 34, 0, 110);
+    bottom.addColorStop(0, "#0c1230");
+    bottom.addColorStop(1, "#161e42");
+    context.fillStyle = bottom;
+    context.fillRect(14, 34, 100, 76);
   }),
 });
 const PIT_GEOMETRY = createLoft(
@@ -45,7 +60,6 @@ const HOLE_GEOMETRY = new CircleGeometry(0.85, 32).rotateX(-Math.PI / 2);
 const FALL: Death = {
   face: "scared",
   ghostAt: 0.95,
-  isCarriedAway: true,
   pose: (body, elapsed) => {
     const fall = Math.max(0, elapsed - HANG_TIME);
     const isHanging = fall === 0;
@@ -79,7 +93,7 @@ export const createDrop: TrapFactory = (
     shake: keycap ? 0.4 : 0.15,
     update: elapsed => {
       const after = elapsed - STRIKE_DELAY;
-      const back = MathUtils.smoothstep(elapsed, LEAVE_AT, TRAP_DURATION);
+      const back = getLeave(elapsed);
       if (!keycap) {
         const open = MathUtils.smoothstep(after, -0.05, 0.08);
         hole.scale.setScalar(Math.max(0.001, open * (1 - back)));

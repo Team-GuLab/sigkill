@@ -2,6 +2,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  Mesh,
   MeshStandardMaterial,
   NeutralToneMapping,
   type Object3D,
@@ -14,11 +15,22 @@ import {
 } from "three";
 import { createEnvironment } from "../src/game3d/board";
 import { createKeyBlock } from "../src/game3d/key-block";
-import { CASE, DESK_SHADOW, SLIMES, ZONES } from "../src/game3d/palette";
+import { ACCESSORIES, type Look, SLIME_COLORS } from "../src/game3d/look";
+import { FLAT, SATIN } from "../src/game3d/materials";
+import { CASE, DESK_SHADOW, ZONES } from "../src/game3d/palette";
 import { addMesh, createLoft } from "../src/game3d/shapes";
 import { type Face, Slime } from "../src/game3d/slime";
 
 const ROOM_CAPACITY = 6;
+/** 로고와 방 그림에 나오는 캐릭터. 색마다 다른 장신구를 쓴다 */
+const CAST: Look[] = [
+  { color: "BLUE", accessory: "HEADPHONES" },
+  { color: "PINK", accessory: "RIBBON" },
+  { color: "GREEN", accessory: "SPROUT" },
+  { color: "PURPLE", accessory: "GLASSES" },
+  { color: "ORANGE", accessory: "CAP" },
+  { color: "YELLOW", accessory: "PROPELLER" },
+];
 
 type Build = (scene: Group, camera: PerspectiveCamera) => void;
 
@@ -85,7 +97,7 @@ const addFloor = (parent: Object3D, y: number) => {
 
 const addSlime = (
   parent: Object3D,
-  look: number,
+  look: Look,
   face: Face,
   [x, y, z]: [number, number, number],
   scale = 1,
@@ -154,12 +166,12 @@ const drawLogo: Build = (root, camera) => {
     addKey(board, [2, 0, 1, 3][i], i * 2 - 3, 1, 1.9, 0.9, { text }),
   );
 
-  addSlime(board, 2, "happy", [3, 0, -1], 1.3, -0.2);
-  addSlime(board, 0, "open", [-3.1, -0.33, -2.75], 1.15, 0.3);
-  addSlime(board, 1, "happy", [0.6, -0.33, -2.85], 1.1, -0.1);
-  addSlime(board, 4, "scared", [3.35, -1.3, 3.75], 1.15, -0.35);
-  addSlime(board, 3, "open", [-3.3, -1.3, 3.75], 1.15, 0.35);
-  addSlime(board, 5, "open", [0.1, -1.3, 4.3], 1.1);
+  addSlime(board, CAST[2], "happy", [3, 0, -1], 1.3, -0.2);
+  addSlime(board, CAST[0], "open", [-3.1, -0.33, -2.75], 1.15, 0.3);
+  addSlime(board, CAST[1], "happy", [0.6, -0.33, -2.85], 1.1, -0.1);
+  addSlime(board, CAST[4], "scared", [3.35, -1.3, 3.75], 1.15, -0.35);
+  addSlime(board, CAST[3], "open", [-3.3, -1.3, 3.75], 1.15, 0.35);
+  addSlime(board, CAST[5], "open", [0.1, -1.3, 4.3], 1.1);
 
   board.rotation.y = -0.14;
   camera.position.set(0, 16.2, 17.4);
@@ -180,7 +192,7 @@ const drawRoom =
       addSlime(
         root,
         // 방마다 다른 캐릭터가 앞에 서도록 돌려 쓴다
-        (i * 5 + playerCount * 2) % SLIMES.length,
+        CAST[(i * 5 + playerCount * 2) % CAST.length],
         i % 2 ? "happy" : "open",
         [x, 0, z + 0.05],
         1.12,
@@ -191,12 +203,27 @@ const drawRoom =
     camera.lookAt(0, -0.05, -0.05);
   };
 
+/**
+ * 화면에서 겹쳐 쓰도록 몸, 또는 표정과 장신구만 같은 각도로 그린다
+ * - 나머지는 색 없이 그려, 뒤에 가려지는 부분이 비치지 않게 한다
+ */
 const drawSlime =
-  (look: number, face: Face): Build =>
+  (look: Look, face: Face, layer: "body" | "outfit"): Build =>
   (root, camera) => {
-    addSlime(root, look, face, [0, 0, 0], 1, face === "open" ? 0.12 : -0.1);
+    addSlime(root, look, face, [0, 0, 0], 1, 0.12);
     camera.position.set(0, 1.25, 3.6);
     camera.lookAt(0, 0.5, 0);
+
+    const hidden = new MeshStandardMaterial({ colorWrite: false });
+    root.traverse(object => {
+      if (!(object instanceof Mesh)) return;
+      const isOutfit = object.material === SATIN || object.material === FLAT;
+      if (layer === "body" && isOutfit) object.visible = false;
+      if (layer === "outfit" && !isOutfit) {
+        object.material = hidden;
+        object.renderOrder = -1;
+      }
+    });
   };
 
 /** 파일 이름과 그림(data URL). avif는 브라우저가 만들 수 없어 png로 넘긴다 */
@@ -208,16 +235,16 @@ export const render = () => {
   for (let count = 0; count <= ROOM_CAPACITY; count++) {
     images[`rooms/${count}.avif`] = shoot(560, 420, 5, drawRoom(count));
   }
-  SLIMES.forEach((_, look) => {
+  const drawFace = (build: Build) => shoot(384, 384, 2, build, "image/webp");
+  for (const color of SLIME_COLORS) {
+    const body = drawSlime({ color, accessory: "NONE" }, "open", "body");
+    images[`slimes/${color}.webp`] = drawFace(body);
+  }
+  for (const accessory of [...ACCESSORIES, "ANTENNA"] as const) {
     for (const face of ["open", "dead"] as const) {
-      images[`slimes/${look}-${face}.webp`] = shoot(
-        192,
-        192,
-        2,
-        drawSlime(look, face),
-        "image/webp",
-      );
+      const outfit = drawSlime({ color: "BLUE", accessory }, face, "outfit");
+      images[`slimes/${accessory}-${face}.webp`] = drawFace(outfit);
     }
-  });
+  }
   return images;
 };

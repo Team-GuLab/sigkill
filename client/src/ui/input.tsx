@@ -17,4 +17,17 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   );
 }
 
-export { Input };
+/** 이름이 위에 붙은 입력 칸 */
+function LabeledInput({
+  label,
+  ...props
+}: React.ComponentProps<"input"> & { label: string }) {
+  return (
+    <label className="text-muted-foreground flex flex-col gap-1.5 text-sm font-medium">
+      <span className="px-2">{label}</span>
+      <Input {...props} className="text-foreground font-normal" />
+    </label>
+  );
+}
+
+export { Input, LabeledInput };

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { publishMessage } from "@/app/config/web-socket-client";
-import { enableSound, playSound } from "@/lib/sound";
+import { playSound } from "@/lib/sound";
 import {
   useGameId,
-  useGamePlayers,
   useGameQuiz,
+  useGamePlayerChoices,
   useGameQuizEndAnswer,
 } from "@/store/game-store";
 import { useUser } from "@/store/user-store";
@@ -18,17 +18,15 @@ export const useChoiceSubmission = () => {
   const quiz = useGameQuiz();
   const gameId = useGameId();
   const quizEndAnswer = useGameQuizEndAnswer();
-  const players = useGamePlayers();
-  const user = useUser();
-  // 퀴즈가 바뀌면 자동으로 무효화되도록 quizId와 함께 보관
+  const myUserId = useUser()?.userId;
+  const playerChoices = useGamePlayerChoices();
+  // 서버의 답을 기다리지 않고 바로 옮긴다. 퀴즈가 바뀌면 자동으로 무효화되도록 quizId와 함께 보관
   const [selection, setSelection] = useState<{
     quizId: number;
     choiceNumber: number;
   } | null>(null);
 
-  const isCurrentPlayerDead =
-    players.find(p => p.userId === user?.userId)?.status === "DEAD";
-  const isLocked = !gameId || !quiz || !!quizEndAnswer || isCurrentPlayerDead;
+  const isLocked = !gameId || !quiz || !!quizEndAnswer;
 
   const submitChoice = (choiceNumber: number) => {
     if (isLocked) return;
@@ -42,7 +40,6 @@ export const useChoiceSubmission = () => {
       return;
     }
     setSelection({ quizId: quiz.quizId, choiceNumber });
-    enableSound();
     playSound("SELECT");
   };
 
@@ -50,7 +47,7 @@ export const useChoiceSubmission = () => {
     selectedChoiceNumber:
       selection && selection.quizId === quiz?.quizId
         ? selection.choiceNumber
-        : null,
+        : ((myUserId && playerChoices[myUserId]) ?? null),
     isLocked,
     submitChoice,
   };

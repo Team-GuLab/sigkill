@@ -3,8 +3,8 @@ package com.gulab.sigkillserver.config.security;
 import com.gulab.sigkillserver.domain.game.repository.GameRepository;
 import com.gulab.sigkillserver.domain.room.model.Player;
 import com.gulab.sigkillserver.domain.room.repository.PlayerRepository;
-import io.micrometer.core.instrument.MeterRegistry;
 import java.security.Principal;
+import java.util.EnumSet;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +14,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
@@ -26,20 +27,25 @@ import org.springframework.stereotype.Component;
 @Order(Ordered.HIGHEST_PRECEDENCE + 99)
 @RequiredArgsConstructor
 public class StompHandler implements ChannelInterceptor {
+    private static final String APP_PREFIX = "/app/";
     private static final String ROOM_TOPIC_PREFIX = "/topic/room/";
     private static final String GAME_TOPIC_PREFIX = "/topic/game/";
     private static final String MDC_CHANNEL = "channel";
     private static final String MDC_STOMP_COMMAND = "stompCommand";
     private static final String MDC_DESTINATION = "destination";
     private static final String MDC_SESSION_ID = "sessionId";
+    // Set.of는 contains(null)에서 예외를 던지는데, 하트비트에는 커맨드가 없다
+    private static final Set<StompCommand> AUTHENTICATED_COMMANDS =
+            EnumSet.of(StompCommand.CONNECT, StompCommand.SUBSCRIBE, StompCommand.SEND);
     private static final Set<String> ALLOWED_USER_QUEUE_DESTINATIONS = Set.of(
             "/user/queue/errors",
+            "/user/queue/room",
+            "/user/queue/game",
             "/user/queue/pong"
     );
 
     private final PlayerRepository playerRepository;
     private final GameRepository gameRepository;
-    private final MeterRegistry meterRegistry;
 
     @Override
     public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
@@ -51,52 +57,22 @@ public class StompHandler implements ChannelInterceptor {
         }
 
         populateWsMdc(accessor);
-        recordStompCommandMetric(accessor.getCommand());
         try {
-            // 메시지에서 STOMP 커맨드 추출
-            if (StompCommand.CONNECT.equals(accessor.getCommand())) {
-                // Spring Security가 핸드셰이크 시점에 주입한 Principal 가져오기
-                Principal user = accessor.getUser();
-
-                if (user == null) {
-                    log.warn("[CONNECT] 실패: 인증 정보 없음 (세션 만료 또는 쿠키 누락)");
-                    throw new AccessDeniedException("로그인이 필요합니다.");
-                }
-
-                log.debug("[CONNECT] 성공: User={}, SessionId={}", user.getName(), accessor.getSessionId());
-            }
-
-            if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
+            StompCommand command = accessor.getCommand();
+            if (AUTHENTICATED_COMMANDS.contains(command)) {
+                // Spring Security가 핸드셰이크 시점에 주입한 Principal
                 Principal user = accessor.getUser();
                 if (user == null) {
-                    log.warn("[SUBSCRIBE] 실패: 인증 정보 없음 (세션 만료 또는 쿠키 누락)");
+                    log.warn("[{}] 실패: 인증 정보 없음 (세션 만료 또는 쿠키 누락)", command);
                     throw new AccessDeniedException("로그인이 필요합니다.");
                 }
-
-                authorizeSubscribe(user, accessor.getDestination());
-
-                log.debug("[SUBSCRIBE] 성공: User={}, SessionId={}, Destination={}", user.getName(),
-                        accessor.getSessionId(), accessor.getDestination());
-            }
-
-            if (StompCommand.DISCONNECT.equals(accessor.getCommand())) {
-                Principal user = accessor.getUser();
-                if (user != null) {
-                    log.debug("[DISCONNECT]: User={}, SessionId={}", user.getName(), accessor.getSessionId());
-                } else {
-                    log.debug("[DISCONNECT]: SessionId={}", accessor.getSessionId());
+                if (command == StompCommand.SUBSCRIBE) {
+                    authorizeSubscribe(user, accessor.getDestination());
                 }
             }
-
-            if (StompCommand.SEND.equals(accessor.getCommand())) {
-                Principal user = accessor.getUser();
-                if (user == null) {
-                    log.warn("[SEND] 실패: 인증 정보 없음 (세션 만료 또는 쿠키 누락)");
-                    throw new AccessDeniedException("로그인이 필요합니다.");
-                }
-
-                log.debug("[SEND]: User={}, SessionId={}, Destination={}", user.getName(), accessor.getSessionId(),
-                        accessor.getDestination());
+            // SEND가 아닌 이름으로 보내도 브로커가 받아 전달하므로 커맨드가 아니라 메시지 종류로 확인한다
+            if (accessor.getMessageType() == SimpMessageType.MESSAGE) {
+                authorizeSend(accessor.getDestination());
             }
 
             return message;
@@ -110,6 +86,16 @@ public class StompHandler implements ChannelInterceptor {
     public void afterSendCompletion(@NonNull Message<?> message, @NonNull MessageChannel channel, boolean sent,
                                     Exception ex) {
         clearWsMdc();
+    }
+
+    /**
+     * 구독자에게 가는 주소로 직접 보내면 브로커가 서버의 메시지처럼 전달하므로 막는다
+     */
+    private void authorizeSend(String destination) {
+        if (destination == null || !destination.startsWith(APP_PREFIX)) {
+            log.warn("[SEND] 실패: 허용되지 않은 목적지 - destination={}", destination);
+            throw new AccessDeniedException("메시지를 보낼 수 없는 주소입니다.");
+        }
     }
 
     private void authorizeSubscribe(Principal user, String destination) {
@@ -200,23 +186,9 @@ public class StompHandler implements ChannelInterceptor {
 
     private void populateWsMdc(StompHeaderAccessor accessor) {
         MDC.put(MDC_CHANNEL, "WS");
-        if (accessor.getCommand() != null) {
-            MDC.put(MDC_STOMP_COMMAND, accessor.getCommand().name());
-        } else {
-            MDC.remove(MDC_STOMP_COMMAND);
-        }
-
-        if (accessor.getDestination() != null) {
-            MDC.put(MDC_DESTINATION, accessor.getDestination());
-        } else {
-            MDC.remove(MDC_DESTINATION);
-        }
-
-        if (accessor.getSessionId() != null) {
-            MDC.put(MDC_SESSION_ID, accessor.getSessionId());
-        } else {
-            MDC.remove(MDC_SESSION_ID);
-        }
+        MDC.put(MDC_STOMP_COMMAND, accessor.getCommand() == null ? null : accessor.getCommand().name());
+        MDC.put(MDC_DESTINATION, accessor.getDestination());
+        MDC.put(MDC_SESSION_ID, accessor.getSessionId());
     }
 
     private void clearWsMdc() {
@@ -224,17 +196,5 @@ public class StompHandler implements ChannelInterceptor {
         MDC.remove(MDC_DESTINATION);
         MDC.remove(MDC_STOMP_COMMAND);
         MDC.remove(MDC_CHANNEL);
-    }
-
-    private void recordStompCommandMetric(StompCommand command) {
-        if (command == null) {
-            return;
-        }
-
-        meterRegistry.counter(
-                "sigkill.stomp.frames.total",
-                "command",
-                command.name()
-        ).increment();
     }
 }
